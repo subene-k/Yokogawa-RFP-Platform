@@ -3,7 +3,7 @@ requirement highlights.
 
 The model only *proposes* content as schema-constrained JSON. Code then:
 * keeps only citations that point at a page actually supplied (others are dropped and counted);
-* turns missing values into "Not stated" in the UI (the model is told to return null, never to guess);
+* turns missing values into "Not stated" in the UI (the model is told to write "Not stated", never to guess);
 * parses dates deterministically and fills the RFP due date from the submission deadline when none is set.
 """
 
@@ -38,15 +38,10 @@ SOLICITATION_FIELDS = [
     ("periodOfPerformance", "Contract duration / delivery period"),
 ]
 
-_CITES = {
-    "type": "array",
-    "items": {
-        "type": "object",
-        "properties": {"file": {"type": "string"}, "page": {"type": "integer"}},
-        "required": ["file", "page"],
-        "additionalProperties": False,
-    },
-}
+# Kept deliberately small: Anthropic compiles the schema into a grammar with a size limit, and nested citation
+# objects plus nullable unions exceeded it ("compiled grammar is too large", live check 1 Dec 2026). So citations
+# are page markers as strings ("F1 p.3") and missing values are "Not stated"; code converts and verifies both.
+_CITES = {"type": "array", "items": {"type": "string"}}
 
 
 def _obj(props: dict[str, Any]) -> dict[str, Any]:
@@ -57,7 +52,7 @@ SUMMARY_SCHEMA: dict[str, Any] = _obj(
     {
         "executiveSummary": _obj({"text": {"type": "string"}, "citations": _CITES}),
         "solicitation": _obj(
-            {key: _obj({"value": {"type": ["string", "null"]}, "citations": _CITES}) for key, _ in SOLICITATION_FIELDS}
+            {key: _obj({"value": {"type": "string"}, "citations": _CITES}) for key, _ in SOLICITATION_FIELDS}
         ),
         "complianceRequirements": {
             "type": "array",
@@ -164,11 +159,23 @@ def parse_date(text: str | None) -> str | None:
     return None
 
 
+_MARKER = re.compile(r"^\W*(F\d+)\W+p\.?\s*(\d+)\W*$", re.IGNORECASE)
+
+
+def _parse_citation(c: Any) -> tuple[str | None, int | None]:
+    """Accepts a page marker string ("F1 p.3", "[[F1 p.3]]") or a {file, page} object."""
+    if isinstance(c, dict):
+        page = c.get("page")
+        return str(c.get("file")), page if isinstance(page, int) else None
+    m = _MARKER.match(str(c))
+    return (m.group(1).upper(), int(m.group(2))) if m else (None, None)
+
+
 def _clean_citations(raw: Any, files: dict[str, dict[str, Any]], dropped: list[int]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for c in raw or []:
-        meta = files.get(str(c.get("file")))
-        page = c.get("page")
+        label, page = _parse_citation(c)
+        meta = files.get(label or "")
         if meta is None or not isinstance(page, int) or page < 1 or page > max(meta["pages"], 1):
             dropped[0] += 1
             continue
@@ -249,10 +256,10 @@ def _prompts(rfp: Rfp, context: str, type_names: list[str], company: str) -> tup
         f"You are a senior bid analyst at {company}. You read buyer tender documents and brief the bid team.\n"
         f"Business context:\n{context}\n"
         "Rules:\n"
-        "- Use only information stated in the documents. If something is not stated, return null for that value; "
-        "never estimate, infer or invent values, dates, names or requirements.\n"
+        '- Use only information stated in the documents. If something is not stated, write exactly "Not stated" '
+        "for that value; never estimate, infer or invent values, dates, names or requirements.\n"
         "- Every statement must cite the page(s) it comes from using the page markers, e.g. [[F1 p.12]] means "
-        'file "F1", page 12 -> {"file": "F1", "page": 12}.\n'
+        'file "F1", page 12; cite it as the string "F1 p.12".\n'
         "- Quote dates exactly as written in the documents.\n"
         "- Write in clear, professional British English."
     )
@@ -261,7 +268,7 @@ def _prompts(rfp: Rfp, context: str, type_names: list[str], company: str) -> tup
         "1. executiveSummary: one paragraph (120-220 words) for the bid team: what is being bought, the scope, the "
         "key technical and commercial demands, the main risks and anything that rules bidders out.\n"
         + scope_note
-        + "2. solicitation: the listed fields (value null when not stated): "
+        + '2. solicitation: the listed fields (value "Not stated" when not stated): '
         + "; ".join(f"{k} = {d}" for k, d in SOLICITATION_FIELDS)
         + ".\n"
         "3. complianceRequirements: mandatory certifications, standards, regulations, licences and qualification "

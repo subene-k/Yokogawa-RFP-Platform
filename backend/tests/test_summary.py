@@ -243,3 +243,44 @@ def test_summary_row_relationship(as_admin: TestClient, gateway: FakeGateway, db
     rfp = create_rfp(as_admin, files=[("Spec.pdf", SPEC)])["rfp"]
     row = db.get(RfpSummary, rfp["id"])
     assert row is not None and row.version == 1 and row.source_files[0]["filename"] == "Spec.pdf"
+
+
+def _walk(node: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(node, dict):
+        yield node
+        for v in node.values():
+            yield from _walk(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v)
+
+
+def test_summary_schema_stays_within_anthropic_grammar_limits() -> None:
+    """Live check 1 Dec 2026: nested citation objects + nullable unions gave 'compiled grammar is too large'."""
+    from yrfp.summary.service import SUMMARY_SCHEMA
+
+    nodes = list(_walk(SUMMARY_SCHEMA))
+    assert not [n for n in nodes if isinstance(n.get("type"), list) or "anyOf" in n]  # no union types
+    objects = [n for n in nodes if n.get("type") == "object"]
+    assert all(set(n["required"]) == set(n["properties"]) for n in objects)  # no optional parameters
+    citation_arrays = [n["properties"]["citations"] for n in objects if "citations" in n["properties"]]
+    assert citation_arrays and all(c["items"] == {"type": "string"} for c in citation_arrays)
+
+
+def test_string_page_markers_are_parsed_and_verified() -> None:
+    from yrfp.summary.service import Corpus, postprocess
+
+    corpus = Corpus(
+        documents=[], files=[{"label": "F1", "fileId": "f-1", "filename": "Spec.pdf", "pages": 3}], truncated=False
+    )
+    raw = {
+        "executiveSummary": {
+            "text": "Scope.",
+            "citations": ["F1 p.2", "[[F1 p.3]]", "f1 p.2", "F2 p.1", "F1 p.9", "x"],
+        },
+        "solicitation": {"rfpNumber": {"value": "Not stated", "citations": ["F1 p.1"]}},
+    }
+    data, dropped = postprocess(raw, corpus)
+    assert [c["page"] for c in data["executiveSummary"]["citations"]] == [2, 3]  # duplicates merged
+    assert dropped == 3  # unknown file, page out of range, unparseable marker
+    assert data["solicitation"]["rfpNumber"] == {"value": None, "citations": []}

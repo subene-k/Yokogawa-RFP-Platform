@@ -103,7 +103,9 @@ def main() -> int:
         )
     )
     s = c.get(f"/api/v1/rfps/{rid}/summary").json()
-    checks.append(("summary flow completed", s["status"] in ("ready", "failed", "none"), f"status={s['status']}"))
+    # With AI enabled the summary must actually be produced; "none" means AI is switched off on this stack.
+    ok = s["status"] == "ready" or (s["status"] == "none" and not s.get("aiEnabled"))
+    checks.append(("summary produced", ok, f"status={s['status']} error={s.get('error')}"))
     print(f"  summary: status={s['status']} provider={s['provider']} error={s['error']}")
     c.post(f"/api/v1/rfps/{rid}/archive")
     for name, ok, detail_text in checks:

@@ -4,7 +4,7 @@
 |---|---|
 | Date | 1 December 2026 |
 | Branch | `phase/3-documents-summary` (pushed to the private GitHub repository). Phase 2 is frozen on `main`, tag `phase-2-frozen`. |
-| Status | **Complete except the live Anthropic check**, which needs the API key (§7). Then it awaits approval to freeze. |
+| Status | **Complete, including the live Anthropic check** (§6). Awaiting your approval to freeze. |
 
 > All code and configuration are unverified structural drafts. The engineering team stays accountable for validation, SAST and sandbox testing before any merge to staging or production.
 
@@ -87,12 +87,13 @@ Migration **`0004_proposal_types`** is additive and was applied to the Docker da
 
 | Suite | Result |
 |---|---|
-| Backend pytest (real PostgreSQL; schema from migrations 0001 to 0004) | **148 passed** (108 Phase 1–2 + 29 Phase 3 + 11 proposal types); coverage **93%** |
+| Backend pytest (real PostgreSQL; schema from migrations 0001 to 0004) | **150 passed** (108 Phase 1–2 + 31 Phase 3 + 11 proposal types); coverage **93%** |
 | Backend ruff, format, mypy `--strict`, bandit | Clean |
 | Gateway pytest (including a fake Anthropic SDK client: request shape, fallback, refusal, truncation, cost) | **19 passed**; ruff and mypy clean |
 | Web unit tests, `tsc`, ESLint, build | **33 passed**; clean |
 | **GitHub Actions CI run #4** (Phase 3 branch) | **All jobs passed** |
 | **Docker stack** (rebuilt with OCR and LibreOffice; AI flow with the mock provider) | Container check **4/4**: legacy `.doc` converted; scanned PDF read by **Tesseract OCR**; files scanned by ClamAV; explainers and summary flow completed. **Smoke 24/24. Browser E2E 10/10** (7 earlier + 1 Phase 3 flow + 2 proposal-type flows) |
+| **Live Anthropic check** (Claude Opus 5.5, fictional DES - TMS tender, 3 documents) | **First attempt failed**: the summary schema was too complex for Anthropic's structured-output grammar limit (the 3 explainer calls worked). Fixed by simplifying the schema (D-038) and re-run: **summary ready**. 0 invented values (7 of 9 solicitation fields correctly "Not stated"), 0 invalid citations, submission deadline and due date parsed, the scope note names DES - TMS and the TLS module chapters. The failed call is logged in `ai_calls` with its error code. **Total spend for both attempts: US$0.064** (summary US$0.039, explainers about US$0.004 each; summary latency 14 s) |
 | Dependency audits | Runtime: 0 known vulnerabilities. Licences: only LGPL `psycopg` (unchanged) |
 
 Highlights of what the tests prove include:
@@ -116,7 +117,7 @@ Highlights of what the tests prove include:
 
 ## 7. Known issues and gaps
 
-1. **The live Anthropic call has not been made yet.** It needs the API key in `infra/docker/.env`. Everything up to the provider is tested, the Anthropic request shape against a fake SDK client and the full flow with the mock provider. **Next step: you add the key; I run one live summary on a fictional tender** (estimated cost under US$0.50).
+1. **Live Anthropic check done** (§6). It found one real issue that the mock could not: the schema size limit, now fixed and guarded by a test. Only a tiny fictional tender was used; quality on a real, long tender is still to be judged by the bid team.
 2. Person names are not masked, as you decided (Q-42 → D-037). Who entered data is recorded on every record and in the audit log.
 9. Proposal types so far shape the **summary**. Type-specific knowledge retrieval, templates and drafting arrive with the Content Library (Phase 5) and Export (Phase 9), per D-034. Old DES RFPs need their type chosen once.
 3. Tenders over about 900k characters are summarised from the first part only, with a visible warning. Map-reduce summarisation comes later.
@@ -158,4 +159,4 @@ docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up -d --
 
 ## 10. Approval
 
-After the live Anthropic check (§7.1), please review and approve so Phase 3 can be **frozen**. Phase 4 (Requirements extraction and management) will not start until you approve.
+Please review and approve so Phase 3 can be **frozen**. Phase 4 (Requirements extraction and management) will not start until you approve.
