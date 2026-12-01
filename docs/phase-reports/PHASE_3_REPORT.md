@@ -4,7 +4,7 @@
 |---|---|
 | Date | 1 December 2026 |
 | Branch | `phase/3-documents-summary` (pushed to the private GitHub repository). Phase 2 is frozen on `main`, tag `phase-2-frozen`. |
-| Status | **Complete, including the live Anthropic check** (§6). Awaiting your approval to freeze. |
+| Status | **Approved and frozen** 1 Dec 2026 (`main`, tag `phase-3-frozen`). |
 
 > All code and configuration are unverified structural drafts. The engineering team stays accountable for validation, SAST and sandbox testing before any merge to staging or production.
 
