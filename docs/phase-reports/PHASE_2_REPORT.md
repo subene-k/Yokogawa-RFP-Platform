@@ -97,6 +97,7 @@ No Phase 1 endpoint changed.
 | HTTP smoke test through the Vite proxy | **23/23 passed** |
 | **Docker Compose stack** (Postgres, Redis, ClamAV, migrate, API, Celery worker, gateway, nginx web), first run 1 Dec 2026 | All containers up; Postgres, Redis, ClamAV, API and worker report healthy. **Smoke 23/23** through nginx on port 8080. **Browser E2E 7/7.** **Real ClamAV** passed a clean PDF and **rejected the EICAR test file** (Eicar-Test-Signature). The diagnostic job completed on the **real Celery worker**. |
 | Dependency audits: pip-audit on the runtime lock; npm audit | 0 known vulnerabilities |
+| **GitHub Actions CI** (private repository) | **Run #1: all 4 jobs passed** (2m 20s) |
 
 What the tests prove includes:
 - a disguised executable is rejected as the main document, nothing is created and storage stays empty;
@@ -117,7 +118,7 @@ What the tests prove includes:
 ## 7. Known issues and gaps
 
 1. ~~Docker Compose not executed~~ **Resolved 1 Dec 2026:** Docker Desktop installed and the full stack verified (see §6). The first build failed because the host `node_modules` was copied into the web image. Fixed by adding a root `.dockerignore`, which also keeps `.env` files and local data out of every image. The smoke test now waits for asynchronous worker jobs.
-2. **CI has not run yet:** the code is pushed to the private GitHub repository, but GitHub Actions is disabled in the repository settings. Browser E2E tests are not in CI yet; they can be added now that Compose works.
+2. ~~CI not run~~ **Resolved 1 Dec 2026:** GitHub Actions enabled on the private repository. **CI run #1 passed on all jobs**: gitleaks (no leaks), backend (lint, format, mypy, bandit, pip-audit, licence gate, 108 tests on a pgvector service container, OpenAPI drift), gateway, and web (audit, type drift, typecheck, lint, 25 tests, build). Action versions were updated to Node 24 builds; `gitleaks-action@v2` still targets Node 20, so watch for a new major version. Browser E2E is not yet in CI; it can be added as a Compose job.
 3. **File storage is local disk.** An S3/Azure Blob adapter is needed before multi-node production (D-016).
 4. ZIP and `.msg` files are stored but not unpacked yet. Unpacking and deep inspection (archive-bomb limits, nested files) arrive with ingestion in Phase 3.
 5. RFP status cannot advance past `new` until Phase 3 (extraction) and later phases. "Mark as submitted" and "Record outcome" were verified by setting the status in tests.
