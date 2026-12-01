@@ -375,8 +375,55 @@ def initial_status(kind: str, role: str) -> str | None:
 # ---------------------------------------------------------------------------------------------- upsert
 
 
+# Words every obligation shares; ignored when deciding whether two clauses are the same clause reworded.
+_BOILERPLATE = frozenset(
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "in",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "shall",
+        "should",
+        "must",
+        "may",
+        "will",
+        "the",
+        "to",
+        "with",
+        "contractor",
+        "supplier",
+        "bidder",
+        "bidders",
+        "tenderer",
+        "vendor",
+        "system",
+        "provide",
+        "provided",
+        "supply",
+        "all",
+        "any",
+    ]
+)
+
+
+def _content_words(text: str) -> set[str]:
+    return {w.strip(".") for w in _norm(text).split() if w.strip(".") not in _BOILERPLATE}
+
+
 def _similarity(a: str, b: str) -> float:
-    wa, wb = set(_norm(a).split()), set(_norm(b).split())
+    wa, wb = _content_words(a), _content_words(b)
     return len(wa & wb) / len(wa | wb) if wa and wb else 0.0
 
 

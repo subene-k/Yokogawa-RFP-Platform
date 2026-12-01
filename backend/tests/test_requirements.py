@@ -622,3 +622,22 @@ def test_merge_nodes_falls_back_to_clause_numbers() -> None:
     # 7.2 nests under 7 by its number; un-numbered top-level nodes get their position as path.
     assert [r.path for r in roots] == ["7", "2", "3"] and roots[0].children[0].path == "7.2"
     assert roots[1].key != roots[2].key and stats["droppedNodes"] == 1
+
+
+def test_reworded_clause_matches_but_unrelated_clause_does_not() -> None:
+    """Amendment matching compares content words, not the shared obligation boilerplate."""
+    from yrfp.requirements.extraction import _similarity
+
+    assert (
+        _similarity(
+            "The Contractor shall supply five loading bays with arms.",
+            "The Contractor shall supply six loading bays with arms.",
+        )
+        >= 0.5
+    )
+    assert (
+        _similarity(
+            "The Contractor shall provide weighbridge integration.", "The Contractor shall provide driver kiosks."
+        )
+        == 0.0
+    )
