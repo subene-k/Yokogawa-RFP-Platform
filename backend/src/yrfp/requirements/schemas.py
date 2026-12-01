@@ -217,9 +217,15 @@ class ReviewOut(ApiModel):
     created_at: datetime
 
 
+class AncestorOut(ApiModel):
+    id: str
+    path: str
+    name: str
+
+
 class SectionDetail(ApiModel):
     section: SectionItem
-    ancestors: list[dict[str, str]]  # [{id, path, name}]
+    ancestors: list[AncestorOut]
     responses: list[ResponseOut]
     comments: list[CommentOut]
     reviews: list[ReviewOut]

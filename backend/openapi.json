@@ -62,6 +62,29 @@
         "title": "ActivityOut",
         "type": "object"
       },
+      "AncestorOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "name"
+        ],
+        "title": "AncestorOut",
+        "type": "object"
+      },
       "AssignIn": {
         "properties": {
           "role": {
@@ -2896,10 +2919,7 @@
         "properties": {
           "ancestors": {
             "items": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "type": "object"
+              "$ref": "#/components/schemas/AncestorOut"
             },
             "title": "Ancestors",
             "type": "array"

@@ -48,6 +48,7 @@ from yrfp.models import (
 from yrfp.requirements import extraction
 from yrfp.requirements.schemas import (
     ActivityOut,
+    AncestorOut,
     AssigneeOut,
     BulkAssignIn,
     Citation,
@@ -433,13 +434,13 @@ def list_sections(
 
 def section_detail(db: Session, principal: Principal, section_id: uuid.UUID) -> SectionDetail:
     s, rfp = _section(db, principal, section_id)
-    ancestors: list[dict[str, str]] = []
+    ancestors: list[AncestorOut] = []
     parent_id = s.parent_id
     while parent_id:
         p = db.get(Section, parent_id)
         if p is None or p.deleted_at is not None:
             break
-        ancestors.insert(0, {"id": str(p.id), "path": p.path, "name": p.name})
+        ancestors.insert(0, AncestorOut(id=str(p.id), path=p.path, name=p.name))
         parent_id = p.parent_id
     responses = list(
         db.execute(

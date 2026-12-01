@@ -1095,6 +1095,15 @@ export interface components {
             /** Id */
             id: string;
         };
+        /** AncestorOut */
+        AncestorOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
         /** AssignIn */
         AssignIn: {
             /**
@@ -1998,9 +2007,7 @@ export interface components {
         /** SectionDetail */
         SectionDetail: {
             /** Ancestors */
-            ancestors: {
-                [key: string]: string;
-            }[];
+            ancestors: components["schemas"]["AncestorOut"][];
             capabilities: components["schemas"]["SectionCapabilities"];
             /** Comments */
             comments: components["schemas"]["CommentOut"][];

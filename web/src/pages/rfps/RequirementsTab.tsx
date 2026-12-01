@@ -1,0 +1,630 @@
+import { useNavigate } from '@tanstack/react-router'
+import { AlertTriangle, Bot, ChevronDown, ChevronRight, ListChecks, Plus, RefreshCw, Search, Sparkles, UserPlus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import { ApiError } from '@/api/client'
+import type { RfpDetail, SectionItem, SectionList } from '@/api/types'
+import { SourceViewerProvider } from '@/components/rfp/Citations'
+import { Avatar, Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Card, CardBody } from '@/components/ui/Card'
+import { Field, Input, Select } from '@/components/ui/Field'
+import { Modal } from '@/components/ui/Modal'
+import { Spinner } from '@/components/ui/Spinner'
+import { EmptyState, ErrorState } from '@/components/ui/States'
+import { useToast } from '@/components/ui/Toast'
+import { formatDateTime, initials } from '@/lib/cn'
+import { formatDate } from '@/lib/rfp'
+import {
+  extractionBusy,
+  LEVEL_LABEL,
+  ROLE_LABEL,
+  SECTION_TYPES,
+  STATUS_LABEL,
+  STATUS_TONE,
+  typeLabel,
+  useBulkAssign,
+  useCreateSection,
+  useExtract,
+  useFindingAction,
+  useFindings,
+  useSections,
+  useSnapshotAction,
+  type AssigneeRole,
+  type SectionFilters,
+} from './requirements.api'
+import { groupIds, selectableLeaves, sortedAssignees, visibleRows } from './requirementsTree'
+import { useAssignableUsers } from './rfps.api'
+
+const PRESETS: { key: SectionFilters['preset']; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'my_open', label: 'My open' },
+  { key: 'submitted', label: 'Submitted' },
+  { key: 'approved', label: 'Approved' },
+]
+
+const onErr = (toast: ReturnType<typeof useToast>) => (e: unknown) =>
+  toast.error(e instanceof ApiError ? e.message : 'The change could not be saved.')
+
+/** Emplay Requirements tab: the RFP's section tree with status, assignees and target dates. */
+export function RequirementsTab({ rfp }: { rfp: RfpDetail }) {
+  const [filters, setFilters] = useState<SectionFilters>({ preset: 'all', type: '', status: '', q: '' })
+  const sections = useSections(rfp.id, filters)
+
+  return (
+    <SourceViewerProvider rfpId={rfp.id}>
+      {sections.isPending ? (
+        <Card><div className="p-10 text-center"><Spinner className="text-brand" /></div></Card>
+      ) : sections.isError ? (
+        <Card><ErrorState error={sections.error} onRetry={() => void sections.refetch()} /></Card>
+      ) : (
+        <SectionsView rfp={rfp} data={sections.data} filters={filters} setFilters={setFilters} fetching={sections.isFetching} />
+      )}
+    </SourceViewerProvider>
+  )
+}
+
+function SectionsView({
+  rfp,
+  data,
+  filters,
+  setFilters,
+  fetching,
+}: {
+  rfp: RfpDetail
+  data: SectionList
+  filters: SectionFilters
+  setFilters: (f: SectionFilters) => void
+  fetching: boolean
+}) {
+  const navigate = useNavigate()
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [adding, setAdding] = useState(false)
+  const [bulk, setBulk] = useState(false)
+  const [reextract, setReextract] = useState(false)
+  const rows = useMemo(() => visibleRows(data.items, collapsed), [data.items, collapsed])
+  const leaves = selectableLeaves(data.items, selected)
+  const s = data.stats
+  const ex = data.extraction
+  const filtering = filters.preset !== 'all' || !!filters.type || !!filters.status || !!filters.q
+
+  const toggle = (id: string) =>
+    setCollapsed((c) => {
+      const n = new Set(c)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  const select = (id: string, on: boolean) =>
+    setSelected((c) => {
+      const n = new Set(c)
+      if (on) n.add(id)
+      else n.delete(id)
+      return n
+    })
+  const open = (item: SectionItem) =>
+    void navigate({ to: '/rfps/$rfpId/sections/$sectionId', params: { rfpId: rfp.id, sectionId: item.id } })
+
+  return (
+    <div className="space-y-4">
+      <ExtractionBanner rfp={rfp} data={data} />
+      {ex.openFindings > 0 && !extractionBusy(ex) && <CompletenessBanner rfp={rfp} count={ex.openFindings} canManage={data.canManage} />}
+      {ex.snapshot && data.canManage && <SnapshotBanner rfp={rfp} snapshot={ex.snapshot} />}
+
+      <Card>
+        <CardBody className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">RFP Sections</h2>
+              <p className="text-sm text-muted">
+                {s.sections} sections · {s.requirements} requirements · click any row to open it
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2 text-xs" aria-label="Progress">
+                <Badge tone="info">Requirements {s.requirementsDrafted} / {s.requirements}</Badge>
+                <Badge tone="neutral">Instructions {s.instructionsConfirmed} / {s.instructions}</Badge>
+                <Badge tone="success">Approved {s.requirementsApproved}</Badge>
+                <Badge tone="brand">Drafted {s.draftedPct}%</Badge>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {data.canManage && (
+                <Button size="sm" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+                  Add Section
+                </Button>
+              )}
+              {ex.canExtract && ex.aiEnabled && s.sections > 0 && (
+                <Button size="sm" variant="secondary" icon={<RefreshCw className="h-4 w-4" />} disabled={extractionBusy(ex)} onClick={() => setReextract(true)}>
+                  Re-extract
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Presets" className="inline-flex rounded-md border border-border p-0.5">
+              {PRESETS.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  aria-pressed={filters.preset === p.key}
+                  onClick={() => setFilters({ ...filters, preset: p.key })}
+                  className={`rounded px-3 py-1 text-sm ${filters.preset === p.key ? 'bg-primary text-white' : 'text-ink hover:bg-slate-50'}`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <Select aria-label="Filter by type" className="h-8 w-44" value={filters.type} onChange={(e) => setFilters({ ...filters, type: e.target.value })}>
+              <option value="">All types</option>
+              {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
+            <Select aria-label="Filter by status" className="h-8 w-44" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+              <option value="">All statuses</option>
+              {['pending', 'drafted', 'submitted', 'changes_requested', 'approved', 'acknowledged', 'confirmed'].map((k) => (
+                <option key={k} value={k}>{STATUS_LABEL[k]}</option>
+              ))}
+            </Select>
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2 left-2 h-4 w-4 text-slate-400" aria-hidden />
+              <Input aria-label="Search sections" placeholder="Search sections" className="h-8 w-56 pl-8" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
+            </div>
+            {fetching && <Spinner size="sm" className="text-brand" />}
+            <div className="ml-auto flex gap-1">
+              <Button size="sm" variant="ghost" onClick={() => setCollapsed(new Set())}>Expand all</Button>
+              <Button size="sm" variant="ghost" onClick={() => setCollapsed(new Set(groupIds(data.items)))}>Collapse all</Button>
+            </div>
+          </div>
+
+          {data.canAssign && leaves.length > 0 && (
+            <div role="region" aria-label="Bulk actions" className="flex items-center gap-3 rounded-md border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm">
+              <span className="font-medium">{leaves.length} selected</span>
+              <Button size="sm" icon={<UserPlus className="h-4 w-4" />} onClick={() => setBulk(true)}>Assign</Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+            </div>
+          )}
+
+          {data.items.length === 0 ? (
+            <EmptyState
+              icon={<ListChecks className="h-10 w-10" aria-hidden />}
+              title={filtering ? 'No sections match the filters' : 'No requirements yet'}
+              description={filtering ? 'Change or clear the filters.' : 'Requirements appear here after extraction, or add sections by hand.'}
+            />
+          ) : (
+            <SectionsTable rows={rows} collapsed={collapsed} toggle={toggle} selected={selected} select={select} open={open} canSelect={data.canAssign} />
+          )}
+        </CardBody>
+      </Card>
+      {adding && <AddSectionModal rfpId={rfp.id} items={data.items} onClose={() => setAdding(false)} />}
+      {bulk && <BulkAssignModal rfp={rfp} sectionIds={leaves} onClose={() => setBulk(false)} onDone={() => setSelected(new Set())} />}
+      {reextract && <ReextractModal rfpId={rfp.id} onClose={() => setReextract(false)} />}
+    </div>
+  )
+}
+
+function SectionsTable({
+  rows,
+  collapsed,
+  toggle,
+  selected,
+  select,
+  open,
+  canSelect,
+}: {
+  rows: SectionItem[]
+  collapsed: Set<string>
+  toggle: (id: string) => void
+  selected: Set<string>
+  select: (id: string, on: boolean) => void
+  open: (i: SectionItem) => void
+  canSelect: boolean
+}) {
+  return (
+    <div className="overflow-x-auto rounded-md border border-border">
+      <table className="w-full min-w-[960px] text-sm" aria-label="RFP sections">
+        <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          <tr>
+            <th className="w-8 px-2 py-2"><span className="sr-only">Select</span></th>
+            <th className="px-2 py-2">Section</th>
+            <th className="px-2 py-2">Type</th>
+            <th className="px-2 py-2">Level</th>
+            <th className="px-2 py-2">Status</th>
+            <th className="px-2 py-2">Confidence</th>
+            <th className="px-2 py-2">Assignee</th>
+            <th className="px-2 py-2">Target date</th>
+            <th className="px-2 py-2">Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const group = r.nodeKind === 'group'
+            return (
+              <tr
+                key={r.id}
+                data-testid="section-row"
+                onClick={() => open(r)}
+                className={`cursor-pointer border-t border-border hover:bg-slate-50 ${r.matched ? '' : 'text-muted'}`}
+              >
+                <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
+                  {canSelect && !group && (
+                    <input type="checkbox" aria-label={`Select ${r.path} ${r.name}`} checked={selected.has(r.id)} onChange={(e) => select(r.id, e.target.checked)} />
+                  )}
+                </td>
+                <td className="px-2 py-2">
+                  <div className="flex items-start gap-1.5" style={{ paddingLeft: `${r.depth * 1.1}rem` }}>
+                    {group ? (
+                      <button
+                        type="button"
+                        aria-label={`${collapsed.has(r.id) ? 'Expand' : 'Collapse'} ${r.name}`}
+                        aria-expanded={!collapsed.has(r.id)}
+                        onClick={(e) => { e.stopPropagation(); toggle(r.id) }}
+                        className="mt-0.5 rounded p-0.5 text-slate-500 hover:bg-slate-200"
+                      >
+                        {collapsed.has(r.id) ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </button>
+                    ) : (
+                      <span className="w-5" />
+                    )}
+                    <span className="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 font-mono text-[11px] text-slate-700">{r.path}</span>
+                    <div className="min-w-0">
+                      <div className={`${group ? 'font-semibold' : 'font-medium'} text-ink`}>{r.name}</div>
+                      {group && <div className="text-xs text-muted">{r.requirementCount} requirements</div>}
+                      {r.changedByExtraction && <Badge tone="warning" className="mt-1">Changed in re-extraction</Badge>}
+                      {r.source === 'manual' && <span className="ml-1 text-[11px] text-muted">(added manually)</span>}
+                    </div>
+                  </div>
+                </td>
+                <td className="px-2 py-2">{group ? '—' : ROLE_LABEL[r.nodeRole] ?? r.nodeRole}</td>
+                <td className="px-2 py-2">{!group && r.requiredLevel ? <Badge tone={r.requiredLevel === 'mandatory' ? 'danger' : 'neutral'}>{LEVEL_LABEL[r.requiredLevel]}</Badge> : '—'}</td>
+                <td className="px-2 py-2">
+                  {r.status ? (
+                    <span className="inline-flex flex-wrap gap-1">
+                      <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
+                      {r.needsReapproval && <Badge tone="warning">Needs re-approval</Badge>}
+                    </span>
+                  ) : '—'}
+                </td>
+                <td className="px-2 py-2">{!group && r.confidence != null ? `${r.confidence}%` : '—'}</td>
+                <td className="px-2 py-2">
+                  <span className="flex -space-x-1">
+                    {sortedAssignees(r).slice(0, 3).map((a) => (
+                      <span key={`${a.user.id}-${a.role}`} title={`${a.user.displayName} (${a.role})`}>
+                        <Avatar text={initials(a.user.displayName)} className="h-7 w-7 text-[10px]" />
+                      </span>
+                    ))}
+                    {!r.assignees.length && <span className="text-muted">—</span>}
+                  </span>
+                </td>
+                <td className="px-2 py-2">{group ? '—' : r.targetDate ? formatDate(r.targetDate) : <span className="text-muted">(Set)</span>}</td>
+                <td className="px-2 py-2 text-xs whitespace-nowrap text-muted">{formatDateTime(r.updatedAt)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function ExtractionBanner({ rfp, data }: { rfp: RfpDetail; data: SectionList }) {
+  const toast = useToast()
+  const extract = useExtract(rfp.id)
+  const ex = data.extraction
+  const run = () => extract.mutate([], { onSuccess: () => toast.success('Extraction started.'), onError: onErr(toast) })
+  if (extractionBusy(ex)) {
+    return (
+      <div role="status" className="flex items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        <Spinner size="sm" />
+        <div>
+          <div className="font-medium">Extracting requirements from the tender documents…</div>
+          <div className="text-xs opacity-80">This page updates automatically. Existing answers are kept.</div>
+        </div>
+      </div>
+    )
+  }
+  if (ex.status === 'failed') {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <AlertTriangle className="h-4 w-4" aria-hidden />
+        <span className="flex-1">Requirement extraction failed: {ex.error}</span>
+        {ex.canExtract && ex.aiEnabled && <Button size="sm" variant="secondary" loading={extract.isPending} onClick={run}>Try again</Button>}
+      </div>
+    )
+  }
+  if (!ex.aiEnabled && data.stats.sections === 0) {
+    return (
+      <div className="flex items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+        <Bot className="h-4 w-4" aria-hidden /> AI is not enabled for this deployment. Add sections by hand with “Add Section”.
+      </div>
+    )
+  }
+  if (ex.status === 'none' && data.stats.sections === 0 && ex.canExtract) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900">
+        <Sparkles className="h-4 w-4" aria-hidden />
+        <span className="flex-1">Requirements have not been extracted yet. Extraction reads the main document and the files ticked “Extract requirements”.</span>
+        <Button size="sm" loading={extract.isPending} onClick={run}>Extract requirements</Button>
+      </div>
+    )
+  }
+  if (ex.status === 'ready' && ex.model) {
+    const st = ex.stats as Record<string, number | boolean>
+    return (
+      <p className="text-xs text-muted">
+        Last extraction {formatDateTime(ex.finishedAt)} · {String(st.files ?? 0)} file(s), {String(st.chunks ?? 0)} part(s) · model {ex.model}
+        {Number(st.droppedNodes ?? 0) > 0 && ` · ${String(st.droppedNodes)} item(s) without a valid page reference were not imported`}
+        {st.truncated ? ' · the tender was too long to extract in full' : ''}
+      </p>
+    )
+  }
+  return null
+}
+
+function CompletenessBanner({ rfp, count, canManage }: { rfp: RfpDetail; count: number; canManage: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <AlertTriangle className="h-4 w-4" aria-hidden />
+        <span className="flex-1">{count} sentence(s) with shall / must / required may be missing from the requirements.</span>
+        <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>Show them</Button>
+      </div>
+      {open && <FindingsModal rfpId={rfp.id} canManage={canManage} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+function FindingsModal({ rfpId, canManage, onClose }: { rfpId: string; canManage: boolean; onClose: () => void }) {
+  const toast = useToast()
+  const findings = useFindings(rfpId, true)
+  const act = useFindingAction(rfpId)
+  return (
+    <Modal open size="lg" onOpenChange={(o) => !o && onClose()} title="Possibly missed requirements" description="Sentences in the tender that state an obligation but are not covered by any requirement. Add them as a section or dismiss them." footer={<Button variant="secondary" onClick={onClose}>Close</Button>}>
+      {findings.isPending ? (
+        <div className="py-6 text-center"><Spinner className="text-brand" /></div>
+      ) : findings.isError ? (
+        <ErrorState error={findings.error} />
+      ) : findings.data.length === 0 ? (
+        <p className="text-sm text-muted">Nothing left to review.</p>
+      ) : (
+        <ul className="space-y-3">
+          {findings.data.map((f) => (
+            <li key={f.id} className="rounded-md border border-border p-3">
+              <p className="text-sm text-ink">{f.text}</p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted">{f.filename} · page {f.pageNo}</span>
+                {canManage && (
+                  <span className="flex gap-2">
+                    <Button size="sm" loading={act.isPending} onClick={() => act.mutate({ id: f.id, action: 'add' }, { onSuccess: () => toast.success('Added as a requirement.'), onError: onErr(toast) })}>Add as requirement</Button>
+                    <Button size="sm" variant="ghost" onClick={() => act.mutate({ id: f.id, action: 'dismiss' }, { onError: onErr(toast) })}>Dismiss</Button>
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  )
+}
+
+function SnapshotBanner({ rfp, snapshot }: { rfp: RfpDetail; snapshot: NonNullable<SectionList['extraction']['snapshot']> }) {
+  const toast = useToast()
+  const act = useSnapshotAction(rfp.id)
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
+        <RefreshCw className="h-4 w-4" aria-hidden />
+        <span className="flex-1">
+          Re-extraction on {formatDateTime(snapshot.createdAt)}: {snapshot.added.length} added, {snapshot.changed.length} changed, {snapshot.removed.length} removed.
+        </span>
+        <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>Review changes</Button>
+        <Button size="sm" variant="ghost" onClick={() => act.mutate({ id: snapshot.id, action: 'dismiss' }, { onError: onErr(toast) })}>Dismiss</Button>
+      </div>
+      {open && (
+        <Modal
+          open
+          size="lg"
+          onOpenChange={(o) => !o && setOpen(false)}
+          title="Changes from re-extraction"
+          description="Answers of unchanged and changed clauses were kept. Removed sections keep their answers and can be restored."
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setOpen(false)}>Close</Button>
+              {snapshot.removed.length > 0 && (
+                <Button loading={act.isPending} onClick={() => act.mutate({ id: snapshot.id, action: 'restore' }, { onSuccess: () => { toast.success('Removed sections restored.'); setOpen(false) }, onError: onErr(toast) })}>
+                  Restore removed sections
+                </Button>
+              )}
+            </>
+          }
+        >
+          {(['added', 'changed', 'removed'] as const).map((k) => (
+            <div key={k} className="mb-4">
+              <h3 className="mb-1 text-xs font-semibold tracking-wide text-slate-600 uppercase">{k} ({snapshot[k].length})</h3>
+              {snapshot[k].length === 0 ? <p className="text-sm text-muted">None</p> : (
+                <ul className="list-disc pl-5 text-sm">
+                  {snapshot[k].map((x, i) => (
+                    <li key={`${k}-${i}`}>
+                      <span className="font-mono text-xs">{String(x.path)}</span> {String(x.name)}
+                      {k === 'removed' && Number(x.responses) > 0 ? <span className="text-xs text-muted"> · {String(x.responses)} answer version(s) kept</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </Modal>
+      )}
+    </>
+  )
+}
+
+function ReextractModal({ rfpId, onClose }: { rfpId: string; onClose: () => void }) {
+  const toast = useToast()
+  const extract = useExtract(rfpId)
+  return (
+    <Modal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Re-extract requirements?"
+      description="The tender is read again. Unchanged clauses keep their answers and assignments, changed clauses are updated and flagged, removed clauses can be restored. Manual sections are never removed."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button loading={extract.isPending} onClick={() => extract.mutate([], { onSuccess: () => { toast.success('Re-extraction started.'); onClose() }, onError: onErr(toast) })}>
+            Re-extract
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-muted">Files ticked “Extract requirements” on the Assets tab are used. Superseded files are skipped.</p>
+    </Modal>
+  )
+}
+
+function AddSectionModal({ rfpId, items, onClose }: { rfpId: string; items: SectionItem[]; onClose: () => void }) {
+  const toast = useToast()
+  const create = useCreateSection(rfpId)
+  const [parentId, setParentId] = useState('')
+  const [name, setName] = useState('')
+  const [text, setText] = useState('')
+  const [role, setRole] = useState('requirement')
+  const [level, setLevel] = useState('mandatory')
+  const [type, setType] = useState('other')
+  return (
+    <Modal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Add section"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button
+            disabled={!name.trim()}
+            loading={create.isPending}
+            onClick={() =>
+              create.mutate(
+                {
+                  parentId: parentId || null,
+                  name,
+                  requirementText: text,
+                  nodeRole: role as 'requirement',
+                  requiredLevel: level as 'mandatory',
+                  responseFormat: 'prose',
+                  sectionType: type as 'other',
+                },
+                { onSuccess: () => { toast.success('Section added.'); onClose() }, onError: onErr(toast) },
+              )
+            }
+          >
+            Add
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <Field label="Parent section">
+          {(id) => (
+            <Select id={id} value={parentId} onChange={(e) => setParentId(e.target.value)}>
+              <option value="">(Top level)</option>
+              {items.map((i) => <option key={i.id} value={i.id}>{`${i.path} ${i.name}`}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label="Name" required>{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label="Requirement text">
+          {(id) => <textarea id={id} rows={4} value={text} onChange={(e) => setText(e.target.value)} className="block w-full rounded-md border border-border px-3 py-2 text-sm" />}
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Type">
+            {(id) => (
+              <Select id={id} value={role} onChange={(e) => setRole(e.target.value)}>
+                {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </Select>
+            )}
+          </Field>
+          <Field label="Required level">
+            {(id) => (
+              <Select id={id} value={level} onChange={(e) => setLevel(e.target.value)}>
+                <option value="mandatory">Mandatory</option>
+                <option value="good_to_have">Good to have</option>
+                <option value="none">None</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Category">
+            {(id) => (
+              <Select id={id} value={type} onChange={(e) => setType(e.target.value)}>
+                {SECTION_TYPES.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+              </Select>
+            )}
+          </Field>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function BulkAssignModal({ rfp, sectionIds, onClose, onDone }: { rfp: RfpDetail; sectionIds: string[]; onClose: () => void; onDone: () => void }) {
+  const toast = useToast()
+  const users = useAssignableUsers(rfp.domains.map((d) => d.code))
+  const bulk = useBulkAssign(rfp.id)
+  const [userId, setUserId] = useState('')
+  const [role, setRole] = useState<AssigneeRole>('contributor')
+  const [target, setTarget] = useState('')
+  return (
+    <Modal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`Assign ${sectionIds.length} section(s)`}
+      description="Contributors and reviewers need an owner on every selected section. If any section cannot be assigned, nothing is changed."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button
+            disabled={!userId}
+            loading={bulk.isPending}
+            onClick={() =>
+              bulk.mutate(
+                { sectionIds, userId, role, targetDate: target || null },
+                {
+                  onSuccess: (r) => { toast.success(`${r.updated} section(s) assigned.`); onDone(); onClose() },
+                  onError: (e) => {
+                    const errs = e instanceof ApiError ? (e.problem as unknown as { errors?: { reason: string }[] }).errors : undefined
+                    toast.error(errs?.length ? `${errs.length} section(s) cannot be assigned (${errs[0]?.reason.replace('_', ' ')}). Nothing was changed.` : e instanceof ApiError ? e.message : 'Failed.')
+                  },
+                },
+              )
+            }
+          >
+            Assign
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <Field label="User" required>
+          {(id) => (
+            <Select id={id} value={userId} onChange={(e) => setUserId(e.target.value)}>
+              <option value="">Choose a user…</option>
+              {(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{`${u.displayName} (${u.email})`}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label="Role">
+          {(id) => (
+            <Select id={id} value={role} onChange={(e) => setRole(e.target.value as AssigneeRole)}>
+              <option value="owner">Owner</option>
+              <option value="contributor">Contributor</option>
+              <option value="reviewer">Reviewer</option>
+            </Select>
+          )}
+        </Field>
+        <Field label="Target date (optional)">{(id) => <Input id={id} type="date" value={target} onChange={(e) => setTarget(e.target.value)} />}</Field>
+      </div>
+    </Modal>
+  )
+}
+

@@ -24,7 +24,7 @@ export function TeamCard({ rfp }: { rfp: RfpDetail }) {
 
   return (
     <Card className="self-start">
-      <CardHeader title={`Team (${rfp.members.length})`} description="Section-level assignments arrive with Requirements (Phase 4)." />
+      <CardHeader title={`Team (${rfp.members.length})`} description="Section owners, contributors and reviewers are set on the Requirements tab." />
       <CardBody className="space-y-3">
         <ul className="space-y-2">
           {rfp.members.map((m) => (
