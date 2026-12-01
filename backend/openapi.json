@@ -322,6 +322,29 @@
       },
       "FileUpdate": {
         "properties": {
+          "confirmExplainer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmexplainer"
+          },
+          "explainer": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explainer"
+          },
           "includeInExtraction": {
             "anyOf": [
               {
@@ -454,6 +477,52 @@
           "overdue"
         ],
         "title": "HomeCounts",
+        "type": "object"
+      },
+      "JobBrief": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "progress",
+          "error",
+          "createdAt"
+        ],
+        "title": "JobBrief",
         "type": "object"
       },
       "JobOut": {
@@ -730,6 +799,56 @@
         "title": "OutcomeRequest",
         "type": "object"
       },
+      "PageOut": {
+        "properties": {
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "pageCount": {
+            "title": "Pagecount",
+            "type": "integer"
+          },
+          "pageNo": {
+            "title": "Pageno",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "filename",
+          "pageNo",
+          "pageCount",
+          "label",
+          "source",
+          "text"
+        ],
+        "title": "PageOut",
+        "type": "object"
+      },
       "Page_AuditEventOut_": {
         "properties": {
           "items": {
@@ -924,6 +1043,45 @@
           "enabled"
         ],
         "title": "PermissionToggle",
+        "type": "object"
+      },
+      "ProcessingOut": {
+        "properties": {
+          "filesFailed": {
+            "title": "Filesfailed",
+            "type": "integer"
+          },
+          "filesParsed": {
+            "title": "Filesparsed",
+            "type": "integer"
+          },
+          "filesPending": {
+            "title": "Filespending",
+            "type": "integer"
+          },
+          "filesTotal": {
+            "title": "Filestotal",
+            "type": "integer"
+          },
+          "latestJob": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "filesTotal",
+          "filesParsed",
+          "filesPending",
+          "filesFailed",
+          "latestJob"
+        ],
+        "title": "ProcessingOut",
         "type": "object"
       },
       "RfpCapabilities": {
@@ -1210,6 +1368,33 @@
             "title": "Downloadable",
             "type": "boolean"
           },
+          "explainer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explainer"
+          },
+          "explainerConfirmed": {
+            "default": false,
+            "title": "Explainerconfirmed",
+            "type": "boolean"
+          },
+          "explainerSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explainersource"
+          },
           "fileType": {
             "title": "Filetype",
             "type": "string"
@@ -1217,6 +1402,11 @@
           "filename": {
             "title": "Filename",
             "type": "string"
+          },
+          "flags": {
+            "additionalProperties": true,
+            "title": "Flags",
+            "type": "object"
           },
           "id": {
             "title": "Id",
@@ -1236,6 +1426,49 @@
               }
             ],
             "title": "Note"
+          },
+          "ocrPages": {
+            "default": 0,
+            "title": "Ocrpages",
+            "type": "integer"
+          },
+          "pageCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pagecount"
+          },
+          "parentFileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentfileid"
+          },
+          "parseError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parseerror"
+          },
+          "parseStatus": {
+            "default": "pending",
+            "title": "Parsestatus",
+            "type": "string"
           },
           "role": {
             "title": "Role",
@@ -1544,6 +1777,100 @@
           "label"
         ],
         "title": "RoleOut",
+        "type": "object"
+      },
+      "SummaryOut": {
+        "properties": {
+          "aiEnabled": {
+            "title": "Aienabled",
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "droppedCitations": {
+            "title": "Droppedcitations",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "generatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generatedat"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "processing": {
+            "$ref": "#/components/schemas/ProcessingOut"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "aiEnabled",
+          "data",
+          "error",
+          "model",
+          "provider",
+          "generatedAt",
+          "truncated",
+          "droppedCitations",
+          "processing"
+        ],
+        "title": "SummaryOut",
         "type": "object"
       },
       "TenantSettingsOut": {
@@ -3176,6 +3503,124 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/files/{file_id}/explainer/suggest": {
+      "post": {
+        "operationId": "suggest_explainer_api_v1_rfps__rfp_id__files__file_id__explainer_suggest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Suggest Explainer Api V1 Rfps  Rfp Id  Files  File Id  Explainer Suggest Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest Explainer",
+        "tags": [
+          "summary"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/files/{file_id}/pages/{page_no}": {
+      "get": {
+        "description": "Source text of one page, so users can check every AI citation against the tender.",
+        "operationId": "get_page_api_v1_rfps__rfp_id__files__file_id__pages__page_no__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page_no",
+            "required": true,
+            "schema": {
+              "title": "Page No",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Page",
+        "tags": [
+          "summary"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/members": {
       "put": {
         "operationId": "set_member_api_v1_rfps__rfp_id__members_put",
@@ -3335,6 +3780,50 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/reprocess": {
+      "post": {
+        "description": "Re-run document processing for every file (e.g. after a converter/OCR upgrade). Pages are replaced.",
+        "operationId": "reprocess_api_v1_rfps__rfp_id__reprocess_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reprocess",
+        "tags": [
+          "summary"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/restore": {
       "post": {
         "operationId": "restore_rfp_api_v1_rfps__rfp_id__restore_post",
@@ -3375,6 +3864,92 @@
         "summary": "Restore Rfp",
         "tags": [
           "rfps"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/summary": {
+      "get": {
+        "operationId": "get_summary_api_v1_rfps__rfp_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Summary",
+        "tags": [
+          "summary"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/summary/refresh": {
+      "post": {
+        "operationId": "refresh_summary_api_v1_rfps__rfp_id__summary_refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Summary",
+        "tags": [
+          "summary"
         ]
       }
     },

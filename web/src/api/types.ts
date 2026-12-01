@@ -30,6 +30,34 @@ export type FileRejection = S['FileRejection']
 export type FileUpdate = S['FileUpdate']
 export type MemberOut = S['MemberOut']
 export type AssignableUser = S['AssignableUser']
+export type SummaryOut = S['SummaryOut']
+export type ProcessingOut = S['ProcessingOut']
+export type PageOut = S['PageOut']
+
+/** Shape of SummaryOut.data (built by the backend summary service). */
+export interface Citation {
+  fileId: string
+  filename: string
+  label: string
+  page: number
+}
+export interface CitedText {
+  text: string
+  citations: Citation[]
+}
+export interface SolicitationField {
+  value: string | null
+  citations: Citation[]
+  dateIso?: string | null
+}
+export interface SummaryData {
+  executiveSummary: CitedText
+  solicitation: Record<string, SolicitationField>
+  complianceRequirements: CitedText[]
+  keyDates: { label: string; dateText: string; dateIso: string | null; citations: Citation[] }[]
+  highlights: { section: string; bullets: { text: string; type: 'mandatory' | 'good_to_have'; citations: Citation[] }[] }[]
+  files: { label: string; fileId: string; filename: string; pages: number }[]
+}
 
 /** Sent as the JSON `data` field of the multipart create request (not part of the OpenAPI body schema). */
 export interface RfpCreate {

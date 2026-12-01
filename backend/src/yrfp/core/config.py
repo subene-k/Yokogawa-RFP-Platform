@@ -67,6 +67,23 @@ class Settings(BaseSettings):
     clamav_port: int = 3310
     clamav_timeout_seconds: float = 60.0
 
+    # Document processing (Phase 3)
+    ocr_enabled: bool = True  # used when the Tesseract binary is available (Docker worker image)
+    tesseract_cmd: str = "tesseract"
+    soffice_cmd: str = "soffice"  # LibreOffice, converts legacy .doc/.xls (Docker worker image)
+    conversion_timeout_seconds: int = 180
+    max_pages_per_file: int = 3000
+    unpack_max_members: int = 200
+    unpack_max_total_bytes: int = 1024 * 1024 * 1024
+    unpack_max_ratio: int = 100
+    unpack_max_depth: int = 2
+    text_page_chars: int = 4000  # page size for formats without real pages (Word, text)
+
+    # AI (all model calls go through the gateway)
+    ai_enabled: bool = False
+    ai_timeout_seconds: float = 900.0
+    summary_max_chars: int = 900_000  # tender text sent for the summary (~225k tokens); above this it is flagged
+
     @property
     def oidc_enabled(self) -> bool:
         return bool(self.oidc_issuer and self.oidc_client_id and self.oidc_client_secret)

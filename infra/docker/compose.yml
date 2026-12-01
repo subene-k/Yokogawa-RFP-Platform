@@ -21,6 +21,7 @@ x-api-env: &api-env
   YRFP_VIRUS_SCAN: ${YRFP_VIRUS_SCAN:-clamav}
   YRFP_CLAMAV_HOST: clamav
   YRFP_CLAMAV_PORT: "3310"
+  YRFP_AI_ENABLED: ${YRFP_AI_ENABLED:-false}
 
 services:
   postgres:
@@ -91,6 +92,8 @@ services:
       YRFP_GW_ENV: ${YRFP_ENV:-dev}
       YRFP_GW_SERVICE_TOKEN: ${YRFP_GATEWAY_SERVICE_TOKEN:?set YRFP_GATEWAY_SERVICE_TOKEN}
       YRFP_GW_PROVIDER: ${YRFP_GW_PROVIDER:-disabled}
+      # Only the gateway holds the model-provider key (never the API, worker or browser).
+      YRFP_GW_ANTHROPIC_API_KEY: ${YRFP_GW_ANTHROPIC_API_KEY:-}
 
   web:
     build: { context: ../.., dockerfile: infra/docker/web.Dockerfile }

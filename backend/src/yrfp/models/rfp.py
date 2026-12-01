@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -17,7 +18,7 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from yrfp.core.db import Base, utcnow, uuid7
@@ -29,6 +30,7 @@ TENDER_TYPES = ("RFP", "RFQ", "RFI", "Tender", "EOI", "Budgetary", "Other")
 MEMBER_ROLES = ("owner", "contributor", "reviewer")
 FILE_ROLES = ("main", "tender_file", "knowledge_base", "reference_only")
 SCAN_STATUSES = ("pending", "clean", "infected", "failed", "skipped")
+PARSE_STATUSES = ("pending", "processing", "parsed", "failed", "unsupported")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -102,6 +104,7 @@ class RfpFile(Base):
     __table_args__ = (
         CheckConstraint(f"role IN {_in(FILE_ROLES)}", name="role_valid"),
         CheckConstraint(f"scan_status IN {_in(SCAN_STATUSES)}", name="scan_status_valid"),
+        CheckConstraint(f"parse_status IN {_in(PARSE_STATUSES)}", name="parse_status_valid"),
         Index(
             "uq_rfp_files_one_main",
             "rfp_id",
@@ -131,3 +134,26 @@ class RfpFile(Base):
     removed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     uploaded_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    # --- Phase 3: document processing -------------------------------------------------------------------
+    # Files unpacked from a ZIP / e-mail point at the archive or message they came from.
+    parent_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("rfp_files.id", ondelete="CASCADE"), index=True
+    )
+    parse_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default=text("'pending'")
+    )
+    parse_error: Mapped[str | None] = mapped_column(Text)
+    parsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    text_chars: Mapped[int | None] = mapped_column(Integer)
+    ocr_pages: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    # e.g. {"hiddenSheets": [...], "pagesWithoutText": [...], "unpacked": 3, "skippedMembers": [...]}
+    flags: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    # Emplay "explainer": AI-drafted one-paragraph description, confirmed or edited by a person.
+    explainer: Mapped[str | None] = mapped_column(Text)
+    explainer_source: Mapped[str | None] = mapped_column(String(8))
+    explainer_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    explainer_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))

@@ -1,25 +1,26 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Archive, ArrowLeft, Construction, Pencil, RotateCcw, Send, Trash2, UserPlus } from 'lucide-react'
+import { Archive, ArrowLeft, Construction, Pencil, RotateCcw, Send } from 'lucide-react'
 import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import type { RfpDetail } from '@/api/types'
 import { DomainBadge, DueBadge, RfpStatusBadge } from '@/components/rfp/RfpBadges'
-import { Avatar, Badge } from '@/components/ui/Badge'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { Card, CardBody } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { PageLoader } from '@/components/ui/Spinner'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { formatDateTime, initials } from '@/lib/cn'
+import { formatDateTime } from '@/lib/cn'
 import { formatDate, OUTCOME_LABEL } from '@/lib/rfp'
 import { NotFoundPage } from '@/pages/StatusPages'
 import { AssetsTab } from './AssetsTab'
+import { SummaryTab } from './SummaryTab'
 import { EditRfpModal } from './EditRfpModal'
-import { useAssignableUsers, useRfp, useRfpAction, useTeam } from './rfps.api'
+import { useRfp, useRfpAction } from './rfps.api'
 
 /** Typed as string: the RFP list route is generated from the navigation config. */
 const RFPS_PATH: string = '/rfps'
@@ -182,114 +183,5 @@ function OutcomeModal({ rfp, onClose }: { rfp: RfpDetail; onClose: () => void })
         <textarea aria-label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="block w-full rounded-md border border-border px-3 py-2 text-sm" />
       </div>
     </Modal>
-  )
-}
-
-function SummaryTab({ rfp }: { rfp: RfpDetail }) {
-  return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2">
-        <Card>
-          <CardHeader title="Executive summary" />
-          <CardBody>
-            <EmptyState
-              icon={<Construction className="h-8 w-8" aria-hidden />}
-              title="AI summary arrives in Phase 3"
-              description="The executive summary, solicitation details, key dates, compliance requirements and requirement highlights will be generated from the tender documents, with page references."
-            />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="RFP information" />
-          <CardBody>
-            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              {[
-                ['Reference number', rfp.referenceNumber],
-                ['Customer / issuer', rfp.customer],
-                ['Tender type', rfp.tenderType],
-                ['Vertical', rfp.vertical],
-                ['Business domain', rfp.domain.name === rfp.domain.code ? rfp.domain.code : `${rfp.domain.code} — ${rfp.domain.name}`],
-                ['Submission deadline', rfp.dueAt ? formatDateTime(rfp.dueAt) : null],
-                ['Submitted', rfp.submittedAt ? formatDateTime(rfp.submittedAt) : null],
-                ['Outcome', rfp.outcome ? `${OUTCOME_LABEL[rfp.outcome]}${rfp.outcomeReason ? ` — ${rfp.outcomeReason}` : ''}` : null],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{k}</dt>
-                  <dd className={v ? 'text-ink' : 'text-muted italic'}>{v ?? 'Not stated'}</dd>
-                </div>
-              ))}
-            </dl>
-            {rfp.brief && (
-              <div className="mt-4 border-t border-border pt-4">
-                <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Brief</div>
-                <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{rfp.brief}</p>
-              </div>
-            )}
-          </CardBody>
-        </Card>
-      </div>
-      <TeamCard rfp={rfp} />
-    </div>
-  )
-}
-
-function TeamCard({ rfp }: { rfp: RfpDetail }) {
-  const toast = useToast()
-  const team = useTeam(rfp.id)
-  const canManage = rfp.capabilities.canManageTeam
-  const users = useAssignableUsers(canManage ? rfp.domain.code : '')
-  const [userId, setUserId] = useState('')
-  const [role, setRole] = useState<'contributor' | 'reviewer'>('contributor')
-  const onError = (e: unknown) => toast.error(e instanceof ApiError ? e.message : 'The change could not be saved.')
-  const memberIds = new Set(rfp.members.map((m) => m.user.id))
-
-  return (
-    <Card className="self-start">
-      <CardHeader title={`Team (${rfp.members.length})`} description="Section-level assignments arrive with Requirements (Phase 4)." />
-      <CardBody className="space-y-3">
-        <ul className="space-y-2">
-          {rfp.members.map((m) => (
-            <li key={m.user.id} className="flex items-center gap-3">
-              <Avatar text={initials(m.user.displayName)} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-ink">{m.user.displayName}</div>
-                <div className="truncate text-xs text-muted">{m.user.email}</div>
-              </div>
-              <Badge tone={m.role === 'owner' ? 'brand' : 'neutral'}>{m.role}</Badge>
-              {canManage && m.role !== 'owner' && (
-                <Button variant="ghost" size="sm" aria-label={`Remove ${m.user.displayName}`} onClick={() => team.remove.mutate(m.user.id, { onError })}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        {canManage && (
-          <div className="space-y-2 border-t border-border pt-3">
-            <Select aria-label="User to add" className="h-9" value={userId} onChange={(e) => setUserId(e.target.value)}>
-              <option value="">Add a team member…</option>
-              {(users.data ?? []).filter((u) => !memberIds.has(u.id)).map((u) => (
-                <option key={u.id} value={u.id}>{u.displayName}</option>
-              ))}
-            </Select>
-            <div className="flex gap-2">
-              <Select aria-label="Team role" className="h-9" value={role} onChange={(e) => setRole(e.target.value as 'contributor' | 'reviewer')}>
-                <option value="contributor">Contributor</option>
-                <option value="reviewer">Reviewer</option>
-              </Select>
-              <Button
-                size="sm"
-                icon={<UserPlus className="h-4 w-4" />}
-                disabled={!userId}
-                loading={team.add.isPending}
-                onClick={() => team.add.mutate({ userId, role }, { onSuccess: () => { setUserId(''); toast.success('Team member added.') }, onError })}
-              >
-                Add
-              </Button>
-            </div>
-          </div>
-        )}
-      </CardBody>
-    </Card>
   )
 }

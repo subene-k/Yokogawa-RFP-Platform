@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
@@ -111,6 +111,16 @@ class RfpFileOut(ApiModel):
     uploaded_by_name: str | None
     created_at: datetime
     downloadable: bool
+    # Phase 3: processing
+    parent_file_id: str | None = None
+    parse_status: str = "pending"
+    parse_error: str | None = None
+    page_count: int | None = None
+    ocr_pages: int = 0
+    flags: dict[str, Any] = Field(default_factory=dict)
+    explainer: str | None = None
+    explainer_source: str | None = None
+    explainer_confirmed: bool = False
 
 
 class MemberOut(ApiModel):
@@ -151,6 +161,8 @@ class FileUpdate(ApiModel):
     include_in_extraction: bool | None = None
     note: str | None = Field(default=None, max_length=2000)
     superseded: bool | None = None
+    explainer: str | None = Field(default=None, max_length=2000)  # human edit of the explainer
+    confirm_explainer: bool | None = None  # accept the AI draft as-is
 
 
 class MemberAdd(ApiModel):

@@ -79,6 +79,9 @@ def _migrated() -> Iterator[None]:
 
 
 _TABLES = [
+    "ai_calls",
+    "document_pages",
+    "rfp_summaries",
     "rfp_files",
     "rfp_members",
     "rfps",

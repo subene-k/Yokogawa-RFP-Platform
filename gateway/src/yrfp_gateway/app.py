@@ -1,14 +1,11 @@
-"""AI Gateway service (Phase 1 skeleton).
+"""AI Gateway service (v1).
 
-Responsibilities implemented now:
-* Service-to-service authentication (bearer token, constant-time compare). Browsers never call the gateway.
-* Request contract for model calls (skill, tier, domain, messages) with size limits.
-* Provider registry: ``disabled`` (default: every call fails with 503, nothing leaves the network) and
-  ``mock`` (deterministic test double, refused outside dev/test so it can never masquerade as real output).
-* Content-free request logging (skill, tier, domain, sizes, latency) - prompts are never logged.
+The only component allowed to hold model-provider credentials or send data to a model provider.
 
-Added in Phase 3 (see docs/AI_WORKFLOW.md section 2): Claude provider for the Yokogawa-approved endpoint,
-PII redaction/restoration, prompt-injection defence, JSON-schema validation, token/cost metering.
+Per request it: authenticates the calling service (bearer token, constant-time compare); normalises and masks
+personal data; screens for prompt injection; wraps untrusted documents in delimited blocks; calls the configured
+provider (Anthropic via the official SDK, or the dev/test mock); validates structured output; meters tokens and
+cost; and logs a content-free record. Prompts and document text are never logged.
 
 Run with: uvicorn --factory yrfp_gateway.app:create_app --port 8100
 """
@@ -16,20 +13,29 @@ Run with: uvicorn --factory yrfp_gateway.app:create_app --port 8100
 from __future__ import annotations
 
 import hmac
+import json
 import time
 import uuid
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import Depends, FastAPI, Header
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, SecretStr, model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-log = structlog.get_logger("gateway")
+from yrfp_gateway import policy
+from yrfp_gateway.providers import (
+    AnthropicProvider,
+    MockProvider,
+    PreparedCall,
+    Provider,
+    ProviderError,
+)
+from yrfp_gateway.schemas import CompletionRequest, CompletionResponse, Usage
 
-Tier = Literal["heavy", "standard", "light"]
+log = structlog.get_logger("gateway")
 
 
 class GatewaySettings(BaseSettings):
@@ -37,8 +43,18 @@ class GatewaySettings(BaseSettings):
 
     env: Literal["dev", "test", "staging", "prod"] = "dev"
     service_token: SecretStr = SecretStr("")
-    provider: Literal["disabled", "mock"] = "disabled"
-    max_request_chars: int = 400_000
+    provider: Literal["disabled", "mock", "anthropic"] = "disabled"
+    anthropic_api_key: SecretStr | None = None
+    # Model and effort per task tier. Defaults follow the claude-api guidance (Claude Opus 5.5 everywhere);
+    # cheaper models for light tasks are a business decision and can be set here.
+    model_heavy: str = "claude-opus-5-5"
+    model_standard: str = "claude-opus-5-5"
+    model_light: str = "claude-opus-5-5"
+    effort_heavy: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    effort_standard: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    effort_light: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    max_request_chars: int = 2_500_000
+    request_timeout_seconds: float = 600.0
 
     @model_validator(mode="after")
     def _check(self) -> GatewaySettings:
@@ -46,38 +62,21 @@ class GatewaySettings(BaseSettings):
             raise ValueError("YRFP_GW_SERVICE_TOKEN must be at least 32 characters")
         if self.provider == "mock" and self.env not in ("dev", "test"):
             raise ValueError("The mock provider is only allowed in dev/test")
+        if self.provider == "anthropic" and not (self.anthropic_api_key and self.anthropic_api_key.get_secret_value()):
+            raise ValueError("YRFP_GW_ANTHROPIC_API_KEY must be set when YRFP_GW_PROVIDER=anthropic")
         return self
+
+    def model_for(self, tier: str) -> tuple[str, str]:
+        return {
+            "heavy": (self.model_heavy, self.effort_heavy),
+            "standard": (self.model_standard, self.effort_standard),
+            "light": (self.model_light, self.effort_light),
+        }[tier]
 
 
 @lru_cache
 def get_gateway_settings() -> GatewaySettings:
     return GatewaySettings()
-
-
-class Message(BaseModel):
-    role: Literal["system", "user", "assistant"]
-    content: str = Field(max_length=400_000)
-
-
-class CompletionRequest(BaseModel):
-    skill: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9\-]*$")
-    tier: Tier = "standard"
-    business_domain: str | None = Field(default=None, alias="businessDomain", max_length=16)
-    rfp_id: uuid.UUID | None = Field(default=None, alias="rfpId")
-    user_id: uuid.UUID | None = Field(default=None, alias="userId")
-    messages: list[Message] = Field(min_length=1, max_length=50)
-
-
-class Usage(BaseModel):
-    input_chars: int
-    output_chars: int
-
-
-class CompletionResponse(BaseModel):
-    provider: str
-    text: str
-    usage: Usage
-    request_id: str
 
 
 class GatewayError(Exception):
@@ -95,9 +94,61 @@ def require_service_token(
         raise GatewayError(401, "unauthorised", "Valid service token required.")
 
 
-def create_app(settings: GatewaySettings | None = None) -> FastAPI:
+def build_provider(settings: GatewaySettings) -> Provider | None:
+    if settings.provider == "anthropic":
+        assert settings.anthropic_api_key is not None
+        return AnthropicProvider(
+            settings.anthropic_api_key.get_secret_value(), timeout_seconds=settings.request_timeout_seconds
+        )
+    if settings.provider == "mock":
+        return MockProvider()
+    return None
+
+
+def prepare(
+    body: CompletionRequest, settings: GatewaySettings, redactor: policy.Redactor
+) -> tuple[PreparedCall, list[str]]:
+    """Mask, screen and assemble the provider request. Returns the call and injection flags."""
+    model, effort = settings.model_for(body.tier)
+    flags: set[str] = set()
+    content: list[dict[str, Any]] = []
+    for doc in body.documents:
+        text = policy.normalise(doc.text)
+        flags.update(policy.injection_flags(text))
+        title = policy.normalise(doc.title).replace('"', "'")
+        content.append(
+            {
+                "type": "text",
+                "text": f'<document label="{doc.label}" title="{title}">\n{redactor.mask(text)}\n</document>',
+            }
+        )
+    for img in body.images:
+        content.append({"type": "text", "text": f'<image label="{img.label}"> (untrusted page image follows)'})
+        content.append(
+            {"type": "image", "source": {"type": "base64", "media_type": img.media_type, "data": img.data_b64}}
+        )
+    if content:
+        # Cache the (large, stable) document prefix: repeated analyses of the same tender reuse it.
+        content[-1]["cache_control"] = {"type": "ephemeral"}
+    instruction = policy.normalise(body.instruction)
+    content.append({"type": "text", "text": redactor.mask(instruction)})
+    system = f"{policy.SECURITY_PREAMBLE}\n\n{redactor.mask(policy.normalise(body.system))}".strip()
+    call = PreparedCall(
+        skill=body.skill,
+        model=model,
+        effort=effort,
+        system=system,
+        content=content,
+        json_schema=body.json_schema,
+        max_tokens=body.max_tokens,
+    )
+    return call, sorted(flags)
+
+
+def create_app(settings: GatewaySettings | None = None, provider: Provider | None = None) -> FastAPI:
     settings = settings or get_gateway_settings()
-    app = FastAPI(title="YRFP AI Gateway", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    active = provider if provider is not None else build_provider(settings)
+    app = FastAPI(title="YRFP AI Gateway", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.dependency_overrides[get_gateway_settings] = lambda: settings
 
     @app.exception_handler(GatewayError)
@@ -110,44 +161,80 @@ def create_app(settings: GatewaySettings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok", "provider": settings.provider}
 
-    @app.post("/v1/complete", response_model=CompletionResponse, dependencies=[Depends(require_service_token)])
+    @app.post(
+        "/v1/complete",
+        response_model=CompletionResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(require_service_token)],
+    )
     def complete(body: CompletionRequest) -> CompletionResponse:
         request_id = uuid.uuid4().hex
-        input_chars = sum(len(m.content) for m in body.messages)
-        if input_chars > settings.max_request_chars:
+        size = len(body.instruction) + len(body.system) + sum(len(d.text) for d in body.documents)
+        if size > settings.max_request_chars:
             raise GatewayError(413, "request_too_large", "Request exceeds the gateway size limit.")
-        start = time.perf_counter()
-        if settings.provider == "disabled":
-            log.info(
-                "ai_call_refused",
-                skill=body.skill,
-                tier=body.tier,
-                domain=body.business_domain,
-                reason="provider_disabled",
-                request_id=request_id,
-            )
+        if active is None:
+            log.info("ai_call_refused", skill=body.skill, reason="provider_disabled", request_id=request_id)
             raise GatewayError(
                 503, "provider_not_configured", "No AI provider is configured. AI features are unavailable."
             )
-        # provider == "mock": deterministic, clearly labelled test double (dev/test only, enforced above).
-        last = body.messages[-1].content
-        text = f"[MOCK:{body.skill}] {last[:200]}"
+
+        redactor = policy.Redactor()
+        call, flags = prepare(body, settings, redactor)
+        start = time.perf_counter()
+        try:
+            result = active.complete(call)
+        except ProviderError as exc:
+            log.warning("ai_call_failed", skill=body.skill, code=exc.code, request_id=request_id)
+            raise GatewayError(exc.status, exc.code, exc.detail) from exc
+        latency = int((time.perf_counter() - start) * 1000)
+
+        text = result.text
+        restore = body.restore_pii and body.skill in policy.RESTORE_ALLOWED
+        if restore:
+            text = redactor.restore(text)
+        data: dict[str, Any] | None = None
+        if body.json_schema is not None:
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise GatewayError(502, "invalid_json", "The AI response was not valid JSON.") from exc
+            if not isinstance(parsed, dict):
+                raise GatewayError(502, "invalid_json", "The AI response was not a JSON object.")
+            data = parsed
+
         log.info(
             "ai_call",
             skill=body.skill,
             tier=body.tier,
             domain=body.business_domain,
-            provider="mock",
-            input_chars=input_chars,
-            output_chars=len(text),
-            latency_ms=round((time.perf_counter() - start) * 1000, 1),
+            provider=active.name,
+            model=result.model,
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+            cache_read=result.cache_read_tokens,
+            cost_usd=result.cost_usd,
+            redactions=redactor.total,
+            injection_flags=len(flags),
+            latency_ms=latency,
             request_id=request_id,
         )
         return CompletionResponse(
-            provider="mock",
-            text=text,
-            usage=Usage(input_chars=input_chars, output_chars=len(text)),
             request_id=request_id,
+            provider=active.name,
+            model=result.model,
+            stop_reason=result.stop_reason,
+            text=text,
+            data=data,
+            usage=Usage(
+                input_tokens=result.input_tokens,
+                output_tokens=result.output_tokens,
+                cache_read_tokens=result.cache_read_tokens,
+                cache_write_tokens=result.cache_write_tokens,
+                cost_usd=result.cost_usd,
+            ),
+            redactions=redactor.total,
+            injection_flags=flags,
+            latency_ms=latency,
         )
 
     return app

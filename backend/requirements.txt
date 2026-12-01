@@ -16,6 +16,7 @@ click-repl==0.4.1
 cryptography==50.0.2
 dnspython==2.9.2
 email-validator==2.4.0
+et_xmlfile==2.0.0
 fastapi==0.165.0
 h11==0.16.0
 httpcore==1.0.9
@@ -25,10 +26,14 @@ idna==3.20
 itsdangerous==2.2.0
 joserfc==1.8.0
 kombu==5.7.0
+lxml==6.2.1
 Mako==1.4.3
 MarkupSafe==3.0.4
+olefile==0.47
+openpyxl==3.1.5
 opentelemetry-api==1.45.2
 packaging==26.3
+pillow==13.0.0
 prompt_toolkit==3.0.53
 psycopg==3.3.9
 psycopg-binary==3.3.9
@@ -36,9 +41,12 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic-settings==2.16.3
 pydantic_core==2.50.5
+pypdfium2==5.15.2
 python-dateutil==2.9.0.post0
+python-docx==1.2.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
+python-pptx==1.0.2
 PyYAML==6.0.4
 redis==8.2.0
 six==1.17.0
@@ -53,3 +61,4 @@ uvicorn==0.55.0
 vine==5.1.0
 watchfiles==1.3.0
 websockets==17.4
+xlsxwriter==3.3.5

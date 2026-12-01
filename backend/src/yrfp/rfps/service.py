@@ -248,6 +248,15 @@ def file_out(f: RfpFile, uploader_name: str | None) -> RfpFileOut:
         uploaded_by_name=uploader_name,
         created_at=f.created_at,
         downloadable=is_downloadable(f),
+        parent_file_id=str(f.parent_file_id) if f.parent_file_id else None,
+        parse_status=f.parse_status,
+        parse_error=f.parse_error,
+        page_count=f.page_count,
+        ocr_pages=f.ocr_pages,
+        flags={k: v for k, v in (f.flags or {}).items() if k != "depth"},
+        explainer=f.explainer,
+        explainer_source=f.explainer_source,
+        explainer_confirmed=f.explainer_confirmed_at is not None,
     )
 
 
@@ -652,6 +661,8 @@ def update_file(
         "include_in_extraction": f.include_in_extraction,
         "note": f.note,
         "superseded": f.superseded_at is not None,
+        "explainer": f.explainer,
+        "explainer_confirmed": f.explainer_confirmed_at is not None,
     }
     if f.role == "main" and ("role" in changes or changes.get("superseded")):
         raise Conflict("The main document is locked. Its role cannot be changed.", code="main_file_locked")
@@ -664,11 +675,21 @@ def update_file(
     if "superseded" in changes and changes["superseded"] is not None:
         f.superseded_at = utcnow() if changes["superseded"] else None
         f.superseded_by = principal.user_id if changes["superseded"] else None
+    if changes.get("explainer") is not None:
+        f.explainer = changes["explainer"].strip() or None
+        f.explainer_source = "human" if f.explainer else None
+        f.explainer_confirmed_at = utcnow() if f.explainer else None
+        f.explainer_confirmed_by = principal.user_id if f.explainer else None
+    elif changes.get("confirm_explainer") and f.explainer:
+        f.explainer_confirmed_at = utcnow()
+        f.explainer_confirmed_by = principal.user_id
     after = {
         "role": f.role,
         "include_in_extraction": f.include_in_extraction,
         "note": f.note,
         "superseded": f.superseded_at is not None,
+        "explainer": f.explainer,
+        "explainer_confirmed": f.explainer_confirmed_at is not None,
     }
     if after != before:
         rfp.updated_at = utcnow()

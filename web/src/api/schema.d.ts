@@ -368,6 +368,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rfps/{rfp_id}/files/{file_id}/explainer/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest Explainer */
+        post: operations["suggest_explainer_api_v1_rfps__rfp_id__files__file_id__explainer_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/files/{file_id}/pages/{page_no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Page
+         * @description Source text of one page, so users can check every AI citation against the tender.
+         */
+        get: operations["get_page_api_v1_rfps__rfp_id__files__file_id__pages__page_no__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rfps/{rfp_id}/members": {
         parameters: {
             query?: never;
@@ -419,6 +456,26 @@ export interface paths {
         patch: operations["record_outcome_api_v1_rfps__rfp_id__outcome_patch"];
         trace?: never;
     };
+    "/api/v1/rfps/{rfp_id}/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprocess
+         * @description Re-run document processing for every file (e.g. after a converter/OCR upgrade). Pages are replaced.
+         */
+        post: operations["reprocess_api_v1_rfps__rfp_id__reprocess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rfps/{rfp_id}/restore": {
         parameters: {
             query?: never;
@@ -430,6 +487,40 @@ export interface paths {
         put?: never;
         /** Restore Rfp */
         post: operations["restore_rfp_api_v1_rfps__rfp_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Summary */
+        get: operations["get_summary_api_v1_rfps__rfp_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/summary/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Summary */
+        post: operations["refresh_summary_api_v1_rfps__rfp_id__summary_refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -681,6 +772,10 @@ export interface components {
         };
         /** FileUpdate */
         FileUpdate: {
+            /** Confirmexplainer */
+            confirmExplainer?: boolean | null;
+            /** Explainer */
+            explainer?: string | null;
             /** Includeinextraction */
             includeInExtraction?: boolean | null;
             /** Note */
@@ -718,6 +813,24 @@ export interface components {
             submitted: number;
             /** Total */
             total: number;
+        };
+        /** JobBrief */
+        JobBrief: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Error */
+            error: string | null;
+            /** Id */
+            id: string;
+            /** Progress */
+            progress: number;
+            /** Status */
+            status: string;
+            /** Type */
+            type: string;
         };
         /** JobOut */
         JobOut: {
@@ -822,6 +935,23 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** PageOut */
+        PageOut: {
+            /** Fileid */
+            fileId: string;
+            /** Filename */
+            filename: string;
+            /** Label */
+            label: string | null;
+            /** Pagecount */
+            pageCount: number;
+            /** Pageno */
+            pageNo: number;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+        };
         /** Page[AuditEventOut] */
         Page_AuditEventOut_: {
             /** Items */
@@ -889,6 +1019,18 @@ export interface components {
             permission: string;
             /** Role */
             role: string;
+        };
+        /** ProcessingOut */
+        ProcessingOut: {
+            /** Filesfailed */
+            filesFailed: number;
+            /** Filesparsed */
+            filesParsed: number;
+            /** Filespending */
+            filesPending: number;
+            /** Filestotal */
+            filesTotal: number;
+            latestJob: components["schemas"]["JobBrief"] | null;
         };
         /** RfpCapabilities */
         RfpCapabilities: {
@@ -974,16 +1116,45 @@ export interface components {
             createdAt: string;
             /** Downloadable */
             downloadable: boolean;
+            /** Explainer */
+            explainer?: string | null;
+            /**
+             * Explainerconfirmed
+             * @default false
+             */
+            explainerConfirmed: boolean;
+            /** Explainersource */
+            explainerSource?: string | null;
             /** Filetype */
             fileType: string;
             /** Filename */
             filename: string;
+            /** Flags */
+            flags?: {
+                [key: string]: unknown;
+            };
             /** Id */
             id: string;
             /** Includeinextraction */
             includeInExtraction: boolean;
             /** Note */
             note: string | null;
+            /**
+             * Ocrpages
+             * @default 0
+             */
+            ocrPages: number;
+            /** Pagecount */
+            pageCount?: number | null;
+            /** Parentfileid */
+            parentFileId?: string | null;
+            /** Parseerror */
+            parseError?: string | null;
+            /**
+             * Parsestatus
+             * @default pending
+             */
+            parseStatus: string;
             /** Role */
             role: string;
             /** Scanstatus */
@@ -1057,6 +1228,30 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Aienabled */
+            aiEnabled: boolean;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            } | null;
+            /** Droppedcitations */
+            droppedCitations: number;
+            /** Error */
+            error: string | null;
+            /** Generatedat */
+            generatedAt: string | null;
+            /** Model */
+            model: string | null;
+            processing: components["schemas"]["ProcessingOut"];
+            /** Provider */
+            provider: string | null;
+            /** Status */
+            status: string;
+            /** Truncated */
+            truncated: boolean;
         };
         /** TenantSettingsOut */
         TenantSettingsOut: {
@@ -1924,6 +2119,73 @@ export interface operations {
             };
         };
     };
+    suggest_explainer_api_v1_rfps__rfp_id__files__file_id__explainer_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_page_api_v1_rfps__rfp_id__files__file_id__pages__page_no__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                file_id: string;
+                page_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_member_api_v1_rfps__rfp_id__members_put: {
         parameters: {
             query?: never;
@@ -2026,6 +2288,37 @@ export interface operations {
             };
         };
     };
+    reprocess_api_v1_rfps__rfp_id__reprocess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_rfp_api_v1_rfps__rfp_id__restore_post: {
         parameters: {
             query?: never;
@@ -2044,6 +2337,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_api_v1_rfps__rfp_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_summary_api_v1_rfps__rfp_id__summary_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
                 };
             };
             /** @description Validation Error */

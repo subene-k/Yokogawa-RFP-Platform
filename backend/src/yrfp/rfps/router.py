@@ -30,6 +30,7 @@ from yrfp.rfps.schemas import (
     RfpUpdate,
     TransitionRequest,
 )
+from yrfp.summary import processing
 
 router = APIRouter(prefix="/rfps", tags=["rfps"])
 
@@ -88,6 +89,12 @@ def create_rfp(
     except ValidationError as exc:
         raise RequestValidationError(exc.errors()) from exc
     rfp, rejected = service.create_rfp(db, principal, settings, get_storage(settings), body, _incoming(files or []))
+    if rfp.files:
+        # Phase 3: process the documents (and summarise them when AI is enabled) in the background.
+        processing.schedule_ingest(
+            db, tenant_id=principal.tenant_id, rfp_id=uuid.UUID(rfp.id), user_id=principal.user_id
+        )
+        rfp = service.detail(db, principal, uuid.UUID(rfp.id))
     return RfpCreateResult(rfp=rfp, rejected_files=rejected)
 
 
@@ -157,6 +164,8 @@ def add_files(
     stored, rejected = service.add_files(
         db, principal, settings, get_storage(settings), rfp_id, _incoming(files), role, include_in_extraction
     )
+    if stored:
+        processing.schedule_ingest(db, tenant_id=principal.tenant_id, rfp_id=rfp_id, user_id=principal.user_id)
     return FilesAddResult(files=stored, rejected_files=rejected)
 
 

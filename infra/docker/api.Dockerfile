@@ -2,6 +2,9 @@
 FROM python:3.12-slim-bookworm AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Document processing tools (Phase 3): Tesseract OCR and headless LibreOffice for legacy .doc/.xls conversion.
+RUN apt-get update  && apt-get install -y --no-install-recommends tesseract-ocr libreoffice-writer-nogui libreoffice-calc-nogui       fonts-dejavu-core  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY backend/requirements.txt ./requirements.txt
 # Pinned runtime dependencies only (dev/test tools live in requirements-dev.lock.txt).
