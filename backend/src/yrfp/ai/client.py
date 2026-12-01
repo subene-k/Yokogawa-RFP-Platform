@@ -61,8 +61,27 @@ class AiResult:
     cost_usd: float
 
 
+@dataclass
+class EmbedRequest:
+    texts: list[str]
+    purpose: str = "document"  # document | query
+    tenant_id: uuid.UUID | None = None
+    user_id: uuid.UUID | None = None
+    rfp_id: uuid.UUID | None = None
+    business_domain_id: uuid.UUID | None = None
+    business_domain_code: str | None = None
+
+
+@dataclass
+class EmbedResult:
+    vectors: list[list[float]]
+    model: str
+
+
 class AiClient(Protocol):
     def complete(self, db: Session, req: AiRequest) -> AiResult: ...
+
+    def embed(self, db: Session, req: EmbedRequest) -> EmbedResult: ...
 
 
 class GatewayClient:
@@ -71,6 +90,9 @@ class GatewayClient:
         token = settings.gateway_service_token.get_secret_value() if settings.gateway_service_token else ""
         self.http = http or httpx.Client(base_url=settings.gateway_url, timeout=settings.ai_timeout_seconds)
         self.headers = {"Authorization": f"Bearer {token}"}
+
+    def embed(self, db: Session, req: EmbedRequest) -> EmbedResult:
+        return _embed(self, db, req)
 
     def complete(self, db: Session, req: AiRequest) -> AiResult:
         if not self.settings.ai_enabled:
@@ -126,6 +148,52 @@ class GatewayClient:
             provider=body.get("provider", ""),
             cost_usd=float(usage.get("costUsd", 0.0)),
         )
+
+
+def _embed(self: GatewayClient, db: Session, req: EmbedRequest) -> EmbedResult:
+    """Embeddings through the gateway (self-hosted bge-m3 or the dev mock). Metered in ai_calls, content-free."""
+    if not self.settings.ai_enabled:
+        raise AiUnavailable("AI features are switched off for this deployment.")
+    meta = AiRequest(
+        skill="embed",
+        tier="embedding",
+        instruction="",
+        tenant_id=req.tenant_id,
+        rfp_id=req.rfp_id,
+        user_id=req.user_id,
+        business_domain_id=req.business_domain_id,
+    )
+    vectors: list[list[float]] = []
+    model = ""
+    for start in range(0, len(req.texts), 32):
+        batch = req.texts[start : start + 32]
+        payload = {"texts": batch, "purpose": req.purpose, "businessDomain": req.business_domain_code}
+        try:
+            resp = self.http.post("/v1/embed", json=payload, headers=self.headers)
+        except httpx.HTTPError as exc:
+            _record(db, meta, status="error", error_code="gateway_unreachable")
+            raise AiError("gateway_unreachable", "The AI gateway could not be reached.") from exc
+        body: dict[str, Any] = resp.json() if "json" in resp.headers.get("content-type", "") else {}
+        if resp.status_code == 503 and body.get("code") == "embedder_not_configured":
+            _record(db, meta, status="error", error_code="embedder_not_configured")
+            raise AiUnavailable("No embedding model is configured in the gateway.")
+        if resp.status_code != 200:
+            code = str(body.get("code") or f"http_{resp.status_code}")
+            _record(db, meta, status="error", error_code=code)
+            raise AiError(code, str(body.get("detail") or "The embedding request failed."))
+        vectors.extend(body["vectors"])
+        model = str(body.get("model", ""))
+        _record(
+            db,
+            meta,
+            status="ok",
+            provider=body.get("provider"),
+            model=model,
+            input_tokens=int(body.get("inputChars", 0)) // 4,
+            latency=body.get("latencyMs", 0),
+            request_id=body.get("requestId"),
+        )
+    return EmbedResult(vectors=vectors, model=model)
 
 
 def _record(

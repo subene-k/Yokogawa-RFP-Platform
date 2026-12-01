@@ -140,3 +140,58 @@ PROPOSAL_TYPES: list[tuple[str, str, str, str, str]] = [
         "services; compliance with IEC 61508/61511 and IEC 62443.",
     ),
 ]
+
+
+# Content Library tag vocabulary (Emplay Tag Vocabulary, adapted for Yokogawa; Phase 5). Each value is either for
+# every domain (None) or one domain. Auto-tagging may only pick from these values; admins can add or deactivate.
+TAG_VOCABULARY: list[tuple[str, str, list[tuple[str, str | None]]]] = [
+    (
+        "content_type",
+        "Content type",
+        [
+            ("Proposal", None),
+            ("RFP Response", None),
+            ("Technical Specification", None),
+            ("General Specification (GS)", None),
+            ("Product Brochure", None),
+            ("Datasheet", None),
+            ("Certificate", None),
+            ("Company Profile", None),
+            ("Reference List", None),
+            ("CV", None),
+            ("Boilerplate Chapter", None),
+            ("Template", None),
+            ("FAQ", None),
+        ],
+    ),
+    (
+        "industry",
+        "Industry",
+        [
+            ("Oil & Gas", None),
+            ("Refining", None),
+            ("Petrochemicals", None),
+            ("Chemicals", None),
+            ("Power", None),
+            ("LNG", None),
+            ("Terminals & Storage", None),
+            ("Water", None),
+            ("Pharmaceuticals", None),
+        ],
+    ),
+    (
+        "product",
+        "Product / solution",
+        [
+            ("CENTUM VP", "RSBM"),
+            ("ProSafe-RS", "RSBM"),
+            ("Exaquantum", "RSBM"),
+            ("Terminal Management System", "DES"),
+            ("Terminal Automation System", "DES"),
+            ("On-line Blending", "DES"),
+            ("Tank Gauging", "DES"),
+        ],
+    ),
+    ("outcome", "Outcome", [("Won", None), ("Lost", None), ("No decision", None)]),
+    ("region", "Region", [("Middle East", None), ("Asia Pacific", None), ("Europe", None), ("Americas", None)]),
+]

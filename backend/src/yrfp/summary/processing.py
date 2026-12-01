@@ -70,3 +70,64 @@ def schedule_extract(
     )
     db.commit()
     return _enqueue(db, job, "extract_requirements")
+
+
+LIBRARY_INDEX = "library_index"
+
+
+def schedule_library_index(
+    db: Session, *, tenant_id: uuid.UUID, item_id: uuid.UUID, user_id: uuid.UUID | None, retag: bool = True
+) -> Job:
+    job, _ = jobs.create_job(
+        db,
+        tenant_id=tenant_id,
+        type=LIBRARY_INDEX,
+        created_by=user_id,
+        payload={"item_id": str(item_id), "retag": retag},
+    )
+    db.commit()
+    return _enqueue(db, job, "index_library_item")
+
+
+SECTION_DRAFT = "section_draft"
+BULK_DRAFT = "bulk_draft"
+
+
+def schedule_section_draft(
+    db: Session,
+    *,
+    tenant_id: uuid.UUID,
+    section_id: uuid.UUID,
+    user_id: uuid.UUID,
+    domains: list[str],
+    instruction: str | None,
+    previous_status: str | None,
+) -> Job:
+    job, _ = jobs.create_job(
+        db,
+        tenant_id=tenant_id,
+        type=SECTION_DRAFT,
+        created_by=user_id,
+        payload={
+            "section_id": str(section_id),
+            "domains": domains,
+            "instruction": instruction,
+            "previous_status": previous_status,
+        },
+    )
+    db.commit()
+    return _enqueue(db, job, "draft_section")
+
+
+def schedule_bulk_draft(
+    db: Session, *, tenant_id: uuid.UUID, run_id: uuid.UUID, user_id: uuid.UUID, domains: list[str]
+) -> Job:
+    job, _ = jobs.create_job(
+        db,
+        tenant_id=tenant_id,
+        type=BULK_DRAFT,
+        created_by=user_id,
+        payload={"run_id": str(run_id), "domains": domains},
+    )
+    db.commit()
+    return _enqueue(db, job, "bulk_draft")

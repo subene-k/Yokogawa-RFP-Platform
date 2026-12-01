@@ -241,6 +241,78 @@ def mock_extraction(content: list[dict[str, Any]]) -> dict[str, Any]:
     return {"nodes": nodes}
 
 
+_PASSAGE = re.compile(r"\[\[(L\d+)\]\][^\n]*\n(.*?)(?=\n\[\[L\d+\]\]|\Z)", re.DOTALL)
+_ANSWER_PARA = re.compile(r"\[\[P\d+\]\] \(cites: ([^)]*)\)\n(.*?)(?=\n\[\[P\d+\]\]|\Z)", re.DOTALL)
+
+
+def _doc(content: list[dict[str, Any]], label: str) -> str:
+    head = f'<document label="{label}"'
+    for block in content:
+        text = str(block.get("text", ""))
+        if text.startswith(head):
+            return text.split("\n", 1)[1].replace("</document>", "")
+    return ""
+
+
+def _instruction(content: list[dict[str, Any]]) -> str:
+    return next((str(c["text"]) for c in reversed(content) if c.get("type") == "text"), "")
+
+
+def mock_draft(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for drafting: one cited paragraph per supplied passage (up to 3) and one closing paragraph without a
+    source, so the platform's unsupported-claim flag can be seen. No passages -> a stated gap, never invented text."""
+    passages = [(m.group(1), " ".join(m.group(2).split())) for m in _PASSAGE.finditer(_doc(content, "LIB"))]
+    if not passages:
+        return {
+            "paragraphs": [
+                {"text": "[MOCK] No approved library content covers this requirement yet.", "citations": []}
+            ],
+            "gaps": ["No approved library content was found for this requirement."],
+            "confidence": 10,
+        }
+    paras = [
+        {"text": f"[MOCK draft] {text.split('. ')[0].rstrip('.')}.", "citations": [label]}
+        for label, text in passages[:3]
+    ]
+    paras.append(
+        {"text": "[MOCK draft] Yokogawa will confirm the remaining details during clarification.", "citations": []}
+    )
+    return {"paragraphs": paras, "gaps": [], "confidence": 70}
+
+
+def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for refinement: keeps the current paragraphs and their citations and marks the instruction."""
+    instruction = _instruction(content).split("INSTRUCTION:", 1)[-1].strip().splitlines()[0][:80]
+    paras = [
+        {"text": " ".join(m.group(2).split()), "citations": [c.strip() for c in m.group(1).split(",") if c.strip()]}
+        for m in _ANSWER_PARA.finditer(_doc(content, "ANSWER"))
+    ]
+    if paras:
+        paras[0]["text"] = f"[MOCK refined: {instruction}] {paras[0]['text']}"
+    return {
+        "paragraphs": paras or [{"text": f"[MOCK refined: {instruction}]", "citations": []}],
+        "gaps": [],
+        "confidence": 70,
+    }
+
+
+_TYPE_HINTS = {"DES-BLENDING": ("blend",), "DES-TMS": ("terminal", "tms", "loading"), "RSBM": ("dcs", "sis", "centum")}
+
+
+def mock_tags(content: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]:
+    """Stand-in for auto-tagging: picks a vocabulary value only if it appears in the text, else "none"."""
+    text = " ".join(str(c.get("text", "")) for c in content).lower()
+    out: dict[str, Any] = {}
+    for key, prop in schema.get("properties", {}).items():
+        if prop.get("type") == "array":
+            codes = prop.get("items", {}).get("enum", [])
+            out[key] = [c for c in codes if any(h in text for h in _TYPE_HINTS.get(c, (c.lower(),)))]
+        else:
+            values = [v for v in prop.get("enum", []) if v != "none"]
+            out[key] = next((v for v in values if v.lower() in text), "none")
+    return out
+
+
 class MockProvider:
     """Deterministic test double. Output is clearly labelled [MOCK] and never presented as real analysis.
 
@@ -254,6 +326,12 @@ class MockProvider:
         props = (call.json_schema or {}).get("properties", {})
         if call.skill == "extract-rfp-requirements" and "nodes" in props:
             text = json.dumps(mock_extraction(call.content))
+        elif call.skill == "rfp-generator" and "paragraphs" in props:
+            text = json.dumps(mock_draft(call.content))
+        elif call.skill == "rfp-refine-response" and "paragraphs" in props:
+            text = json.dumps(mock_refine(call.content))
+        elif call.skill == "auto-tag" and call.json_schema is not None:
+            text = json.dumps(mock_tags(call.content, call.json_schema))
         elif call.json_schema is not None:
             text = json.dumps(_placeholder(call.json_schema))
         else:

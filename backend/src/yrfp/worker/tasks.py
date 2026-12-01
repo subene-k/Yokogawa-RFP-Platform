@@ -165,3 +165,168 @@ def extract_requirements(self: object, job_id: str) -> None:
                 db.commit()
     finally:
         db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.index_library_item", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def index_library_item(self: object, job_id: str) -> None:
+    """Parse, chunk, embed and auto-tag one library item (Phase 5)."""
+    from yrfp.library import ingest
+
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        item = ingest.index_item(
+            db,
+            get_storage(settings),
+            settings,
+            get_ai_client(settings),
+            uuid.UUID(job.payload["item_id"]),
+            job.created_by,
+            retag=bool(job.payload.get("retag", True)),
+        )
+        job = db.get(Job, uuid.UUID(job_id))
+        assert job is not None
+        if item.index_status == "indexed":
+            jobs.mark_succeeded(db, job, {"chunks": item.chunk_count})
+        else:
+            jobs.mark_failed(db, job, item.index_error or "Indexing failed")
+    except Exception as exc:  # noqa: BLE001 - recorded on the job and the item
+        log.warning("library_index_failed", job_id=job_id, error_type=type(exc).__name__)
+        db.rollback()
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_failed(db, job, type(exc).__name__)
+            from yrfp.models import LibraryItem
+
+            item_row = db.get(LibraryItem, uuid.UUID(job.payload["item_id"]))
+            if item_row is not None and item_row.index_status in ("pending", "processing"):
+                item_row.index_status, item_row.index_error = "failed", "Indexing failed."
+                db.commit()
+    finally:
+        db.close()
+
+
+def _draft_one(
+    db: Any,
+    settings: Any,
+    section_id: uuid.UUID,
+    user_id: uuid.UUID,
+    domains: frozenset[uuid.UUID],
+    instruction: str | None,
+    previous_status: str | None,
+) -> bool:
+    """Draft one section; on failure restore its status and record the reason on the section. Returns success."""
+    from yrfp.drafting import service as drafting
+    from yrfp.models import Section, SectionResponse
+
+    s = db.get(Section, section_id)
+    if s is None or s.deleted_at is not None:
+        return False
+    s.status = "generating"
+    db.commit()
+    try:
+        drafting.draft_section(
+            db,
+            get_ai_client(settings),
+            section_id=section_id,
+            user_id=user_id,
+            principal_domains=domains,
+            instruction=instruction,
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 - one failed section never stops the others; reason shown on the section
+        db.rollback()
+        s = db.get(Section, section_id)
+        if s is not None:
+            has_answer = db.execute(
+                select(SectionResponse.id).where(
+                    SectionResponse.section_id == s.id, SectionResponse.is_current.is_(True)
+                )
+            ).first()
+            restore = previous_status if previous_status not in (None, "queued", "generating") else None
+            s.status = restore or ("drafted" if has_answer else "failed")
+            s.draft_error = getattr(exc, "detail", None) or type(exc).__name__
+            db.commit()
+        return False
+
+
+@celery_app.task(name="yrfp.worker.tasks.draft_section", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def draft_section(self: object, job_id: str) -> None:
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        p = job.payload
+        assert job.created_by is not None
+        ok = _draft_one(
+            db,
+            settings,
+            uuid.UUID(p["section_id"]),
+            job.created_by,
+            frozenset(uuid.UUID(d) for d in p["domains"]),
+            p.get("instruction"),
+            p.get("previous_status"),
+        )
+        job = db.get(Job, uuid.UUID(job_id))
+        assert job is not None
+        if ok:
+            jobs.mark_succeeded(db, job, {"draft": "saved"})
+        else:
+            jobs.mark_failed(db, job, "Drafting failed")
+    finally:
+        db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.bulk_draft", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def bulk_draft(self: object, job_id: str) -> None:
+    """Draft the run's sections one by one, re-reading the run before each so "Pause" takes effect promptly."""
+    from yrfp.models import DraftRun
+
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        run_id = uuid.UUID(job.payload["run_id"])
+        domains = frozenset(uuid.UUID(d) for d in job.payload["domains"])
+        user_id = job.created_by
+        assert user_id is not None
+        while True:
+            db.expire_all()
+            run = db.get(DraftRun, run_id)
+            if run is None or run.status != "running":
+                break
+            remaining = [x for x in run.section_ids if x not in run.done_ids and x not in run.failed_ids]
+            if not remaining:
+                run.status = "done"
+                db.commit()
+                break
+            sid = remaining[0]
+            ok = _draft_one(db, settings, uuid.UUID(sid), user_id, domains, None, None)
+            run = db.get(DraftRun, run_id)
+            assert run is not None
+            if ok:
+                run.done_ids = [*run.done_ids, sid]
+            else:
+                run.failed_ids = [*run.failed_ids, sid]
+            db.commit()
+        job = db.get(Job, uuid.UUID(job_id))
+        assert job is not None
+        jobs.mark_succeeded(db, job, {"run": str(run_id)})
+    except Exception as exc:  # noqa: BLE001 - recorded on the job
+        log.warning("bulk_draft_failed", job_id=job_id, error_type=type(exc).__name__)
+        db.rollback()
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_failed(db, job, type(exc).__name__)
+    finally:
+        db.close()

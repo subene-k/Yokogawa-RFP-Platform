@@ -138,6 +138,7 @@ class Section(TimestampMixin, Base):
     # Set by re-extraction when the clause text changed (amendment); cleared when someone edits the section.
     changed_by_extraction_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     previous_text: Mapped[str | None] = mapped_column(Text)
+    draft_error: Mapped[str | None] = mapped_column(Text)  # Phase 5: last AI drafting failure, shown on the section
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
@@ -184,6 +185,18 @@ class SectionResponse(Base):
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    # --- Phase 5: AI drafting (all nullable / defaulted; human answers leave them empty) -----------------------
+    gaps: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    # Paragraph numbers (0-based) that cite no supplied passage: "No sources - verify before approving".
+    unsupported: Mapped[list[int]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    confidence: Mapped[int | None] = mapped_column(Integer)
+    model: Mapped[str | None] = mapped_column(String(64))
+    refine_instruction: Mapped[str | None] = mapped_column(Text)
+    guideline_version: Mapped[int | None] = mapped_column(Integer)
+    dropped_citations: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    seed_item_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # library_seed answers
 
 
 class SectionComment(Base):

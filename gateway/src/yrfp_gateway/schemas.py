@@ -51,6 +51,24 @@ class Usage(_Model):
     cost_usd: float = Field(alias="costUsd")
 
 
+class EmbedRequest(_Model):
+    """Texts to embed (library chunks or a search query). Masked like completions before leaving the gateway."""
+
+    texts: list[str] = Field(min_length=1, max_length=64)
+    purpose: Literal["document", "query"] = "document"
+    business_domain: str | None = Field(default=None, alias="businessDomain", max_length=16)
+
+
+class EmbedResponse(_Model):
+    request_id: str = Field(alias="requestId")
+    provider: str
+    model: str
+    dimensions: int
+    vectors: list[list[float]]
+    input_chars: int = Field(alias="inputChars")
+    latency_ms: int = Field(alias="latencyMs")
+
+
 class CompletionResponse(_Model):
     request_id: str = Field(alias="requestId")
     provider: str

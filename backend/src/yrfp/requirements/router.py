@@ -171,8 +171,12 @@ def dismiss_snapshot(rfp_id: uuid.UUID, snapshot_id: uuid.UUID, principal: Curre
 
 
 @section_router.get("/{section_id}", response_model=SectionDetail)
-def get_section(section_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession) -> SectionDetail:
-    return service.section_detail(db, principal, section_id)
+def get_section(
+    section_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession, settings: AppSettings
+) -> SectionDetail:
+    d = service.section_detail(db, principal, section_id)
+    d.ai_enabled = settings.ai_enabled
+    return d
 
 
 @section_router.patch("/{section_id}", response_model=SectionItem)

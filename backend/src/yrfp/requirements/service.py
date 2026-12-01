@@ -58,6 +58,7 @@ from yrfp.requirements.schemas import (
     ExtractionOut,
     FindingOut,
     RequirementStats,
+    ResponseCitationOut,
     ResponseIn,
     ResponseOut,
     ReviewOut,
@@ -263,6 +264,7 @@ def _items(db: Session, rows: list[Section]) -> list[SectionItem]:
                 previous_text=r.previous_text,
                 requirement_count=count(r) if r.node_kind == "group" else 0,
                 responses_count=int(counts.get(r.id, 0)),
+                draft_error=r.draft_error,
                 version=r.version,
                 updated_at=r.updated_at,
             )
@@ -462,6 +464,26 @@ def section_detail(db: Session, principal: Principal, section_id: uuid.UUID) -> 
             select(ReviewAction).where(ReviewAction.section_id == s.id).order_by(ReviewAction.created_at.desc())
         ).scalars()
     )
+    cites: dict[uuid.UUID, list[ResponseCitationOut]] = defaultdict(list)
+    if responses:
+        from yrfp.models import ResponseCitation
+
+        for c in db.execute(
+            select(ResponseCitation)
+            .where(ResponseCitation.response_id.in_([r.id for r in responses]))
+            .order_by(ResponseCitation.paragraph, ResponseCitation.label)
+        ).scalars():
+            cites[c.response_id].append(
+                ResponseCitationOut(
+                    paragraph=c.paragraph,
+                    label=c.label,
+                    chunk_id=str(c.chunk_id) if c.chunk_id else None,
+                    item_id=str(c.item_id) if c.item_id else None,
+                    item_name=c.item_name,
+                    page_from=c.page_from,
+                    snippet=c.snippet,
+                )
+            )
     users = _users(
         db,
         [r.created_by for r in responses]
@@ -472,7 +494,7 @@ def section_detail(db: Session, principal: Principal, section_id: uuid.UUID) -> 
     return SectionDetail(
         section=_items(db, [s])[0],
         ancestors=ancestors,
-        responses=[_response_out(r, users) for r in responses],
+        responses=[_response_out(r, users, cites.get(r.id)) for r in responses],
         comments=[_comment_out(c, users) for c in comments],
         reviews=[
             ReviewOut(
@@ -491,7 +513,9 @@ def section_detail(db: Session, principal: Principal, section_id: uuid.UUID) -> 
     )
 
 
-def _response_out(r: SectionResponse, users: dict[uuid.UUID, UserBrief]) -> ResponseOut:
+def _response_out(
+    r: SectionResponse, users: dict[uuid.UUID, UserBrief], cites: list[ResponseCitationOut] | None = None
+) -> ResponseOut:
     return ResponseOut(
         id=str(r.id),
         version_no=r.version_no,
@@ -500,6 +524,14 @@ def _response_out(r: SectionResponse, users: dict[uuid.UUID, UserBrief]) -> Resp
         is_current=r.is_current,
         created_by=users.get(r.created_by),
         created_at=r.created_at,
+        citations=cites or [],
+        gaps=list(r.gaps or []),
+        unsupported=list(r.unsupported or []),
+        confidence=r.confidence,
+        model=r.model,
+        refine_instruction=r.refine_instruction,
+        guideline_version=r.guideline_version,
+        dropped_citations=r.dropped_citations or 0,
     )
 
 

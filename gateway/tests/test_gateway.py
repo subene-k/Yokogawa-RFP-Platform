@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -48,7 +49,8 @@ def _client(**kw: Any) -> TestClient:
 
 
 def test_health() -> None:
-    assert _client(provider="disabled").get("/health").json() == {"status": "ok", "provider": "disabled"}
+    health = _client(provider="disabled").get("/health").json()
+    assert health == {"status": "ok", "provider": "disabled", "embedder": "disabled"}
 
 
 @pytest.mark.parametrize("auth", [None, "Bearer wrong", f"Bearer {'t' * 39}", TOKEN[:-1]])
@@ -345,3 +347,117 @@ def test_mock_extraction_cites_supplied_pages() -> None:
     assert leaves[0]["citations"] == ["F1 p.1"] and leaves[2]["citations"] == ["F1 p.2"]
     assert leaves[2]["sectionType"] == "compliance" and leaves[3]["role"] == "instruction"
     assert not any("kick-off" in n["text"] for n in nodes)  # "required"-only sentences are left for the checker
+
+
+# ---------------------------------------------------------------- embeddings (Phase 5)
+
+
+def test_embed_mock_is_deterministic_normalised_and_similar_for_similar_text() -> None:
+    from yrfp_gateway.embeddings import mock_vector
+
+    client = _client(embed_provider="mock")
+    r = client.post(
+        "/v1/embed",
+        json={
+            "texts": ["Overfill protection SIL 2 loading bay", "SIL 2 overfill protection for each bay", "Tank gauging"]
+        },
+        headers=AUTH,
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["dimensions"] == 1024 and body["model"] == "mock-embed-1024" and len(body["vectors"]) == 3
+    a, b, c = body["vectors"]
+    dot = lambda x, y: sum(i * j for i, j in zip(x, y, strict=True))  # noqa: E731
+    assert abs(dot(a, a) - 1) < 1e-9 and dot(a, b) > dot(a, c)
+    assert mock_vector("Overfill protection SIL 2 loading bay") == a
+
+
+def test_embed_requires_token_config_and_masks_pii() -> None:
+    seen: list[list[str]] = []
+
+    class Spy:
+        name, model = "spy", "spy-1"
+
+        def embed(self, texts: list[str]) -> list[list[float]]:
+            seen.append(texts)
+            return [[0.0] * 1024 for _ in texts]
+
+    assert _client().post("/v1/embed", json={"texts": ["x"]}, headers=AUTH).json()["code"] == "embedder_not_configured"
+    assert _client(embed_provider="mock").post("/v1/embed", json={"texts": ["x"]}).status_code == 401
+    TestClient(create_app(_settings(), embedder=Spy())).post(
+        "/v1/embed", json={"texts": ["Contact buyer@port.example"]}, headers=AUTH
+    )
+    assert seen == [["Contact [EMAIL_1]"]]
+    with pytest.raises(ValidationError, match="mock embedder"):
+        GatewaySettings(env="prod", service_token=TOKEN, embed_provider="mock")
+
+
+def test_local_embedder_errors_are_clear() -> None:
+    import httpx
+
+    from yrfp_gateway.embeddings import EmbedError, LocalEmbedder
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer tok"
+        n = len(json.loads(request.content)["texts"])
+        if n == 2:
+            return httpx.Response(503, json={"detail": "loading"})
+        return httpx.Response(200, json={"model": "bge-m3", "vectors": [[0.1] * 1024] * n})
+
+    emb = LocalEmbedder(
+        "http://e", "tok", client=httpx.Client(base_url="http://e", transport=httpx.MockTransport(handler))
+    )
+    assert len(emb.embed(["a"])[0]) == 1024 and emb.model == "bge-m3"
+    with pytest.raises(EmbedError) as exc:
+        emb.embed(["a", "b"])
+    assert exc.value.code == "embedder_loading"
+
+
+# ---------------------------------------------------------------- Phase 5 mock skills
+
+DRAFT_SCHEMA = {
+    "type": "object",
+    "properties": {"paragraphs": {"type": "array", "items": {"type": "object"}}, "gaps": {"type": "array"}},
+}
+
+
+def test_mock_draft_cites_supplied_passages_and_states_gaps() -> None:
+    lib = (
+        "[[L1]] SIL brochure, p.2\nOverfill protection is certified to SIL 2. Extra.\n"
+        "[[L2]] Profile, p.1\nYokogawa has 60 years."
+    )
+    body = {**BODY, "skill": "rfp-generator", "documents": [{"label": "LIB", "text": lib}], "jsonSchema": DRAFT_SCHEMA}
+    d = _client().post("/v1/complete", json=body, headers=AUTH).json()["data"]
+    assert [p["citations"] for p in d["paragraphs"]] == [["L1"], ["L2"], []]
+    assert "certified to SIL 2" in d["paragraphs"][0]["text"]
+    empty = {**body, "documents": [{"label": "LIB", "text": "(none)"}]}
+    d2 = _client().post("/v1/complete", json=empty, headers=AUTH).json()["data"]
+    assert d2["gaps"] and d2["paragraphs"][0]["citations"] == []
+
+
+def test_mock_refine_keeps_citations_and_mock_tags_use_vocabulary_only() -> None:
+    answer = "[[P1]] (cites: L1, L2)\nWe supply five bays.\n[[P2]] (cites: )\nMore."
+    body = {
+        **BODY,
+        "skill": "rfp-refine-response",
+        "instruction": "INSTRUCTION: make it shorter",
+        "documents": [{"label": "ANSWER", "text": answer}],
+        "jsonSchema": DRAFT_SCHEMA,
+    }
+    d = _client().post("/v1/complete", json=body, headers=AUTH).json()["data"]
+    assert d["paragraphs"][0]["citations"] == ["L1", "L2"] and "make it shorter" in d["paragraphs"][0]["text"]
+    schema = {
+        "type": "object",
+        "properties": {
+            "industry": {"type": "string", "enum": ["Oil & Gas", "Chemicals", "none"]},
+            "proposalTypes": {"type": "array", "items": {"type": "string", "enum": ["DES-TMS", "RSBM"]}},
+        },
+    }
+    tag_body = {
+        **BODY,
+        "skill": "auto-tag",
+        "documents": [{"label": "D1", "text": "Oil & Gas terminal automation brochure"}],
+        "jsonSchema": schema,
+    }
+    tags = _client().post("/v1/complete", json=tag_body, headers=AUTH).json()["data"]
+    assert tags == {"industry": "Oil & Gas", "proposalTypes": ["DES-TMS"]}

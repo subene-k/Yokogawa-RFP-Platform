@@ -12,10 +12,13 @@ from yrfp.core.errors import install_error_handlers
 from yrfp.core.logging import configure_logging
 from yrfp.core.middleware import CSRFMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 from yrfp.domains.router import router as domains_router
+from yrfp.drafting.router import rfp_router as drafting_rfp_router
+from yrfp.drafting.router import section_router as drafting_section_router
 from yrfp.health.router import router as health_router
 from yrfp.home.router import router as home_router
 from yrfp.iam.router import router as iam_router
 from yrfp.jobs.router import router as jobs_router
+from yrfp.library.router import router as library_router
 from yrfp.requirements.router import rfp_router as requirements_router
 from yrfp.requirements.router import section_router
 from yrfp.rfps.proposal_types import router as proposal_types_router
@@ -65,6 +68,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         summary_router,
         requirements_router,
         section_router,
+        drafting_section_router,
+        drafting_rfp_router,
+        library_router,
         proposal_types_router,
         rfps_router,
     ):

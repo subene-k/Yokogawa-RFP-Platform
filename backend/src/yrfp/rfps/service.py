@@ -424,6 +424,10 @@ def create_rfp(
             business_domain_id=domain.id,
             after={"filename": r.filename, "reason": r.reason},
         )
+    # Phase 5: start with the lead domain's default response guidelines (new RFPs only).
+    from yrfp.drafting.service import init_guidelines
+
+    init_guidelines(db, rfp, principal.user_id)
     db.commit()
     return detail(db, principal, rfp.id), [FileRejection(filename=r.filename, reason=r.reason) for r in rejected]
 

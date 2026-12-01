@@ -94,6 +94,21 @@ services:
       YRFP_GW_PROVIDER: ${YRFP_GW_PROVIDER:-disabled}
       # Only the gateway holds the model-provider key (never the API, worker or browser).
       YRFP_GW_ANTHROPIC_API_KEY: ${YRFP_GW_ANTHROPIC_API_KEY:-}
+      # Phase 5 embeddings: "local" = self-hosted bge-m3 (embedder service below), "mock" for quick dev stacks.
+      YRFP_GW_EMBED_PROVIDER: ${YRFP_GW_EMBED_PROVIDER:-local}
+      YRFP_GW_EMBEDDER_URL: http://embedder:8200
+
+  embedder:
+    build: { context: ../.., dockerfile: infra/docker/embedder.Dockerfile }
+    environment:
+      # Same internal service token as the gateway; only the gateway calls the embedder.
+      YRFP_EMBED_TOKEN: ${YRFP_GATEWAY_SERVICE_TOKEN:?set YRFP_GATEWAY_SERVICE_TOKEN}
+      YRFP_EMBED_MODEL: BAAI/bge-m3
+    volumes: [models:/models]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health')"]
+      interval: 10s
+      retries: 30
 
   web:
     build: { context: ../.., dockerfile: infra/docker/web.Dockerfile }
@@ -102,6 +117,7 @@ services:
       api: { condition: service_healthy }
 
 volumes:
+  models:
   pgdata:
   redisdata:
   filestore:

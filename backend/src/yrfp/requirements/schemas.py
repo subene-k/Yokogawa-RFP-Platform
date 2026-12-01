@@ -83,6 +83,7 @@ class SectionItem(ApiModel):
     previous_text: str | None
     requirement_count: int  # leaves needing a response below a group (Emplay "28 requirements")
     responses_count: int
+    draft_error: str | None = None
     matched: bool = True
     version: int
     updated_at: datetime
@@ -177,6 +178,16 @@ class ResponseIn(ApiModel):
     )
 
 
+class ResponseCitationOut(ApiModel):
+    paragraph: int
+    label: str
+    chunk_id: str | None
+    item_id: str | None
+    item_name: str
+    page_from: int | None
+    snippet: str
+
+
 class ResponseOut(ApiModel):
     id: str
     version_no: int
@@ -185,6 +196,15 @@ class ResponseOut(ApiModel):
     is_current: bool
     created_by: UserBrief | None
     created_at: datetime
+    # Phase 5: AI drafts
+    citations: list[ResponseCitationOut] = Field(default_factory=list)
+    gaps: list[str] = Field(default_factory=list)
+    unsupported: list[int] = Field(default_factory=list)
+    confidence: int | None = None
+    model: str | None = None
+    refine_instruction: str | None = None
+    guideline_version: int | None = None
+    dropped_citations: int = 0
 
 
 class CommentIn(ApiModel):
@@ -232,6 +252,7 @@ class SectionDetail(ApiModel):
     capabilities: SectionCapabilities
     rfp_id: str
     rfp_title: str
+    ai_enabled: bool = False
 
 
 class ActivityOut(ApiModel):

@@ -26,6 +26,7 @@ from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from yrfp_gateway import policy
+from yrfp_gateway.embeddings import Embedder, EmbedError, LocalEmbedder, MockEmbedder
 from yrfp_gateway.models import SKILL_TIERS, Effort, Tier
 from yrfp_gateway.providers import (
     AnthropicProvider,
@@ -34,7 +35,7 @@ from yrfp_gateway.providers import (
     Provider,
     ProviderError,
 )
-from yrfp_gateway.schemas import CompletionRequest, CompletionResponse, Usage
+from yrfp_gateway.schemas import CompletionRequest, CompletionResponse, EmbedRequest, EmbedResponse, Usage
 
 log = structlog.get_logger("gateway")
 
@@ -59,6 +60,10 @@ class GatewaySettings(BaseSettings):
     skill_models: dict[str, str] = {}
     skill_efforts: dict[str, Effort] = {}
     max_request_chars: int = 2_500_000
+    # Embeddings (Phase 5, D-048): self-hosted bge-m3 behind the internal embedder service, or the dev/test mock.
+    embed_provider: Literal["disabled", "mock", "local"] = "disabled"
+    embedder_url: str = "http://embedder:8200"
+    embed_max_chars: int = 8_000  # per text; longer chunks are cut (the backend chunks well below this)
     request_timeout_seconds: float = 600.0
 
     @model_validator(mode="after")
@@ -67,6 +72,8 @@ class GatewaySettings(BaseSettings):
             raise ValueError("YRFP_GW_SERVICE_TOKEN must be at least 32 characters")
         if self.provider == "mock" and self.env not in ("dev", "test"):
             raise ValueError("The mock provider is only allowed in dev/test")
+        if self.embed_provider == "mock" and self.env not in ("dev", "test"):
+            raise ValueError("The mock embedder is only allowed in dev/test")
         if self.provider == "anthropic" and not (self.anthropic_api_key and self.anthropic_api_key.get_secret_value()):
             raise ValueError("YRFP_GW_ANTHROPIC_API_KEY must be set when YRFP_GW_PROVIDER=anthropic")
         return self
@@ -116,6 +123,14 @@ def build_provider(settings: GatewaySettings) -> Provider | None:
     return None
 
 
+def build_embedder(settings: GatewaySettings) -> Embedder | None:
+    if settings.embed_provider == "local":
+        return LocalEmbedder(settings.embedder_url, settings.service_token.get_secret_value())
+    if settings.embed_provider == "mock":
+        return MockEmbedder()
+    return None
+
+
 def prepare(
     body: CompletionRequest, settings: GatewaySettings, redactor: policy.Redactor
 ) -> tuple[PreparedCall, list[str]]:
@@ -157,9 +172,12 @@ def prepare(
     return call, sorted(flags)
 
 
-def create_app(settings: GatewaySettings | None = None, provider: Provider | None = None) -> FastAPI:
+def create_app(
+    settings: GatewaySettings | None = None, provider: Provider | None = None, embedder: Embedder | None = None
+) -> FastAPI:
     settings = settings or get_gateway_settings()
     active = provider if provider is not None else build_provider(settings)
+    active_embedder = embedder if embedder is not None else build_embedder(settings)
     app = FastAPI(title="YRFP AI Gateway", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.dependency_overrides[get_gateway_settings] = lambda: settings
 
@@ -171,7 +189,49 @@ def create_app(settings: GatewaySettings | None = None, provider: Provider | Non
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "provider": settings.provider}
+        return {"status": "ok", "provider": settings.provider, "embedder": settings.embed_provider}
+
+    @app.post(
+        "/v1/embed",
+        response_model=EmbedResponse,
+        response_model_by_alias=True,
+        dependencies=[Depends(require_service_token)],
+    )
+    def embed(body: EmbedRequest) -> EmbedResponse:
+        request_id = uuid.uuid4().hex
+        if active_embedder is None:
+            raise GatewayError(503, "embedder_not_configured", "No embedding model is configured.")
+        redactor = policy.Redactor()
+        texts = [redactor.mask(policy.normalise(t))[: settings.embed_max_chars] for t in body.texts]
+        start = time.perf_counter()
+        try:
+            vectors = active_embedder.embed(texts)
+        except EmbedError as exc:
+            log.warning("embed_failed", code=exc.code, request_id=request_id)
+            raise GatewayError(exc.status, exc.code, exc.detail) from exc
+        latency = int((time.perf_counter() - start) * 1000)
+        chars = sum(len(t) for t in texts)
+        log.info(
+            "ai_embed",
+            provider=active_embedder.name,
+            model=active_embedder.model,
+            texts=len(texts),
+            chars=chars,
+            purpose=body.purpose,
+            domain=body.business_domain,
+            redactions=redactor.total,
+            latency_ms=latency,
+            request_id=request_id,
+        )
+        return EmbedResponse(
+            request_id=request_id,
+            provider=active_embedder.name,
+            model=active_embedder.model,
+            dimensions=len(vectors[0]) if vectors else 0,
+            vectors=vectors,
+            input_chars=chars,
+            latency_ms=latency,
+        )
 
     @app.post(
         "/v1/complete",

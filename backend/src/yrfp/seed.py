@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from yrfp.core.config import get_settings
 from yrfp.core.db import session_factory
 from yrfp.core.security import MIN_PASSWORD_LENGTH, hash_password
-from yrfp.iam.catalog import DOMAINS, PERMISSIONS, PROPOSAL_TYPES, ROLE_ADMIN, ROLES
+from yrfp.iam.catalog import DOMAINS, PERMISSIONS, PROPOSAL_TYPES, ROLE_ADMIN, ROLES, TAG_VOCABULARY
 from yrfp.models import (
     AppRole,
     BusinessDomain,
@@ -28,6 +28,8 @@ from yrfp.models import (
     Permission,
     ProposalType,
     RolePermission,
+    TagDimension,
+    TagValue,
     Tenant,
     TenantSettings,
     User,
@@ -85,6 +87,33 @@ def seed_reference_data(db: Session, tenant_slug: str, tenant_name: str = "Yokog
                     sort_order=i,
                 )
             )
+
+    # Phase 5: tag vocabulary (only missing dimensions/values are added; admins' edits are kept).
+    for i, (key, label, values) in enumerate(TAG_VOCABULARY):
+        dim = db.execute(
+            select(TagDimension).where(TagDimension.tenant_id == tenant.id, TagDimension.key == key)
+        ).scalar_one_or_none()
+        if dim is None:
+            dim = TagDimension(tenant_id=tenant.id, key=key, label=label, sort_order=i)
+            db.add(dim)
+            db.flush()
+        for j, (value, value_domain) in enumerate(values):
+            domain_id = domain_ids.get(value_domain) if value_domain else None
+            if value_domain and domain_id is None:
+                continue
+            if (
+                db.execute(
+                    select(TagValue).where(
+                        TagValue.dimension_id == dim.id,
+                        TagValue.value == value,
+                        TagValue.business_domain_id.is_(None)
+                        if domain_id is None
+                        else TagValue.business_domain_id == domain_id,
+                    )
+                ).scalar_one_or_none()
+                is None
+            ):
+                db.add(TagValue(dimension_id=dim.id, business_domain_id=domain_id, value=value, sort_order=j))
 
     roles: dict[str, AppRole] = {}
     for i, (key, label) in enumerate(ROLES):

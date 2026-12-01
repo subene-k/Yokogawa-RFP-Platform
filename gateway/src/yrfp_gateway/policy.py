@@ -17,7 +17,8 @@ import unicodedata
 from dataclasses import dataclass, field
 
 # Skills whose outputs may contain the original (un-masked) personal data.
-RESTORE_ALLOWED = frozenset({"rfp-summary", "file-explainer"})
+# Drafts may quote contact details from approved library content (Phase 5).
+RESTORE_ALLOWED = frozenset({"rfp-summary", "file-explainer", "rfp-generator", "rfp-refine-response"})
 
 _INVISIBLE = re.compile("[​-‏‪-‮⁠-⁤﻿]")
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
