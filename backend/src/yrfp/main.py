@@ -1,0 +1,53 @@
+"""FastAPI application factory. Run with: uvicorn --factory yrfp.main:create_app"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from yrfp.audit.router import router as audit_router
+from yrfp.auth.router import router as auth_router
+from yrfp.core.config import Settings, get_settings
+from yrfp.core.errors import install_error_handlers
+from yrfp.core.logging import configure_logging
+from yrfp.core.middleware import CSRFMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
+from yrfp.domains.router import router as domains_router
+from yrfp.health.router import router as health_router
+from yrfp.iam.router import router as iam_router
+from yrfp.jobs.router import router as jobs_router
+from yrfp.settings.router import router as settings_router
+
+API_PREFIX = "/api/v1"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, settings.log_json)
+    docs = settings.env in ("dev", "test")
+    app = FastAPI(
+        title="Yokogawa AI RFP Platform API",
+        version="0.1.0",
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
+        docs_url="/api/docs" if docs else None,
+        redoc_url=None,
+    )
+
+    # Order: last added runs first. Request context wraps everything.
+    app.add_middleware(CSRFMiddleware, allowed_origins=settings.allowed_origins)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-Requested-With", "If-Match", "Idempotency-Key", "X-Request-ID"],
+        expose_headers=["X-Request-ID", "ETag"],
+    )
+    app.add_middleware(RequestContextMiddleware)
+    install_error_handlers(app)
+
+    api = APIRouter(prefix=API_PREFIX)
+    for r in (health_router, auth_router, iam_router, domains_router, settings_router, audit_router, jobs_router):
+        api.include_router(r)
+    app.include_router(api)
+    return app

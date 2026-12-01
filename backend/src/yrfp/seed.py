@@ -1,0 +1,143 @@
+"""Idempotent reference-data seed.
+
+    python -m yrfp.seed                       # tenant, domains, roles, permission matrix, settings
+    python -m yrfp.seed --admin-email a@b.c --admin-name "First Admin"
+
+The first Admin is created only when ``--admin-email`` is given. In dev/test a local password is read from
+the ``YRFP_SEED_ADMIN_PASSWORD`` environment variable (never hard-coded); in staging/prod the admin signs in
+with SSO and no password is stored.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from yrfp.core.config import get_settings
+from yrfp.core.db import session_factory
+from yrfp.core.security import MIN_PASSWORD_LENGTH, hash_password
+from yrfp.iam.catalog import DOMAINS, PERMISSIONS, ROLE_ADMIN, ROLES
+from yrfp.models import (
+    AppRole,
+    BusinessDomain,
+    DomainMembership,
+    Permission,
+    RolePermission,
+    Tenant,
+    TenantSettings,
+    User,
+)
+
+
+def seed_reference_data(db: Session, tenant_slug: str, tenant_name: str = "Yokogawa") -> Tenant:
+    tenant = db.execute(select(Tenant).where(Tenant.slug == tenant_slug)).scalar_one_or_none()
+    if tenant is None:
+        tenant = Tenant(slug=tenant_slug, name=tenant_name)
+        db.add(tenant)
+        db.flush()
+    if db.get(TenantSettings, tenant.id) is None:
+        db.add(
+            TenantSettings(
+                tenant_id=tenant.id,
+                brand_name="RFP Platform",
+                responding_company="Yokogawa",
+                invite_only=True,
+                signup_domains=[],
+                feature_flags={},
+            )
+        )
+
+    for code, name, desc in DOMAINS:
+        if (
+            db.execute(
+                select(BusinessDomain).where(BusinessDomain.tenant_id == tenant.id, BusinessDomain.code == code)
+            ).scalar_one_or_none()
+            is None
+        ):
+            db.add(BusinessDomain(tenant_id=tenant.id, code=code, name=name, description=desc))
+
+    roles: dict[str, AppRole] = {}
+    for i, (key, label) in enumerate(ROLES):
+        role = db.execute(
+            select(AppRole).where(AppRole.tenant_id == tenant.id, AppRole.key == key)
+        ).scalar_one_or_none()
+        if role is None:
+            role = AppRole(tenant_id=tenant.id, key=key, label=label, sort_order=i)
+            db.add(role)
+            db.flush()
+        roles[key] = role
+
+    for i, p in enumerate(PERMISSIONS):
+        perm = db.execute(select(Permission).where(Permission.key == p.key)).scalar_one_or_none()
+        if perm is None:
+            perm = Permission(
+                key=p.key, label=p.label, category=p.category, description=p.description or None, sort_order=i
+            )
+            db.add(perm)
+            db.flush()
+        for role_key, role in roles.items():
+            # Only insert missing grants: never overwrite an Admin's later edits to the matrix.
+            if db.get(RolePermission, (role.id, perm.id)) is None:
+                db.add(RolePermission(app_role_id=role.id, permission_id=perm.id, enabled=role_key in p.defaults))
+    db.flush()
+    return tenant
+
+
+def ensure_admin(db: Session, tenant: Tenant, email: str, name: str, password: str | None) -> User:
+    email = email.strip().lower()
+    user = db.execute(
+        select(User).where(User.tenant_id == tenant.id, func.lower(User.email) == email)
+    ).scalar_one_or_none()
+    admin_role = db.execute(
+        select(AppRole).where(AppRole.tenant_id == tenant.id, AppRole.key == ROLE_ADMIN)
+    ).scalar_one()
+    if user is None:
+        user = User(
+            tenant_id=tenant.id,
+            email=email,
+            display_name=name,
+            app_role_id=admin_role.id,
+            password_hash=hash_password(password) if password else None,
+        )
+        db.add(user)
+        db.flush()
+        for d in db.execute(select(BusinessDomain).where(BusinessDomain.tenant_id == tenant.id)).scalars():
+            db.add(DomainMembership(user_id=user.id, business_domain_id=d.id))
+    return user
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Seed Yokogawa RFP Platform reference data")
+    parser.add_argument("--admin-email")
+    parser.add_argument("--admin-name", default="Platform Admin")
+    args = parser.parse_args(argv)
+    settings = get_settings()
+
+    password = None
+    if args.admin_email and settings.local_login_enabled:
+        password = os.environ.get("YRFP_SEED_ADMIN_PASSWORD")
+        if not password or len(password) < MIN_PASSWORD_LENGTH:
+            print(
+                f"Set YRFP_SEED_ADMIN_PASSWORD (>= {MIN_PASSWORD_LENGTH} chars) to create a local admin.",
+                file=sys.stderr,
+            )
+            return 2
+
+    db = session_factory()()
+    try:
+        tenant = seed_reference_data(db, settings.default_tenant_slug)
+        if args.admin_email:
+            ensure_admin(db, tenant, args.admin_email, args.admin_name, password)
+        db.commit()
+    finally:
+        db.close()
+    print("Seed complete.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

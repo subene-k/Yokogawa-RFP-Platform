@@ -1,0 +1,87 @@
+# Local development / pilot stack. Secrets come from infra/docker/.env (copy from .env.example; gitignored).
+# Phase 1 services only. Object storage (MinIO), ClamAV and the document converter are added in the phases
+# that use them (Phases 2-3) to avoid running unused infrastructure.
+name: yrfp
+
+x-api-env: &api-env
+  YRFP_ENV: ${YRFP_ENV:-dev}
+  YRFP_DATABASE_URL: postgresql+psycopg://yrfp:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/yrfp
+  YRFP_REDIS_URL: redis://redis:6379/0
+  YRFP_SECRET_KEY: ${YRFP_SECRET_KEY:?set YRFP_SECRET_KEY}
+  YRFP_LOCAL_LOGIN_ENABLED: ${YRFP_LOCAL_LOGIN_ENABLED:-false}
+  YRFP_COOKIE_SECURE: ${YRFP_COOKIE_SECURE:-true}
+  YRFP_ALLOWED_ORIGINS: ${YRFP_ALLOWED_ORIGINS:-["http://localhost:8080"]}
+  YRFP_PUBLIC_BASE_URL: ${YRFP_PUBLIC_BASE_URL:-http://localhost:8080}
+  YRFP_OIDC_ISSUER: ${YRFP_OIDC_ISSUER:-}
+  YRFP_OIDC_CLIENT_ID: ${YRFP_OIDC_CLIENT_ID:-}
+  YRFP_OIDC_CLIENT_SECRET: ${YRFP_OIDC_CLIENT_SECRET:-}
+  YRFP_GATEWAY_URL: http://gateway:8100
+  YRFP_GATEWAY_SERVICE_TOKEN: ${YRFP_GATEWAY_SERVICE_TOKEN:?set YRFP_GATEWAY_SERVICE_TOKEN}
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_DB: yrfp
+      POSTGRES_USER: yrfp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yrfp -d yrfp"]
+      interval: 5s
+      retries: 20
+    # Not published to the host by default; uncomment for local debugging only.
+    # ports: ["127.0.0.1:5432:5432"]
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    environment: *api-env
+    command: ["sh", "-c", "alembic upgrade head && python -m yrfp.seed"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready').status==200 else 1)"]
+      interval: 10s
+      retries: 10
+
+  worker:
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    environment: *api-env
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "--concurrency", "2"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  gateway:
+    build: { context: ../.., dockerfile: infra/docker/gateway.Dockerfile }
+    environment:
+      YRFP_GW_ENV: ${YRFP_ENV:-dev}
+      YRFP_GW_SERVICE_TOKEN: ${YRFP_GATEWAY_SERVICE_TOKEN:?set YRFP_GATEWAY_SERVICE_TOKEN}
+      YRFP_GW_PROVIDER: ${YRFP_GW_PROVIDER:-disabled}
+
+  web:
+    build: { context: ../.., dockerfile: infra/docker/web.Dockerfile }
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:

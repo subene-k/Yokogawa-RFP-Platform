@@ -1,0 +1,19 @@
+# API + worker image (same code, different command).
+FROM python:3.12-slim-bookworm AS base
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+COPY backend/requirements.txt ./requirements.txt
+# Pinned runtime dependencies only (dev/test tools live in requirements-dev.lock.txt).
+RUN pip install -r requirements.txt && rm requirements.txt
+
+COPY backend/pyproject.toml ./
+COPY backend/src ./src
+COPY backend/alembic ./alembic
+COPY backend/alembic.ini ./
+RUN pip install --no-deps .
+
+RUN useradd --system --uid 10001 --home /app yrfp && chown -R yrfp /app
+USER yrfp
+EXPOSE 8000
+CMD ["uvicorn", "--factory", "yrfp.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

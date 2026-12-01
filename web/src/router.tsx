@@ -1,0 +1,54 @@
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import type { ComponentType } from 'react'
+
+import { useAuth } from '@/auth/AuthProvider'
+import { AppShell } from '@/layout/AppShell'
+import { allLeaves, type NavLeaf } from '@/layout/navigation'
+import { ManageUsersPage } from '@/pages/admin/ManageUsersPage'
+import { TenantSettingsPage } from '@/pages/admin/TenantSettingsPage'
+import { HomePage } from '@/pages/HomePage'
+import { LoginPage } from '@/pages/LoginPage'
+import { ForbiddenPage, ModulePendingPage, NotFoundPage } from '@/pages/StatusPages'
+
+/** Pages implemented so far, keyed by route. Every other nav entry renders its "scheduled for phase N" page. */
+const IMPLEMENTED: Record<string, ComponentType> = {
+  '/': HomePage,
+  '/settings/users': ManageUsersPage,
+  '/settings/tenant': TenantSettingsPage,
+}
+
+/** Client-side guard for UX only; the API enforces the same permission on every request. */
+function Guarded({ item }: { item: NavLeaf }) {
+  const { can } = useAuth()
+  if (item.permission && !can(item.permission)) return <ForbiddenPage />
+  const Page = IMPLEMENTED[item.to]
+  return Page ? <Page /> : <ModulePendingPage item={item} />
+}
+
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage })
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: LoginPage,
+  validateSearch: (s: Record<string, unknown>) => ({
+    redirect: typeof s.redirect === 'string' ? s.redirect : undefined,
+    error: typeof s.error === 'string' ? s.error : undefined,
+  }),
+})
+
+const appRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: AppShell, notFoundComponent: NotFoundPage })
+
+const pageRoutes = allLeaves().map((item) =>
+  createRoute({ getParentRoute: () => appRoute, path: item.to, component: () => <Guarded item={item} /> }),
+)
+
+const routeTree = rootRoute.addChildren([loginRoute, appRoute.addChildren(pageRoutes)])
+
+export const router = createRouter({ routeTree, defaultPreload: 'intent' })
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}

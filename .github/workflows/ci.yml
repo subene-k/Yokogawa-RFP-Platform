@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "phase/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env: { POSTGRES_DB: yrfp_test, POSTGRES_USER: yrfp, POSTGRES_PASSWORD: ci-only-password }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U yrfp" --health-interval 5s --health-retries 20
+    env:
+      YRFP_TEST_DATABASE_URL: postgresql+psycopg://yrfp:ci-only-password@localhost:5432/yrfp_test
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.lock.txt && pip install --no-deps -e .
+      - run: ruff check src tests alembic && ruff format --check src tests alembic
+      - run: mypy src
+      - run: bandit -q -r src -ll
+      - run: pip-audit -r requirements.txt --strict
+      - name: Licence check (no GPL/AGPL in runtime dependencies)
+        run: pip-licenses --fail-on="GNU General Public License v3 (GPLv3);GNU Affero General Public License v3 (AGPLv3);GPL-3.0;AGPL-3.0"
+      - run: pytest -q --cov=yrfp --cov-report=term-missing
+      - name: OpenAPI contract is up to date
+        run: python scripts/export_openapi.py && git diff --exit-code openapi.json
+
+  gateway:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: gateway } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests && ruff format --check src tests && mypy src && pytest -q
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --no-fund
+      - run: npm audit --audit-level=high
+      - name: Generated API types match the OpenAPI contract
+        run: npm run gen:api && git diff --exit-code src/api/schema.d.ts
+      - run: npm run typecheck && npm run lint && npm test && npm run build

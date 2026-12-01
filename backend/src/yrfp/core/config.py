@@ -1,0 +1,93 @@
+"""Application configuration.
+
+All settings come from environment variables prefixed ``YRFP_`` (or a local ``.env`` file in development).
+Secrets are never hard-coded; production validation refuses unsafe combinations.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Environment = Literal["dev", "test", "staging", "prod"]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="YRFP_", env_file=".env", extra="ignore")
+
+    env: Environment = "dev"
+    app_name: str = "Yokogawa AI RFP Platform"
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    database_url: str = "postgresql+psycopg://yrfp:change-me@localhost:5432/yrfp"
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Session / cookies
+    secret_key: SecretStr = SecretStr("")
+    session_cookie_name: str = "yrfp_session"
+    session_idle_minutes: int = 60
+    session_absolute_hours: int = 12
+    cookie_secure: bool = True
+
+    # Browser origins allowed to call the API with credentials (CORS + CSRF origin check)
+    allowed_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    public_base_url: str = "http://localhost:5173"
+
+    # Authentication
+    local_login_enabled: bool = False
+    oidc_issuer: str | None = None
+    oidc_client_id: str | None = None
+    oidc_client_secret: SecretStr | None = None
+    oidc_scopes: str = "openid email profile"
+    oidc_redirect_path: str = "/api/v1/auth/oidc/callback"
+    login_rate_limit_attempts: int = 10
+    login_rate_limit_window_seconds: int = 900
+
+    # Tenancy (single Yokogawa tenant per deployment)
+    default_tenant_slug: str = "yokogawa"
+
+    # AI gateway (Phase 3+). The API never holds model provider credentials.
+    gateway_url: str = "http://localhost:8100"
+    gateway_service_token: SecretStr | None = None
+
+    # Celery
+    celery_task_always_eager: bool = False
+
+    @property
+    def oidc_enabled(self) -> bool:
+        return bool(self.oidc_issuer and self.oidc_client_id and self.oidc_client_secret)
+
+    @property
+    def is_production_like(self) -> bool:
+        return self.env in ("staging", "prod")
+
+    @model_validator(mode="after")
+    def _validate_security(self) -> Settings:
+        key = self.secret_key.get_secret_value()
+        if self.is_production_like:
+            problems: list[str] = []
+            if len(key) < 32:
+                problems.append("YRFP_SECRET_KEY must be at least 32 characters")
+            if self.local_login_enabled:
+                problems.append("YRFP_LOCAL_LOGIN_ENABLED must be false outside dev/test")
+            if not self.oidc_enabled:
+                problems.append("OIDC must be configured outside dev/test")
+            if not self.cookie_secure:
+                problems.append("YRFP_COOKIE_SECURE must be true outside dev/test")
+            if any(o == "*" for o in self.allowed_origins):
+                problems.append("Wildcard origins are not allowed")
+            if problems:
+                raise ValueError("; ".join(problems))
+        elif not key:
+            # dev/test: still require an explicit key so sessions are not signed with an empty secret
+            raise ValueError("YRFP_SECRET_KEY must be set (any random value in dev/test)")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
