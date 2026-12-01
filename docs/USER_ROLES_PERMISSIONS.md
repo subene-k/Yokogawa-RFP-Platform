@@ -218,6 +218,19 @@ Matrix guardrails: `users.manage`, `domains.manage`, `settings.manage`, `library
 
 ---
 
+## 4.4 As implemented in Phase 4 (sections and responses)
+
+| Action | Who (all checks server-side; anything not visible is 404) |
+|---|---|
+| See sections, answers, comments, history | Anyone who can see the RFP (domain + team rule, joint RFPs: either domain) |
+| Extract / re-extract, add, edit details, change type or category, delete, restore, handle findings | RFP owner or `manage_rfps` |
+| Assign (owner / contributor / reviewer), target dates, bulk assign | The above, or `assign_sections` |
+| Write an answer, make an earlier version current, confirm an instruction | `edit_sections` AND (RFP manager, or section owner / contributor) |
+| Submit for review | `submit_for_review` AND (RFP manager, or section owner / contributor) |
+| Approve, request changes (comment required) | Section reviewer or owner, `approve_rfp`, or RFP manager — never the author of the current answer |
+| Comment | Anyone who can see the RFP; resolve: the author, the section owner or an RFP manager |
+| Archived RFP | Read-only for everyone |
+
 ## 5. Enforcement rules
 
 1. **Backend is the only authority.** UI hiding is cosmetic. Every API route declares its permission key; a startup test fails if any business route lacks one.

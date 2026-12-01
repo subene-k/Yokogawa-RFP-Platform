@@ -85,6 +85,13 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 
 | ID | Question | Proposed default | Owner | Refs |
 |---|---|---|---|---|
-| Q-40 | **Model per task:** keep Claude Opus 5.5 for every AI task, or use a cheaper model (for example Claude Haiku 5.5 or Sonnet 5.5) for light tasks such as file explainer notes? | Opus 5.5 everywhere until measured | Y / SA | D-025 |
+| ~~Q-40~~ | **Resolved 1 Dec 2026 (user):** cheaper models for simple tasks (Claude Haiku 5.5 for light, Claude Sonnet 5.5 for standard), Claude Opus 5.5 for critical tasks (summary, requirements extraction, compliance, drafting). Configurable per skill in the gateway. See D-040. | — | — | D-025, D-040 |
 | Q-41 | **Data retention with Anthropic:** do Yokogawa's confidentiality rules require a Zero Data Retention agreement or a specific inference region (`inference_geo`) for tender text sent to the Anthropic API? | Standard Anthropic API terms; masking of e-mails/phones/IBANs in the gateway | Y-IT | D-021, D-026 |
 | ~~Q-42~~ | **Resolved 1 Dec 2026 (user):** person names are **not** masked in reports or AI calls. The platform must keep a record of who entered each piece of data (author, time; audit trail). See D-037. | — | — | D-026, D-037 |
+
+## 9. Raised in Phase 4
+
+| ID | Question | Proposed default | Owner | Refs |
+|---|---|---|---|---|
+| Q-43 | *(Partly resolved 1 Dec 2026: one live extraction check allowed and passed — D-046. Full live use still waits for your confirmation.)* **Live AI go-ahead:** when testing is complete, confirm that the Docker stack may switch to `YRFP_GW_PROVIDER=anthropic`. The new requirements-extraction schema then needs one live check (D-038). | Mock only until you confirm (D-039) | Y / SA | D-039 |
+| ~~Q-44~~ | **Resolved 1 Dec 2026 (user):** the section owner and the RFP owner may approve their own answer; contributors need someone else. See D-045. | — | — | D-043, D-045 |

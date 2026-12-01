@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     ai_enabled: bool = False
     ai_timeout_seconds: float = 900.0
     summary_max_chars: int = 900_000  # tender text sent for the summary (~225k tokens); above this it is flagged
+    # Requirement extraction runs per chunk of the tender (AI_WORKFLOW section 4): ~25 pages / 100k characters.
+    extract_chunk_chars: int = 100_000
+    extract_chunk_pages: int = 25
+    extract_max_chunks: int = 80  # ~2,000 pages; beyond this the extraction is flagged as incomplete
 
     @property
     def oidc_enabled(self) -> bool:

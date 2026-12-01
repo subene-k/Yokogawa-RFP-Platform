@@ -55,6 +55,7 @@ class CompletionResponse(_Model):
     request_id: str = Field(alias="requestId")
     provider: str
     model: str
+    tier: str = "standard"
     stop_reason: str = Field(alias="stopReason")
     text: str
     data: dict[str, Any] | None = None

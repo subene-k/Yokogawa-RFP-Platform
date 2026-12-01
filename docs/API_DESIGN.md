@@ -62,6 +62,8 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | GET | `/files/{fid}/pages/{n}` | Page text/image for source preview |
 
 ### 2.5 Requirements / sections
+
+*Implemented in Phase 4 with these paths (actions use `/verb` sub-paths instead of `:verb`, as in Phase 3):* `GET/POST /rfps/{id}/sections` (filters `preset`, `type`, `status`, `sectionType`, `assignee` = user id / `me` / `none`, `q`; matches are returned with their ancestors and `matched`), `POST /rfps/{id}/sections/bulk-assign`, `GET /rfps/{id}/extraction`, `POST /rfps/{id}/extract` `{fileIds}` (202; 400 `ai_disabled`, 409 `extraction_running` / `nothing_to_extract`), `GET /rfps/{id}/extract-completeness`, `POST /rfps/{id}/findings/{fid}/add|dismiss`, `POST /rfps/{id}/sections/snapshot/{sid}/restore|dismiss`, `GET/PATCH(If-Match → 412)/DELETE /sections/{sid}`, `PUT /sections/{sid}/target-date`, `POST /sections/{sid}/assignees`, `DELETE /sections/{sid}/assignees/{userId}?role=`, `GET /sections/{sid}/audit`, `POST /sections/{sid}/responses` (`baseVersionNo` → 409 `version_conflict` when stale), `POST /sections/{sid}/responses/{rid}/promote`, `POST /sections/{sid}/submit|approve|request-changes|confirm`, `POST /sections/{sid}/comments`, `POST /sections/{sid}/comments/{cid}/resolve`. Library matches, AI draft/refine, bulk draft and bulk approve remain for Phases 5 and 7.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/rfps/{id}/sections` | Tree (flat list with parent ids), filters: type, status, assignee, preset (all/my_open/submitted/approved), q |

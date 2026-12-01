@@ -11,7 +11,8 @@ from yrfp.core.errors import Conflict
 
 TRANSITIONS: dict[str, frozenset[str]] = {
     "new": frozenset({"extracting"}),
-    "extracting": frozenset({"extracted", "new"}),  # back to new if extraction fails
+    # back to new if the first extraction fails; a re-extraction returns to the status it started from (Phase 4)
+    "extracting": frozenset({"extracted", "new", "drafting", "in_progress"}),
     "extracted": frozenset({"drafting", "in_progress", "extracting"}),
     "drafting": frozenset({"in_progress", "extracting"}),
     "in_progress": frozenset({"drafting", "in_review", "extracting"}),

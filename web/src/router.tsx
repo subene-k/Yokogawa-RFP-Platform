@@ -10,6 +10,7 @@ import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RfpDetailPage } from '@/pages/rfps/RfpDetailPage'
 import { RfpListPage } from '@/pages/rfps/RfpListPage'
+import { SectionDetailPage } from '@/pages/rfps/SectionDetailPage'
 import { ForbiddenPage, ModulePendingPage, NotFoundPage } from '@/pages/StatusPages'
 
 /** Pages implemented so far, keyed by route. Every other nav entry renders its "scheduled for phase N" page. */
@@ -53,7 +54,9 @@ const rfpDetailRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
 })
 
-const routeTree = rootRoute.addChildren([loginRoute, appRoute.addChildren([...pageRoutes, rfpDetailRoute])])
+const sectionRoute = createRoute({ getParentRoute: () => appRoute, path: '/rfps/$rfpId/sections/$sectionId', component: SectionDetailPage })
+
+const routeTree = rootRoute.addChildren([loginRoute, appRoute.addChildren([...pageRoutes, rfpDetailRoute, sectionRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

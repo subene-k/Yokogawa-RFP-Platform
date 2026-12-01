@@ -26,6 +26,7 @@ from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from yrfp_gateway import policy
+from yrfp_gateway.models import SKILL_TIERS, Effort, Tier
 from yrfp_gateway.providers import (
     AnthropicProvider,
     MockProvider,
@@ -45,14 +46,18 @@ class GatewaySettings(BaseSettings):
     service_token: SecretStr = SecretStr("")
     provider: Literal["disabled", "mock", "anthropic"] = "disabled"
     anthropic_api_key: SecretStr | None = None
-    # Model and effort per task tier. Defaults follow the claude-api guidance (Claude Opus 5.5 everywhere);
-    # cheaper models for light tasks are a business decision and can be set here.
+    # Model and effort per task tier (D-040, user decision resolving Q-40): cheaper models for simple tasks,
+    # Claude Opus 5.5 for critical ones. See yrfp_gateway.models for which skill runs on which tier.
     model_heavy: str = "claude-opus-5-5"
-    model_standard: str = "claude-opus-5-5"
-    model_light: str = "claude-opus-5-5"
-    effort_heavy: Literal["low", "medium", "high", "xhigh", "max"] = "high"
-    effort_standard: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
-    effort_light: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    model_standard: str = "claude-sonnet-5-5"
+    model_light: str = "claude-haiku-5-5"
+    effort_heavy: Effort = "high"
+    effort_standard: Effort = "medium"
+    effort_light: Effort = "low"
+    # Per-skill overrides, e.g. YRFP_GW_SKILL_MODELS='{"chat": "claude-opus-5-5"}'
+    skill_tiers: dict[str, Tier] = {}
+    skill_models: dict[str, str] = {}
+    skill_efforts: dict[str, Effort] = {}
     max_request_chars: int = 2_500_000
     request_timeout_seconds: float = 600.0
 
@@ -72,6 +77,12 @@ class GatewaySettings(BaseSettings):
             "standard": (self.model_standard, self.effort_standard),
             "light": (self.model_light, self.effort_light),
         }[tier]
+
+    def resolve(self, skill: str, requested_tier: str) -> tuple[str, str, str]:
+        """(tier, model, effort) for a skill. Known skills always use their catalogue tier."""
+        tier = self.skill_tiers.get(skill) or SKILL_TIERS.get(skill) or requested_tier
+        model, effort = self.model_for(tier)
+        return tier, self.skill_models.get(skill, model), self.skill_efforts.get(skill, effort)
 
 
 @lru_cache
@@ -109,7 +120,7 @@ def prepare(
     body: CompletionRequest, settings: GatewaySettings, redactor: policy.Redactor
 ) -> tuple[PreparedCall, list[str]]:
     """Mask, screen and assemble the provider request. Returns the call and injection flags."""
-    model, effort = settings.model_for(body.tier)
+    tier, model, effort = settings.resolve(body.skill, body.tier)
     flags: set[str] = set()
     content: list[dict[str, Any]] = []
     for doc in body.documents:
@@ -138,6 +149,7 @@ def prepare(
         model=model,
         effort=effort,
         system=system,
+        tier=tier,
         content=content,
         json_schema=body.json_schema,
         max_tokens=body.max_tokens,
@@ -205,7 +217,7 @@ def create_app(settings: GatewaySettings | None = None, provider: Provider | Non
         log.info(
             "ai_call",
             skill=body.skill,
-            tier=body.tier,
+            tier=call.tier,
             domain=body.business_domain,
             provider=active.name,
             model=result.model,
@@ -222,6 +234,7 @@ def create_app(settings: GatewaySettings | None = None, provider: Provider | Non
             request_id=request_id,
             provider=active.name,
             model=result.model,
+            tier=call.tier,
             stop_reason=result.stop_reason,
             text=text,
             data=data,

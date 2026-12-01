@@ -149,7 +149,8 @@ def test_upload_produces_summary_explainer_and_metering(
 
     # Every AI call is metered without content.
     calls = db.execute(select(AiCall).order_by(AiCall.created_at)).scalars().all()
-    assert [c.skill for c in calls] == ["file-explainer", "rfp-summary"]
+    # Phase 4: the first upload also extracts requirements automatically (third call).
+    assert [c.skill for c in calls] == ["file-explainer", "rfp-summary", "extract-rfp-requirements"]
     assert calls[1].input_tokens == 1200 and float(calls[1].cost_usd) == 0.0108 and calls[1].status == "ok"
     actions = set(db.execute(select(AuditEvent.action)).scalars())
     assert {"rfp.summary_generated", "rfp.due_from_summary"} <= actions

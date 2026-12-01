@@ -76,7 +76,9 @@ def test_settings_validation() -> None:
     with pytest.raises(ValidationError, match="ANTHROPIC_API_KEY"):
         GatewaySettings(env="dev", service_token=TOKEN, provider="anthropic")
     s = GatewaySettings(env="dev", service_token=TOKEN)
-    assert s.model_for("heavy") == ("claude-opus-5-5", "high") and s.model_for("light") == ("claude-opus-5-5", "low")
+    assert s.model_for("heavy") == ("claude-opus-5-5", "high")
+    assert s.model_for("standard") == ("claude-sonnet-5-5", "medium")
+    assert s.model_for("light") == ("claude-haiku-5-5", "low")
 
 
 # ---------------------------------------------------------------- mock provider
@@ -236,3 +238,110 @@ def test_pricing() -> None:
     assert cost_usd("claude-opus-5-5", 1_000_000, 0) == 4.0
     assert cost_usd("claude-opus-5-5", 0, 0, cache_read=1_000_000) == 0.2
     assert cost_usd("unknown-model", 1000, 1000) == 0.0
+
+
+# ---------------------------------------------------------------- model per skill (D-040)
+
+
+@pytest.mark.parametrize(
+    ("skill", "asked", "tier", "model", "effort"),
+    [
+        ("extract-rfp-requirements", "light", "heavy", "claude-opus-5-5", "high"),  # caller cannot downgrade
+        ("rfp-summary", "standard", "heavy", "claude-opus-5-5", "high"),
+        ("assess-compliance", "standard", "heavy", "claude-opus-5-5", "high"),
+        ("chat", "heavy", "standard", "claude-sonnet-5-5", "medium"),  # caller cannot upgrade
+        ("file-explainer", "heavy", "light", "claude-haiku-5-5", "low"),
+        ("auto-tag", "standard", "light", "claude-haiku-5-5", "low"),
+        ("some-new-skill", "light", "light", "claude-haiku-5-5", "low"),  # unknown: caller's tier
+    ],
+)
+def test_skill_resolves_to_its_tier_model_and_effort(
+    skill: str, asked: str, tier: str, model: str, effort: str
+) -> None:
+    assert _settings().resolve(skill, asked) == (tier, model, effort)
+
+
+def test_skill_overrides_from_settings() -> None:
+    s = _settings(
+        skill_models={"chat": "claude-opus-5-5"}, skill_efforts={"chat": "high"}, skill_tiers={"auto-tag": "standard"}
+    )
+    assert s.resolve("chat", "standard") == ("standard", "claude-opus-5-5", "high")
+    assert s.resolve("auto-tag", "light") == ("standard", "claude-sonnet-5-5", "medium")
+
+
+def test_mock_reports_the_model_that_would_be_used() -> None:
+    client = _client()
+    heavy = client.post("/v1/complete", json=BODY, headers=AUTH).json()
+    light = client.post("/v1/complete", json={**BODY, "skill": "file-explainer"}, headers=AUTH).json()
+    assert (heavy["model"], heavy["tier"]) == ("mock/claude-opus-5-5", "heavy")
+    assert (light["model"], light["tier"]) == ("mock/claude-haiku-5-5", "light")
+
+
+def _sdk_call(model: str, effort: str) -> PreparedCall:
+    return PreparedCall("x", model, effort, "sys", [{"type": "text", "text": "hi"}], SCHEMA, 16000)
+
+
+@pytest.mark.parametrize(
+    ("model", "fallback"),
+    [("claude-opus-5-5", True), ("claude-sonnet-5-5", True), ("claude-haiku-5-5", False)],
+)
+def test_request_shape_per_model(model: str, fallback: bool) -> None:
+    sink: dict[str, Any] = {}
+    AnthropicProvider("k", client=_fake_client(_message(), sink)).complete(_sdk_call(model, "low"))
+    assert sink["model"] == model and sink["thinking"] == {"type": "adaptive"}
+    assert sink["output_config"]["effort"] == "low" and sink["output_config"]["format"]["type"] == "json_schema"
+    for forbidden in ("temperature", "top_p", "top_k", "budget_tokens", "tool_choice", "tools"):
+        assert forbidden not in sink
+    if fallback:
+        assert sink["betas"] == ["server-side-fallback-2026-07-01"] and sink["fallbacks"] == "default"
+    else:  # Claude Haiku 5.5 has no server-side fallback
+        assert "betas" not in sink and "fallbacks" not in sink
+
+
+def test_haiku_refusal_is_reported_without_fallback() -> None:
+    sink: dict[str, Any] = {}
+    with pytest.raises(ProviderError) as exc:
+        AnthropicProvider("k", client=_fake_client(_message("refusal"), sink)).complete(
+            _sdk_call("claude-haiku-5-5", "low")
+        )
+    assert exc.value.code == "provider_refusal" and "fallbacks" not in sink
+
+
+def test_pricing_per_model() -> None:
+    assert cost_usd("claude-sonnet-5-5", 1_000_000, 1_000_000) == 12.0  # $2 + $10
+    assert cost_usd("claude-haiku-5-5", 1_000_000, 1_000_000) == 3.0  # long prompt: $0.50 + $2.50
+    assert cost_usd("claude-haiku-5-5", 100_000, 1_000_000) == 0.51  # $0.01 + $0.50
+    assert cost_usd("claude-opus-5-5", 0, 1_000_000) == 20.0
+    assert cost_usd("claude-sonnet-5-5", 0, 0, cache_read=1_000_000) == 0.1
+
+
+# ---------------------------------------------------------------- mock requirement extraction
+
+EXTRACT_SCHEMA = {
+    "type": "object",
+    "properties": {"nodes": {"type": "array", "items": {"type": "object", "properties": {}}}},
+    "required": ["nodes"],
+    "additionalProperties": False,
+}
+
+
+def test_mock_extraction_cites_supplied_pages() -> None:
+    doc = (
+        "[[F1 p.1 - Intro]]\n1 Scope of Supply\nThe Contractor shall supply 5 loading bays.\n"
+        "The system should support remote diagnostics.\nA kick-off meeting is required.\n\n"
+        "[[F1 p.2]]\n1.1 Standards\nThe system shall comply with ISO 9001. Bidders shall submit a proposal."
+    )
+    body = {
+        **BODY,
+        "skill": "extract-rfp-requirements",
+        "documents": [{"label": "F1", "title": "Spec", "text": doc}],
+        "jsonSchema": EXTRACT_SCHEMA,
+    }
+    nodes = _client().post("/v1/complete", json=body, headers=AUTH).json()["data"]["nodes"]
+    headings = [n for n in nodes if n["number"]]
+    leaves = [n for n in nodes if not n["number"]]
+    assert [h["number"] for h in headings] == ["1", "1.1"] and headings[1]["parentRef"] == headings[0]["ref"]
+    assert [n["requiredLevel"] for n in leaves] == ["mandatory", "good_to_have", "mandatory", "mandatory"]
+    assert leaves[0]["citations"] == ["F1 p.1"] and leaves[2]["citations"] == ["F1 p.2"]
+    assert leaves[2]["sectionType"] == "compliance" and leaves[3]["role"] == "instruction"
+    assert not any("kick-off" in n["text"] for n in nodes)  # "required"-only sentences are left for the checker

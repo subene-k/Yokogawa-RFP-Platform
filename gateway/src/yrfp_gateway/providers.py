@@ -8,11 +8,13 @@ outside dev/test.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from typing import Any, Protocol
 
 import anthropic
 
+from yrfp_gateway.models import supports_server_fallback
 from yrfp_gateway.pricing import cost_usd
 
 
@@ -27,6 +29,7 @@ class PreparedCall:
     content: list[dict[str, Any]]
     json_schema: dict[str, Any] | None
     max_tokens: int
+    tier: str = "standard"
 
 
 @dataclass
@@ -64,18 +67,23 @@ class AnthropicProvider:
         output_config: dict[str, Any] = {"effort": call.effort}
         if call.json_schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": call.json_schema}
+        # Same request shape on Opus 5.5, Sonnet 5.5 and Haiku 5.5: adaptive thinking + output_config.effort,
+        # no temperature / budget_tokens, no forced tool_choice (JSON comes from output_config.format).
+        params: dict[str, Any] = {
+            "model": call.model,
+            "max_tokens": call.max_tokens,
+            "system": call.system,
+            "messages": [{"role": "user", "content": call.content}],
+            "thinking": {"type": "adaptive"},
+            "output_config": output_config,
+        }
+        if supports_server_fallback(call.model):
+            # Server-side refusal fallback (D-024). Claude Haiku 5.5 has none, so it is only sent where supported.
+            params["betas"] = [self.FALLBACK_BETA]
+            params["fallbacks"] = "default"
         try:
             # Streaming avoids HTTP timeouts on long tender inputs; get_final_message() returns the full response.
-            with self.client.beta.messages.stream(
-                model=call.model,
-                max_tokens=call.max_tokens,
-                system=call.system,
-                messages=cast(Any, [{"role": "user", "content": call.content}]),
-                thinking={"type": "adaptive"},
-                output_config=cast(Any, output_config),
-                betas=[self.FALLBACK_BETA],
-                fallbacks="default",  # server-side refusal fallback (D-024)
-            ) as stream:
+            with self.client.beta.messages.stream(**params) as stream:
                 message = stream.get_final_message()
         except anthropic.BadRequestError as exc:
             raise ProviderError(
@@ -138,20 +146,122 @@ def _placeholder(schema: dict[str, Any]) -> Any:
     return None
 
 
+_PAGE_MARK = re.compile(r"\[\[(F\d+) p\.(\d+)(?: - [^\]]*)?\]\]")
+_HEADING = re.compile(r"^((?:\d+\.)*\d+)\.?\s+([A-Z][^.;:]{1,90})$")
+_MANDATORY = re.compile(r"\b(shall|must)\b", re.IGNORECASE)
+_OPTIONAL = re.compile(r"\b(should|may|preferably|preferred)\b", re.IGNORECASE)
+_TYPE_WORDS = [
+    ("safety", r"\b(safety|SIL|IEC 61508|IEC 61511|hazard)"),
+    ("compliance", r"\b(ISO|certif|comply|compliance|standard)"),
+    ("pricing", r"\b(price|pricing|cost)"),
+    ("training", r"\btrain"),
+    ("support", r"\b(warranty|support|maintenance)"),
+    ("delivery", r"\b(deliver|schedule|programme)"),
+    ("submission", r"\b(submit|submission|proposal|bid)\b"),
+]
+
+
+def _mock_pages(content: list[dict[str, Any]]) -> list[tuple[str, int, str]]:
+    """(file label, page number, text) for every page marker in the supplied documents."""
+    pages: list[tuple[str, int, str]] = []
+    for block in content:
+        text = str(block.get("text", ""))
+        if not text.startswith("<document"):
+            continue
+        marks = list(_PAGE_MARK.finditer(text))
+        for i, m in enumerate(marks):
+            end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+            body = text[m.end() : end].replace("</document>", "").strip()
+            pages.append((m.group(1), int(m.group(2)), body))
+    return pages
+
+
+def mock_extraction(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Deterministic stand-in for requirement extraction, with valid page citations from the supplied pages.
+
+    Numbered headings become sections; sentences with shall/must become mandatory requirements and
+    should/may good-to-have ones. Sentences that only say "required" are left out on purpose, so the
+    platform's own completeness check has something to find when testing with the mock.
+    """
+    nodes: list[dict[str, Any]] = []
+    stack: list[tuple[str, str]] = []  # (number, ref)
+    current = ""
+    for label, page, body in _mock_pages(content):
+        cite = f"{label} p.{page}"
+        for raw in body.splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            h = _HEADING.match(line)
+            if h and not _MANDATORY.search(line):
+                number, heading = h.group(1), h.group(2).strip()
+                while stack and not number.startswith(stack[-1][0] + "."):
+                    stack.pop()
+                ref = f"h{len(nodes) + 1}"
+                nodes.append(
+                    {
+                        "ref": ref,
+                        "parentRef": stack[-1][1] if stack else "",
+                        "number": number,
+                        "heading": heading,
+                        "role": "informational",
+                        "requiredLevel": "none",
+                        "responseFormat": "review",
+                        "sectionType": "other",
+                        "text": "",
+                        "citations": [cite],
+                        "confidence": 90,
+                    }
+                )
+                stack.append((number, ref))
+                current = ref
+                continue
+            for sentence in re.split(r"(?<=[.;])\s+", line):
+                mandatory = bool(_MANDATORY.search(sentence))
+                if not mandatory and not _OPTIONAL.search(sentence):
+                    continue
+                kind = next((t for t, rx in _TYPE_WORDS if re.search(rx, sentence, re.IGNORECASE)), "technical")
+                fmt = "upload" if re.search(r"certificate|datasheet|drawing", sentence, re.IGNORECASE) else "prose"
+                words = re.sub(r"[^\w\s-]", "", sentence).split()
+                nodes.append(
+                    {
+                        "ref": f"r{len(nodes) + 1}",
+                        "parentRef": current,
+                        "number": "",
+                        "heading": " ".join(words[:8]) or "Requirement",
+                        "role": "instruction" if kind == "submission" else "requirement",
+                        "requiredLevel": "mandatory" if mandatory else "good_to_have",
+                        "responseFormat": fmt,
+                        "sectionType": kind,
+                        "text": sentence.strip(),
+                        "citations": [cite],
+                        "confidence": 82 if mandatory else 64,
+                    }
+                )
+    return {"nodes": nodes}
+
+
 class MockProvider:
-    """Deterministic test double. Output is clearly labelled [MOCK] and never presented as real analysis."""
+    """Deterministic test double. Output is clearly labelled [MOCK] and never presented as real analysis.
+
+    The reported model is ``mock/<model the gateway would have used>``, so testers can check the per-skill model
+    mapping (D-040) without any billed call.
+    """
 
     name = "mock"
 
     def complete(self, call: PreparedCall) -> ProviderResult:
-        if call.json_schema is not None:
+        props = (call.json_schema or {}).get("properties", {})
+        if call.skill == "extract-rfp-requirements" and "nodes" in props:
+            text = json.dumps(mock_extraction(call.content))
+        elif call.json_schema is not None:
             text = json.dumps(_placeholder(call.json_schema))
         else:
             instruction = next((c["text"] for c in reversed(call.content) if c.get("type") == "text"), "")
             text = f"[MOCK:{call.skill}] {instruction[:200]}"
         chars = sum(len(c.get("text", "")) for c in call.content)
         return ProviderResult(
-            model="mock",
+            model=f"mock/{call.model}",
             stop_reason="end_turn",
             text=text,
             input_tokens=chars // 4,

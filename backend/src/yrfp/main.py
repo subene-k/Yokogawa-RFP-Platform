@@ -16,6 +16,8 @@ from yrfp.health.router import router as health_router
 from yrfp.home.router import router as home_router
 from yrfp.iam.router import router as iam_router
 from yrfp.jobs.router import router as jobs_router
+from yrfp.requirements.router import rfp_router as requirements_router
+from yrfp.requirements.router import section_router
 from yrfp.rfps.proposal_types import router as proposal_types_router
 from yrfp.rfps.router import router as rfps_router
 from yrfp.settings.router import router as settings_router
@@ -61,6 +63,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         jobs_router,
         home_router,
         summary_router,
+        requirements_router,
+        section_router,
         proposal_types_router,
         rfps_router,
     ):

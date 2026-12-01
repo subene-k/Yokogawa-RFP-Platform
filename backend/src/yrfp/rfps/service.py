@@ -656,6 +656,10 @@ def remove_member(db: Session, principal: Principal, rfp_id: uuid.UUID, user_id:
     if member is None:
         raise NotFound()
     db.delete(member)
+    # Phase 4: their section assignments on this RFP go too (owned sections return to the RFP owner).
+    from yrfp.requirements.service import release_member
+
+    released = release_member(db, principal, rfp, user_id)
     rfp.updated_at = utcnow()
     audit.record(
         db,
@@ -666,6 +670,7 @@ def remove_member(db: Session, principal: Principal, rfp_id: uuid.UUID, user_id:
         entity_id=rfp.id,
         business_domain_id=rfp.business_domain_id,
         before={"user": str(user_id), "role": member.role},
+        after={"section_assignments_removed": released},
     )
     db.commit()
     return detail(db, principal, rfp.id)
