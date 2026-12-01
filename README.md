@@ -82,7 +82,7 @@ Prerequisites:
 From `web\`, this sets `E2E_ADMIN_PASSWORD` to the dev admin password from `backend\.env` and runs the tests:
 
 ```powershell
-$env:E2E_ADMIN_PASSWORD = ((Get-Content ..ackend\.env | Select-String '^YRFP_SEED_ADMIN_PASSWORD=') -split '=', 2)[1]; npm run e2e
+$env:E2E_ADMIN_PASSWORD = ((Get-Content ..\backend\.env | Select-String '^YRFP_SEED_ADMIN_PASSWORD=') -split '=', 2)[1]; npm run e2e
 ```
 
 ### Smoke test
