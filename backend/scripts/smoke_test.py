@@ -14,6 +14,7 @@ import json
 import os
 import secrets
 import sys
+import time
 
 import httpx
 
@@ -94,7 +95,11 @@ def main() -> int:
         if created.status_code == 201:
             rfp = created.json()["rfp"]
             fid = rfp["files"][0]["id"]
-            check("main document stored", rfp["files"][0]["role"] == "main")
+            scan = rfp["files"][0]["scanStatus"]
+            check(
+                f"main document stored (scan: {scan})",
+                rfp["files"][0]["role"] == "main" and scan in ("clean", "skipped"),
+            )
             dl = c.get(f"/api/v1/rfps/{rfp['id']}/files/{fid}/download")
             check("download main document", dl.status_code == 200 and dl.content == pdf)
             after = c.get("/api/v1/home/counts").json()
@@ -105,7 +110,13 @@ def main() -> int:
             check("archive RFP", arch.status_code == 200 and arch.json()["archivedAt"] is not None)
 
         job = c.post("/api/v1/system/diagnostic-job").json()
-        check("diagnostic job via worker task", c.get(f"/api/v1/jobs/{job['id']}").json()["status"] == "succeeded")
+        status = "queued"
+        deadline = time.monotonic() + 30  # a real Celery worker runs the job asynchronously
+        while status in ("queued", "running") and time.monotonic() < deadline:
+            status = c.get(f"/api/v1/jobs/{job['id']}").json()["status"]
+            if status in ("queued", "running"):
+                time.sleep(0.5)
+        check("diagnostic job via worker task", status == "succeeded", status)
         audit = c.get("/api/v1/audit", params={"pageSize": 5}).json()
         check("audit log populated", audit["total"] > 0)
 
