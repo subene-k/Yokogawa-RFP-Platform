@@ -475,9 +475,10 @@ def test_response_versions_review_workflow_and_self_approval(
     d = as_admin.post(f"/api/v1/sections/{sid}/responses", json={"body": "Admin edit."}).json()
     assert d["section"]["status"] == "drafted" and d["section"]["needsReapproval"]
     assert _sections(as_admin, rid)["stats"]["requirementsApproved"] == 0
-    # The admin wrote the current answer -> self-approval is refused.
-    r = as_admin.post(f"/api/v1/sections/{sid}/approve", json={})
-    assert r.status_code == 403 and r.json()["code"] == "self_approval"
+    # The admin wrote the current answer but owns the RFP and the section -> may approve it (D-045).
+    assert as_admin.get(f"/api/v1/sections/{sid}").json()["capabilities"]["canReview"] is True
+    d = as_admin.post(f"/api/v1/sections/{sid}/approve", json={}).json()
+    assert d["section"]["status"] == "approved" and not d["section"]["needsReapproval"]
     # Promote an earlier version: it becomes current; history stays readable.
     v1 = next(x for x in d["responses"] if x["versionNo"] == 1)
     d = member.post(f"/api/v1/sections/{sid}/responses/{v1['id']}/promote").json()
@@ -641,3 +642,123 @@ def test_reworded_clause_matches_but_unrelated_clause_does_not() -> None:
         )
         == 0.0
     )
+
+
+def test_self_approval_only_for_section_or_rfp_owner(
+    app,
+    as_admin: TestClient,
+    rfp: dict[str, Any],
+    seeded: Seeded,  # type: ignore[no-untyped-def]
+) -> None:
+    """Q-44 / D-045: owners may approve their own answer; a contributor-reviewer may not."""
+    sid = _by_name(_sections(as_admin, rfp["id"]))["ISO 9001"]["id"]
+    for role in ("contributor", "reviewer"):
+        as_admin.post(f"/api/v1/sections/{sid}/assignees", json={"userId": str(seeded.member.id), "role": role})
+    member = _user_client(app, seeded.member.email)
+    member.post(f"/api/v1/sections/{sid}/responses", json={"body": "Certificate ISO-1 attached."})
+    assert member.get(f"/api/v1/sections/{sid}").json()["capabilities"]["canReview"] is False
+    r = member.post(f"/api/v1/sections/{sid}/approve", json={})
+    assert r.status_code == 403 and r.json()["code"] == "self_approval"
+    rc = member.post(f"/api/v1/sections/{sid}/request-changes", json={"comment": "x"})
+    assert rc.json()["code"] == "self_approval"
+
+    # Made section owner, the same user may approve their own answer.
+    as_admin.post(f"/api/v1/sections/{sid}/assignees", json={"userId": str(seeded.member.id), "role": "owner"})
+    assert member.post(f"/api/v1/sections/{sid}/approve", json={}).json()["section"]["status"] == "approved"
+
+
+def test_removing_a_team_member_releases_their_sections(
+    app,
+    as_admin: TestClient,
+    rfp: dict[str, Any],
+    seeded: Seeded,
+    db: Session,  # type: ignore[no-untyped-def]
+) -> None:
+    rid = rfp["id"]
+    items = _by_name(_sections(as_admin, rid))
+    bays, iso = items["Five loading bays"]["id"], items["ISO 9001"]["id"]
+    as_admin.post(f"/api/v1/sections/{bays}/assignees", json={"userId": str(seeded.member.id), "role": "owner"})
+    as_admin.post(f"/api/v1/sections/{iso}/assignees", json={"userId": str(seeded.member.id), "role": "reviewer"})
+    member = _user_client(app, seeded.member.email)
+    assert member.get(f"/api/v1/sections/{bays}").status_code == 200  # joined the team through the assignment
+
+    assert as_admin.delete(f"/api/v1/rfps/{rid}/members/{seeded.member.id}").status_code == 200
+    after = _by_name(_sections(as_admin, rid))
+    assert [(a["user"]["id"], a["role"]) for a in after["Five loading bays"]["assignees"]] == [
+        (str(seeded.admin.id), "owner")
+    ]  # the owned section went back to the RFP owner
+    assert all(a["user"]["id"] != str(seeded.member.id) for a in after["ISO 9001"]["assignees"])
+    assert member.get(f"/api/v1/sections/{bays}").status_code == 404
+    ev = db.execute(select(AuditEvent).where(AuditEvent.action == "rfp.member_remove")).scalar_one()
+    assert ev.after == {"section_assignments_removed": 2}
+
+
+def test_edge_cases_and_denials(
+    app,
+    as_admin: TestClient,
+    rfp: dict[str, Any],
+    seeded: Seeded,
+    db: Session,  # type: ignore[no-untyped-def]
+) -> None:
+    rid = rfp["id"]
+    items = _by_name(_sections(as_admin, rid))
+    group, leaf, intro = items["Quality"]["id"], items["ISO 9001"]["id"], items["Introduction"]["id"]
+
+    # Filters: unassigned sections, a specific assignee, a status.
+    unassigned = {i["name"] for i in _sections(as_admin, rid, assignee="none")["items"] if i["matched"]}
+    assert "Introduction" in unassigned and "ISO 9001" not in unassigned
+    mine = _sections(as_admin, rid, assignee=str(seeded.admin.id))
+    assert "ISO 9001" in {i["name"] for i in mine["items"] if i["matched"]}
+    assert {i["name"] for i in _sections(as_admin, rid, status="acknowledged")["items"] if i["matched"]} == {
+        "Introduction"
+    }
+
+    # Groups take no answer; submitting / approving without an answer is refused; confirm only for instructions.
+    assert (
+        as_admin.post(f"/api/v1/sections/{group}/responses", json={"body": "x"}).json()["code"] == "no_response_needed"
+    )
+    assert as_admin.post(f"/api/v1/sections/{leaf}/submit").json()["code"] == "invalid_section_status"
+    assert as_admin.post(f"/api/v1/sections/{leaf}/approve", json={}).json()["code"] == "invalid_section_status"
+    assert as_admin.post(f"/api/v1/sections/{leaf}/confirm").json()["code"] == "invalid_section_status"
+
+    # Extraction already running -> 409; a finding/snapshot that does not exist -> 404; bad ids -> 400.
+    db.execute(text("UPDATE rfp_extractions SET status = 'running'"))
+    db.commit()
+    assert as_admin.post(f"/api/v1/rfps/{rid}/extract", json={}).json()["code"] == "extraction_running"
+    db.execute(text("UPDATE rfp_extractions SET status = 'ready'"))
+    db.commit()
+    missing = "00000000-0000-7000-8000-000000000000"
+    assert as_admin.post(f"/api/v1/rfps/{rid}/findings/{missing}/dismiss").status_code == 404
+    assert as_admin.post(f"/api/v1/rfps/{rid}/sections/snapshot/{missing}/restore", json={}).status_code == 404
+    bad = as_admin.post(
+        f"/api/v1/rfps/{rid}/sections/bulk-assign",
+        json={"sectionIds": ["nope"], "userId": str(seeded.admin.id), "role": "owner"},
+    )
+    assert bad.json()["errors"] == [{"sectionId": "nope", "reason": "invalid_id"}]
+    assert (
+        as_admin.post(f"/api/v1/rfps/{rid}/sections", json={"name": "x", "parentId": missing}).json()["code"]
+        == "invalid_parent"
+    )
+
+    # Dismissing a finding keeps it from coming back; a handled finding cannot be handled again.
+    finding = as_admin.get(f"/api/v1/rfps/{rid}/extract-completeness").json()[0]
+    assert as_admin.post(f"/api/v1/rfps/{rid}/findings/{finding['id']}/dismiss").status_code == 204
+    assert as_admin.post(f"/api/v1/rfps/{rid}/findings/{finding['id']}/add").json()["code"] == "finding_closed"
+    as_admin.post(f"/api/v1/rfps/{rid}/extract", json={})
+    assert as_admin.get(f"/api/v1/rfps/{rid}/extract-completeness").json() == []
+
+    # Team contributor: may comment, may not resolve someone else's comment, set target dates or promote versions.
+    as_admin.put(f"/api/v1/rfps/{rid}/members", json={"userId": str(seeded.member.id), "role": "contributor"})
+    member = _user_client(app, seeded.member.email)
+    c = as_admin.post(f"/api/v1/sections/{intro}/comments", json={"body": "Admin note"}).json()
+    assert member.post(f"/api/v1/sections/{intro}/comments/{c['id']}/resolve").json()["code"] == "cannot_resolve"
+    assert (
+        member.put(f"/api/v1/sections/{leaf}/target-date", json={"targetDate": "2027-02-01"}).json()["code"]
+        == "cannot_assign"
+    )
+    as_admin.post(f"/api/v1/sections/{leaf}/responses", json={"body": "v1"})
+    rid1 = as_admin.get(f"/api/v1/sections/{leaf}").json()["responses"][0]["id"]
+    assert member.post(f"/api/v1/sections/{leaf}/responses/{rid1}/promote").json()["code"] == "not_assigned"
+    # Removing an assignee that does not exist -> 404.
+    r = as_admin.delete(f"/api/v1/sections/{leaf}/assignees/{seeded.member.id}", params={"role": "reviewer"})
+    assert r.status_code == 404

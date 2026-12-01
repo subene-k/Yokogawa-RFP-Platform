@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { AlertTriangle, Bot, ChevronDown, ChevronRight, ListChecks, Plus, RefreshCw, Search, Sparkles, UserPlus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import type { RfpDetail, SectionItem, SectionList } from '@/api/types'
@@ -90,22 +90,31 @@ function SectionsView({
   const ex = data.extraction
   const filtering = filters.preset !== 'all' || !!filters.type || !!filters.status || !!filters.q
 
-  const toggle = (id: string) =>
-    setCollapsed((c) => {
-      const n = new Set(c)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
-    })
-  const select = (id: string, on: boolean) =>
-    setSelected((c) => {
-      const n = new Set(c)
-      if (on) n.add(id)
-      else n.delete(id)
-      return n
-    })
-  const open = (item: SectionItem) =>
-    void navigate({ to: '/rfps/$rfpId/sections/$sectionId', params: { rfpId: rfp.id, sectionId: item.id } })
+  // Stable callbacks so memoised rows re-render only when their own data changes.
+  const toggle = useCallback(
+    (id: string) =>
+      setCollapsed((c) => {
+        const n = new Set(c)
+        if (n.has(id)) n.delete(id)
+        else n.add(id)
+        return n
+      }),
+    [],
+  )
+  const select = useCallback(
+    (id: string, on: boolean) =>
+      setSelected((c) => {
+        const n = new Set(c)
+        if (on) n.add(id)
+        else n.delete(id)
+        return n
+      }),
+    [],
+  )
+  const open = useCallback(
+    (item: SectionItem) => void navigate({ to: '/rfps/$rfpId/sections/$sectionId', params: { rfpId: rfp.id, sectionId: item.id } }),
+    [navigate, rfp.id],
+  )
 
   return (
     <div className="space-y-4">
@@ -204,6 +213,12 @@ function SectionsView({
   )
 }
 
+/** Above this many visible rows the grid renders only the rows in view (fixed row height), so very large tenders
+ * stay fast (M05: 2,000 rows with expand/collapse under 1 s). Smaller trees render every row. */
+export const VIRTUAL_THRESHOLD = 200
+const ROW_H = 44
+const OVERSCAN = 12
+
 function SectionsTable({
   rows,
   collapsed,
@@ -221,10 +236,31 @@ function SectionsTable({
   open: (i: SectionItem) => void
   canSelect: boolean
 }) {
+  const virtual = rows.length > VIRTUAL_THRESHOLD
+  const scroller = useRef<HTMLDivElement>(null)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [viewport, setViewport] = useState(700)
+  useEffect(() => {
+    if (!virtual || !scroller.current) return
+    const el = scroller.current
+    const measure = () => setViewport(el.clientHeight || 700)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [virtual])
+
+  const start = virtual ? Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN) : 0
+  const end = virtual ? Math.min(rows.length, Math.ceil((scrollTop + viewport) / ROW_H) + OVERSCAN) : rows.length
+  const shown = virtual ? rows.slice(start, end) : rows
+
   return (
-    <div className="overflow-x-auto rounded-md border border-border">
-      <table className="w-full min-w-[960px] text-sm" aria-label="RFP sections">
-        <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+    <div
+      ref={scroller}
+      onScroll={virtual ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
+      className={`overflow-x-auto rounded-md border border-border ${virtual ? 'max-h-[70vh] overflow-y-auto' : ''}`}
+    >
+      <table className="w-full min-w-[960px] text-sm" aria-label="RFP sections" aria-rowcount={rows.length + 1} data-virtual={virtual || undefined}>
+        <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
           <tr>
             <th className="w-8 px-2 py-2"><span className="sr-only">Select</span></th>
             <th className="px-2 py-2">Section</th>
@@ -238,75 +274,124 @@ function SectionsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
-            const group = r.nodeKind === 'group'
-            return (
-              <tr
-                key={r.id}
-                data-testid="section-row"
-                onClick={() => open(r)}
-                className={`cursor-pointer border-t border-border hover:bg-slate-50 ${r.matched ? '' : 'text-muted'}`}
-              >
-                <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
-                  {canSelect && !group && (
-                    <input type="checkbox" aria-label={`Select ${r.path} ${r.name}`} checked={selected.has(r.id)} onChange={(e) => select(r.id, e.target.checked)} />
-                  )}
-                </td>
-                <td className="px-2 py-2">
-                  <div className="flex items-start gap-1.5" style={{ paddingLeft: `${r.depth * 1.1}rem` }}>
-                    {group ? (
-                      <button
-                        type="button"
-                        aria-label={`${collapsed.has(r.id) ? 'Expand' : 'Collapse'} ${r.name}`}
-                        aria-expanded={!collapsed.has(r.id)}
-                        onClick={(e) => { e.stopPropagation(); toggle(r.id) }}
-                        className="mt-0.5 rounded p-0.5 text-slate-500 hover:bg-slate-200"
-                      >
-                        {collapsed.has(r.id) ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                      </button>
-                    ) : (
-                      <span className="w-5" />
-                    )}
-                    <span className="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 font-mono text-[11px] text-slate-700">{r.path}</span>
-                    <div className="min-w-0">
-                      <div className={`${group ? 'font-semibold' : 'font-medium'} text-ink`}>{r.name}</div>
-                      {group && <div className="text-xs text-muted">{r.requirementCount} requirements</div>}
-                      {r.changedByExtraction && <Badge tone="warning" className="mt-1">Changed in re-extraction</Badge>}
-                      {r.source === 'manual' && <span className="ml-1 text-[11px] text-muted">(added manually)</span>}
-                    </div>
-                  </div>
-                </td>
-                <td className="px-2 py-2">{group ? '—' : ROLE_LABEL[r.nodeRole] ?? r.nodeRole}</td>
-                <td className="px-2 py-2">{!group && r.requiredLevel ? <Badge tone={r.requiredLevel === 'mandatory' ? 'danger' : 'neutral'}>{LEVEL_LABEL[r.requiredLevel]}</Badge> : '—'}</td>
-                <td className="px-2 py-2">
-                  {r.status ? (
-                    <span className="inline-flex flex-wrap gap-1">
-                      <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
-                      {r.needsReapproval && <Badge tone="warning">Needs re-approval</Badge>}
-                    </span>
-                  ) : '—'}
-                </td>
-                <td className="px-2 py-2">{!group && r.confidence != null ? `${r.confidence}%` : '—'}</td>
-                <td className="px-2 py-2">
-                  <span className="flex -space-x-1">
-                    {sortedAssignees(r).slice(0, 3).map((a) => (
-                      <span key={`${a.user.id}-${a.role}`} title={`${a.user.displayName} (${a.role})`}>
-                        <Avatar text={initials(a.user.displayName)} className="h-7 w-7 text-[10px]" />
-                      </span>
-                    ))}
-                    {!r.assignees.length && <span className="text-muted">—</span>}
-                  </span>
-                </td>
-                <td className="px-2 py-2">{group ? '—' : r.targetDate ? formatDate(r.targetDate) : <span className="text-muted">(Set)</span>}</td>
-                <td className="px-2 py-2 text-xs whitespace-nowrap text-muted">{formatDateTime(r.updatedAt)}</td>
-              </tr>
-            )
-          })}
+          {virtual && start > 0 && <tr aria-hidden style={{ height: start * ROW_H }} />}
+          {shown.map((r, i) => (
+            <SectionRow
+              key={r.id}
+              r={r}
+              index={start + i + 2}
+              compact={virtual}
+              isCollapsed={collapsed.has(r.id)}
+              isSelected={selected.has(r.id)}
+              canSelect={canSelect}
+              toggle={toggle}
+              select={select}
+              open={open}
+            />
+          ))}
+          {virtual && end < rows.length && <tr aria-hidden style={{ height: (rows.length - end) * ROW_H }} />}
         </tbody>
       </table>
     </div>
   )
 }
+
+const SectionRow = memo(function SectionRow({
+  r,
+  index,
+  compact,
+  isCollapsed,
+  isSelected,
+  canSelect,
+  toggle,
+  select,
+  open,
+}: {
+  r: SectionItem
+  index: number
+  compact: boolean
+  isCollapsed: boolean
+  isSelected: boolean
+  canSelect: boolean
+  toggle: (id: string) => void
+  select: (id: string, on: boolean) => void
+  open: (i: SectionItem) => void
+}) {
+  const group = r.nodeKind === 'group'
+  // Compact rows (large trees) have a fixed height: one line per cell.
+  const cell = compact ? 'px-2 py-1 whitespace-nowrap' : 'px-2 py-2'
+  return (
+    <tr
+      data-testid="section-row"
+      aria-rowindex={index}
+      onClick={() => open(r)}
+      style={compact ? { height: ROW_H } : undefined}
+      className={`cursor-pointer border-t border-border hover:bg-slate-50 ${r.matched ? '' : 'text-muted'}`}
+    >
+      <td className={cell} onClick={(e) => e.stopPropagation()}>
+        {canSelect && !group && (
+          <input type="checkbox" aria-label={`Select ${r.path} ${r.name}`} checked={isSelected} onChange={(e) => select(r.id, e.target.checked)} />
+        )}
+      </td>
+      <td className={compact ? 'max-w-[480px] px-2 py-1' : 'px-2 py-2'}>
+        <div className="flex items-start gap-1.5" style={{ paddingLeft: `${r.depth * 1.1}rem` }}>
+          {group ? (
+            <button
+              type="button"
+              aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${r.name}`}
+              aria-expanded={!isCollapsed}
+              onClick={(e) => { e.stopPropagation(); toggle(r.id) }}
+              className="mt-0.5 rounded p-0.5 text-slate-500 hover:bg-slate-200"
+            >
+              {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+          ) : (
+            <span className="w-5 shrink-0" />
+          )}
+          <span className="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 font-mono text-[11px] text-slate-700">{r.path}</span>
+          {compact ? (
+            <div className="min-w-0 truncate" title={r.name}>
+              <span className={`${group ? 'font-semibold' : 'font-medium'} text-ink`}>{r.name}</span>
+              {group && <span className="ml-2 text-xs text-muted">{r.requirementCount} requirements</span>}
+              {r.changedByExtraction && <span className="ml-2 text-xs text-amber-700">changed</span>}
+              {r.source === 'manual' && <span className="ml-1 text-[11px] text-muted">(added manually)</span>}
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <div className={`${group ? 'font-semibold' : 'font-medium'} text-ink`}>{r.name}</div>
+              {group && <div className="text-xs text-muted">{r.requirementCount} requirements</div>}
+              {r.changedByExtraction && <Badge tone="warning" className="mt-1">Changed in re-extraction</Badge>}
+              {r.source === 'manual' && <span className="ml-1 text-[11px] text-muted">(added manually)</span>}
+            </div>
+          )}
+        </div>
+      </td>
+      <td className={cell}>{group ? '—' : ROLE_LABEL[r.nodeRole] ?? r.nodeRole}</td>
+      <td className={cell}>{!group && r.requiredLevel ? <Badge tone={r.requiredLevel === 'mandatory' ? 'danger' : 'neutral'}>{LEVEL_LABEL[r.requiredLevel]}</Badge> : '—'}</td>
+      <td className={cell}>
+        {r.status ? (
+          <span className={`inline-flex gap-1 ${compact ? '' : 'flex-wrap'}`}>
+            <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
+            {r.needsReapproval && <Badge tone="warning">Needs re-approval</Badge>}
+          </span>
+        ) : '—'}
+      </td>
+      <td className={cell}>{!group && r.confidence != null ? `${r.confidence}%` : '—'}</td>
+      <td className={cell}>
+        <span className="flex -space-x-1">
+          {sortedAssignees(r).slice(0, 3).map((a) => (
+            <span key={`${a.user.id}-${a.role}`} title={`${a.user.displayName} (${a.role})`}>
+              <Avatar text={initials(a.user.displayName)} className="h-7 w-7 text-[10px]" />
+            </span>
+          ))}
+          {!r.assignees.length && <span className="text-muted">—</span>}
+        </span>
+      </td>
+      <td className={cell}>{group ? '—' : r.targetDate ? formatDate(r.targetDate) : <span className="text-muted">(Set)</span>}</td>
+      <td className={`${cell} text-xs whitespace-nowrap text-muted`}>{formatDateTime(r.updatedAt)}</td>
+    </tr>
+  )
+})
 
 function ExtractionBanner({ rfp, data }: { rfp: RfpDetail; data: SectionList }) {
   const toast = useToast()

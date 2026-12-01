@@ -301,8 +301,8 @@ function ResponseCard({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
             {caps.canSubmit && <Button size="sm" icon={<Send className="h-4 w-4" />} loading={pending} onClick={() => run({ kind: 'submit' }, 'Submitted for review.')}>Submit for review</Button>}
             {caps.canReview && <Button size="sm" icon={<Check className="h-4 w-4" />} loading={pending} onClick={() => run({ kind: 'approve' }, 'Section approved.')}>Approve section</Button>}
             {caps.canReview && <Button size="sm" variant="secondary" onClick={() => setChanges(true)}>Request changes</Button>}
-            {authorIsMe && (s.status === 'drafted' || s.status === 'submitted') && (
-              <span className="self-center text-xs text-muted">You wrote this answer, so someone else must approve it.</span>
+            {authorIsMe && !caps.canReview && (s.status === 'drafted' || s.status === 'submitted') && (
+              <span className="self-center text-xs text-muted">You wrote this answer, so the section owner or another reviewer must approve it.</span>
             )}
           </div>
         )}

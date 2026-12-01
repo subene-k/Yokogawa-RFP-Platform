@@ -1,6 +1,6 @@
 /**
  * Phase 4 browser E2E: upload -> automatic requirement extraction (mock AI provider, D-039) -> Requirements grid ->
- * completeness check -> section detail (answer, submit, self-approval rule) -> a second user reviews and approves ->
+ * completeness check -> section detail (answer, submit; owners may self-approve) -> a second user reviews and approves ->
  * edit details / type override with audit -> bulk assign -> re-extract keeps answers.
  * Creates clearly-labelled fictional data (prefix "E2E ") on the local dev stack only.
  */
@@ -112,8 +112,8 @@ test('requirements are extracted, answered, reviewed and re-extracted', async ({
   await expect(page.locator('main').getByText('Drafted', { exact: true }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Submit for review' }).click()
   await expect(page.locator('main').getByText('Submitted', { exact: true }).first()).toBeVisible()
-  await expect(page.getByText('You wrote this answer, so someone else must approve it.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Approve section' })).toHaveCount(0)
+  // The admin owns the RFP and the section, so they may approve their own answer (D-045); here a colleague reviews.
+  await expect(page.getByRole('button', { name: 'Approve section' })).toBeVisible()
 
   // Assign the second user as reviewer, then they request changes and later approve.
   await page.getByLabel('User to assign').selectOption({ label: `E2E Reviewer ${RUN}` })

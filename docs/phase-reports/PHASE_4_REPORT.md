@@ -4,7 +4,7 @@
 |---|---|
 | Date | 1 December 2026 |
 | Branch | `phase/4-requirements` (pushed to the private GitHub repository). Phase 3 is frozen on `main`, tag `phase-3-frozen`. |
-| Status | **Delivered — awaiting your testing and approval.** Phase 5 has not been started. |
+| Status | **Approved and frozen** 1 Dec 2026 (`main`, tag `phase-4-frozen`) after the open cases in §12 were closed. |
 | AI usage | **Mock provider only (D-039).** No billed AI calls were made in this phase. |
 
 > All code and configuration are unverified structural drafts. The engineering team stays accountable for validation, SAST and sandbox testing before any merge to staging or production.
@@ -146,6 +146,19 @@ docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up -d --
 - All 19 earlier gateway tests pass; the default-model assertion was updated for D-040.
 - All 33 earlier web unit tests and all 10 earlier browser tests pass against the rebuilt stack. Smoke test 24/24.
 - Phase 1–3 API fields are unchanged (additions only).
+
+## 12. Open cases closed after review (1 Dec 2026)
+
+| Open case | Outcome |
+|---|---|
+| Live check of the extraction schema (Q-43) | **Done, one call (D-046).** Claude Opus 5.5, heavy tier, effort high, on a fictional 3-page TMS tender with an answer key: schema accepted, `end_turn`, 16 s, **US$0.052**. **11/11 obligations found** (including "will", "is required to", should/may and an evaluation criterion); role, required level and cited page correct for 11/11; 0 citations dropped; 19 nodes with paths 1 … 5.1. The stack stayed on the mock provider. |
+| Extraction quality on real tenders | The live sample above is small (one tender, 11 obligations). A recall figure for real tenders still needs a larger fictional evaluation set and more live calls (Q-21); real customer tenders are not used in tests. |
+| Self-approval (Q-44) | **Changed per your answer (D-045):** the section owner and the RFP owner may approve their own answer; contributors still need someone else. New test; E2E updated (the admin owner sees "Approve section"). |
+| Team removal left assignments | **Fixed:** removing a member removes their section assignments on that RFP; sections they owned return to the RFP owner; audited (`section_assignments_removed`). New test. This touches the frozen Phase 2 `remove_member` (additive call). |
+| 2,000-row grid speed | **Measured, then fixed.** First measurement missed the target (first render 1.3 s, expand-all 1.27 s). The grid now renders only the rows in view above 200 rows. Re-measured in Chrome on 2,000 fictional sections (`backend/scripts/seed_large_tree.py`, `web/e2e/grid-performance.spec.ts`): API 0.27 s, first render 0.39 s including the API call, collapse-all 0.11 s, expand-all 0.08 s, one toggle 0.08 s, scroll to the last row 0.05 s. A dependency (`@tanstack/react-virtual`) was not added; the windowing is ~40 lines of our own code. |
+| Scenario coverage | New edge-case test (filters by assignee/none/status, groups refuse answers, submit/approve/confirm without an answer, extraction already running, missing finding/snapshot, invalid ids, invalid parent, dismissed findings stay dismissed, contributor cannot resolve others' comments, set target dates or promote versions, removing a non-existent assignee). |
+
+Updated results: backend **168 passed** (coverage 94%), mypy/ruff clean, web unit tests **39 passed**, browser E2E **12/12** (11 + grid performance), smoke and container checks unchanged.
 
 ## 11. Approval
 

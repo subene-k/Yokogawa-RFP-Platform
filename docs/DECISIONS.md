@@ -2,6 +2,15 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-01 — Decisions recorded at Phase 4 review (user)
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-047 | **Phase 4 approved** ("Do Phase 5"); frozen on `main`, tag `phase-4-frozen`, after the open cases below were closed. | User review of the Phase 4 report. | Phase 5 starts on `phase/5-content-library`. |
+| D-046 | **One live extraction check allowed** (Q-43, partly). One call to Claude Opus 5.5 on a fictional 3-page TMS tender: the schema was accepted (`end_turn`, 16 s, US$0.052) and all 11 known obligations were found with the right role, required level and cited page. The Docker stack stays on the mock provider; D-039 otherwise unchanged. | D-038 requires one live check per new schema. | A proper recall evaluation on a larger fictional set still needs further live calls (Q-21). |
+| D-045 | **Owners may approve their own answer** (Q-44 resolved; amends D-043). The section owner and the RFP owner may approve or request changes on an answer they wrote; contributors (even with `approve_rfp`) still need someone else. | User: "owner can approve self approve too". | Tests cover owner self-approval and the contributor block. |
+| D-044a | **Removing a user from the RFP team removes their section assignments** on that RFP; sections they owned return to the RFP owner (audited). **Large requirement trees are virtualised** in the grid above 200 visible rows (fixed-height rows, only rows in view rendered). | Phase 4 known issues 4 and 7. | Measured on 2,000 sections in Chrome: first render 0.39 s including the API call, expand-all 0.08 s, collapse-all 0.11 s, one toggle 0.08 s (before: 1.3 s / 1.27 s). |
+
 ## 2026-12-01 — Phase 4 implementation decisions
 
 | # | Decision | Context / rationale | Consequence |

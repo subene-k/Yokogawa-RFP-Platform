@@ -10,8 +10,9 @@ Permission rules (enforced here, server-side; see USER_ROLES_PERMISSIONS.md sect
 * **Write a response / confirm an instruction**: ``edit_sections`` AND (structure rights OR assigned to the section
   as owner or contributor).
 * **Submit for review**: ``submit_for_review`` AND (structure rights OR owner / contributor of the section).
-* **Approve / request changes**: (reviewer or owner of the section, ``approve_rfp``, or structure rights) AND not
-  the author of the current response (no self-approval, D-043). Request changes needs a comment.
+* **Approve / request changes**: reviewer or owner of the section, ``approve_rfp``, or structure rights. The author
+  of the current answer may review it only if they are the section owner or the RFP owner (D-045); a contributor
+  always needs someone else. Request changes needs a comment.
 * Archived RFPs are read-only. Every change is audited with who made it (D-037).
 """
 
@@ -141,7 +142,9 @@ def capabilities(db: Session, principal: Principal, rfp: Rfp, s: Section) -> Sec
     leaf = s.node_kind == "leaf"
     current = _current(db, s.id)
     reviewer = manage or principal.can("approve_rfp") or bool(roles & {"owner", "reviewer"})
-    not_author = current is not None and current.created_by != principal.user_id
+    not_author = current is not None and (
+        current.created_by != principal.user_id or _may_self_approve(principal, rfp, roles)
+    )
     return SectionCapabilities(
         can_edit_details=not archived and manage,
         can_assign=not archived and can_assign(principal, rfp),
@@ -926,6 +929,21 @@ def submit(db: Session, principal: Principal, section_id: uuid.UUID) -> SectionD
     return section_detail(db, principal, s.id)
 
 
+def _may_self_approve(principal: Principal, rfp: Rfp, roles: set[str]) -> bool:
+    """The section owner and the RFP owner may approve an answer they wrote themselves (D-045, Q-44)."""
+    return rfp.owner_user_id == principal.user_id or "owner" in roles
+
+
+def _check_not_self(db: Session, principal: Principal, rfp: Rfp, s: Section, current: SectionResponse) -> None:
+    if current.created_by == principal.user_id and not _may_self_approve(
+        principal, rfp, _roles_on(db, s.id, principal.user_id)
+    ):
+        raise Forbidden(
+            "You wrote the current answer. Only the section owner or the RFP owner may review their own answer.",
+            code="self_approval",
+        )
+
+
 def _require_reviewer(db: Session, principal: Principal, rfp: Rfp, s: Section) -> SectionResponse:
     access.require_not_archived(rfp)
     roles = _roles_on(db, s.id, principal.user_id)
@@ -942,8 +960,7 @@ def approve(db: Session, principal: Principal, section_id: uuid.UUID, comment: s
     current = _require_reviewer(db, principal, rfp, s)
     if s.status not in ("drafted", "submitted"):
         raise Conflict("Only a drafted or submitted answer can be approved.", code="invalid_section_status")
-    if current.created_by == principal.user_id:
-        raise Forbidden("You wrote the current answer, so someone else must approve it.", code="self_approval")
+    _check_not_self(db, principal, rfp, s, current)
     before = s.status
     s.status, s.needs_reapproval = "approved", False
     s.version += 1
@@ -961,8 +978,7 @@ def request_changes(db: Session, principal: Principal, section_id: uuid.UUID, co
     current = _require_reviewer(db, principal, rfp, s)
     if s.status not in ("drafted", "submitted", "approved"):
         raise Conflict("Changes can only be requested on an answered section.", code="invalid_section_status")
-    if current.created_by == principal.user_id:
-        raise Forbidden("You wrote the current answer; ask another reviewer.", code="self_approval")
+    _check_not_self(db, principal, rfp, s, current)
     before = s.status
     s.status, s.needs_reapproval = "changes_requested", False
     s.version += 1
@@ -1176,3 +1192,48 @@ def add_finding(db: Session, principal: Principal, rfp_id: uuid.UUID, finding_id
         return item
     db.refresh(s)
     return _items(db, [s])[0]
+
+
+def release_member(db: Session, principal: Principal, rfp: Rfp, user_id: uuid.UUID) -> int:
+    """A user removed from the RFP team loses every section assignment on that RFP.
+
+    Sections they owned go back to the RFP owner, so every section that needs work keeps an owner. Called by
+    ``rfps.service.remove_member``; each change is audited on the section. Returns the number of assignments removed.
+    """
+    rows = list(
+        db.execute(
+            select(SectionAssignee)
+            .join(Section, Section.id == SectionAssignee.section_id)
+            .where(Section.rfp_id == rfp.id, SectionAssignee.user_id == user_id)
+        ).scalars()
+    )
+    for a in rows:
+        db.delete(a)
+        _audit(
+            db,
+            principal,
+            rfp,
+            "section.unassign",
+            a.section_id,
+            before={"user": str(user_id), "role": a.role},
+            after={"reason": "removed_from_team"},
+        )
+    db.flush()
+    for a in rows:
+        owner_back = a.role == "owner" and rfp.owner_user_id != user_id
+        if owner_back and db.get(SectionAssignee, (a.section_id, rfp.owner_user_id, "owner")) is None:
+            db.add(
+                SectionAssignee(
+                    section_id=a.section_id, user_id=rfp.owner_user_id, role="owner", assigned_by=principal.user_id
+                )
+            )
+            _audit(
+                db,
+                principal,
+                rfp,
+                "section.assign",
+                a.section_id,
+                after={"user": str(rfp.owner_user_id), "role": "owner", "reason": "owner_removed_from_team"},
+            )
+    db.flush()
+    return len(rows)

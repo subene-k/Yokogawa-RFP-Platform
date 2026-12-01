@@ -146,6 +146,28 @@ describe('RequirementsTab', () => {
     expect(screen.getByRole('region', { name: 'Bulk actions' })).toHaveTextContent('1 selected')
   })
 
+  it('renders only the rows in view for very large trees', async () => {
+    const many = Array.from({ length: 600 }, (_, i) => item(`L${i}`, null, 'leaf'))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(JSON.stringify({ ...LIST, items: many }), { status: 200, headers: { 'content-type': 'application/json' } }),
+    )
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const root = createRootRoute({ component: () => <RequirementsTab rfp={RFP} /> })
+    const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ['/'] }) })
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    )
+    const table = await screen.findByRole('table', { name: 'RFP sections' })
+    expect(table).toHaveAttribute('aria-rowcount', '601')
+    const rendered = within(table).getAllByTestId('section-row').length
+    expect(rendered).toBeGreaterThan(10)
+    expect(rendered).toBeLessThan(100)
+  })
+
   it('passes filters to the API', async () => {
     renderTab()
     await screen.findByRole('table', { name: 'RFP sections' })

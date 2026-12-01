@@ -93,5 +93,5 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 
 | ID | Question | Proposed default | Owner | Refs |
 |---|---|---|---|---|
-| Q-43 | **Live AI go-ahead:** when testing is complete, confirm that the Docker stack may switch to `YRFP_GW_PROVIDER=anthropic`. The new requirements-extraction schema then needs one live check (D-038). | Mock only until you confirm (D-039) | Y / SA | D-039 |
-| Q-44 | **Self-approval:** may the author of the current answer ever approve their own section (e.g. a one-person bid)? | Not allowed (Phase 7 acceptance rule applied now); a second person must approve | Y | M06, D-043 |
+| Q-43 | *(Partly resolved 1 Dec 2026: one live extraction check allowed and passed — D-046. Full live use still waits for your confirmation.)* **Live AI go-ahead:** when testing is complete, confirm that the Docker stack may switch to `YRFP_GW_PROVIDER=anthropic`. The new requirements-extraction schema then needs one live check (D-038). | Mock only until you confirm (D-039) | Y / SA | D-039 |
+| ~~Q-44~~ | **Resolved 1 Dec 2026 (user):** the section owner and the RFP owner may approve their own answer; contributors need someone else. See D-045. | — | — | D-043, D-045 |
