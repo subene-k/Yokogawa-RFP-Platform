@@ -79,6 +79,14 @@ def _migrated() -> Iterator[None]:
 
 
 _TABLES = [
+    "review_actions",
+    "section_comments",
+    "responses",
+    "section_assignees",
+    "sections",
+    "extraction_findings",
+    "extraction_snapshots",
+    "rfp_extractions",
     "ai_calls",
     "document_pages",
     "rfp_summaries",

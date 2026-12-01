@@ -108,6 +108,7 @@ class GatewayClient:
             status="ok",
             provider=body.get("provider"),
             model=body.get("model"),
+            tier=body.get("tier"),
             input_tokens=usage.get("inputTokens", 0),
             output_tokens=usage.get("outputTokens", 0),
             cache_read=usage.get("cacheReadTokens", 0),
@@ -144,6 +145,7 @@ def _record(
     redactions: int = 0,
     injection_flags: int = 0,
     request_id: str | None = None,
+    tier: str | None = None,
 ) -> None:
     if req.tenant_id is None:
         return
@@ -154,7 +156,7 @@ def _record(
             user_id=req.user_id,
             business_domain_id=req.business_domain_id,
             skill=req.skill,
-            tier=req.tier,
+            tier=tier or req.tier,  # the gateway decides the tier per skill (D-040)
             provider=provider,
             model=model,
             status=status,

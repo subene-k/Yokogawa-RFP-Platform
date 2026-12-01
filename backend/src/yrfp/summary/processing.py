@@ -14,6 +14,7 @@ log = structlog.get_logger(__name__)
 
 INGEST = "rfp_ingest"
 SUMMARY = "rfp_summary"
+EXTRACT = "rfp_extract"
 
 
 def _enqueue(db: Session, job: Job, task_name: str) -> Job:
@@ -50,3 +51,22 @@ def schedule_summary(db: Session, *, tenant_id: uuid.UUID, rfp_id: uuid.UUID, us
     job, _ = jobs.create_job(db, tenant_id=tenant_id, type=SUMMARY, created_by=user_id, payload={"rfp_id": str(rfp_id)})
     db.commit()
     return _enqueue(db, job, "summarize_rfp")
+
+
+def schedule_extract(
+    db: Session,
+    *,
+    tenant_id: uuid.UUID,
+    rfp_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    file_ids: list[uuid.UUID] | None = None,
+) -> Job:
+    job, _ = jobs.create_job(
+        db,
+        tenant_id=tenant_id,
+        type=EXTRACT,
+        created_by=user_id,
+        payload={"rfp_id": str(rfp_id), "file_ids": [str(f) for f in file_ids or []]},
+    )
+    db.commit()
+    return _enqueue(db, job, "extract_requirements")

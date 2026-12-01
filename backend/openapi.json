@@ -1,6 +1,90 @@
 {
   "components": {
     "schemas": {
+      "ActivityOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor",
+          "before",
+          "after",
+          "createdAt"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
+      "AssignIn": {
+        "properties": {
+          "role": {
+            "enum": [
+              "owner",
+              "contributor",
+              "reviewer"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "role"
+        ],
+        "title": "AssignIn",
+        "type": "object"
+      },
       "AssignableUser": {
         "properties": {
           "displayName": {
@@ -27,6 +111,29 @@
           "role"
         ],
         "title": "AssignableUser",
+        "type": "object"
+      },
+      "AssigneeOut": {
+        "properties": {
+          "assignedAt": {
+            "format": "date-time",
+            "title": "Assignedat",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserBrief"
+          }
+        },
+        "required": [
+          "user",
+          "role",
+          "assignedAt"
+        ],
+        "title": "AssigneeOut",
         "type": "object"
       },
       "AuditEventOut": {
@@ -216,6 +323,64 @@
         "title": "Body_create_rfp_api_v1_rfps_post",
         "type": "object"
       },
+      "BulkAssignIn": {
+        "properties": {
+          "role": {
+            "enum": [
+              "owner",
+              "contributor",
+              "reviewer"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sectionIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Sectionids",
+            "type": "array"
+          },
+          "targetDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetdate"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionIds",
+          "userId",
+          "role"
+        ],
+        "title": "BulkAssignIn",
+        "type": "object"
+      },
+      "BulkResult": {
+        "properties": {
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "title": "BulkResult",
+        "type": "object"
+      },
       "BusinessDomainOut": {
         "properties": {
           "code": {
@@ -254,6 +419,154 @@
           "isMember"
         ],
         "title": "BusinessDomainOut",
+        "type": "object"
+      },
+      "Citation": {
+        "properties": {
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fileId",
+          "filename",
+          "label",
+          "page"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "CommentIn": {
+        "properties": {
+          "body": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "parentCommentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentcommentid"
+          },
+          "responseId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responseid"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "CommentIn",
+        "type": "object"
+      },
+      "CommentOut": {
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parentCommentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentcommentid"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvedat"
+          },
+          "resolvedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "responseId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responseid"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "author",
+          "responseId",
+          "parentCommentId",
+          "resolvedBy",
+          "resolvedAt",
+          "createdAt"
+        ],
+        "title": "CommentOut",
         "type": "object"
       },
       "DomainBrief": {
@@ -300,6 +613,127 @@
           "name"
         ],
         "title": "DomainRef",
+        "type": "object"
+      },
+      "ExtractIn": {
+        "properties": {
+          "fileIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Fileids",
+            "type": "array"
+          }
+        },
+        "title": "ExtractIn",
+        "type": "object"
+      },
+      "ExtractionOut": {
+        "properties": {
+          "aiEnabled": {
+            "title": "Aienabled",
+            "type": "boolean"
+          },
+          "canExtract": {
+            "title": "Canextract",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "openFindings": {
+            "title": "Openfindings",
+            "type": "integer"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "title": "Stats",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "aiEnabled",
+          "error",
+          "model",
+          "provider",
+          "stats",
+          "startedAt",
+          "finishedAt",
+          "openFindings",
+          "snapshot",
+          "canExtract"
+        ],
+        "title": "ExtractionOut",
         "type": "object"
       },
       "FileRejection": {
@@ -421,6 +855,65 @@
           "rejectedFiles"
         ],
         "title": "FilesAddResult",
+        "type": "object"
+      },
+      "FindingOut": {
+        "properties": {
+          "fileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pageNo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pageno"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fileId",
+          "filename",
+          "pageNo",
+          "text",
+          "status"
+        ],
+        "title": "FindingOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1302,6 +1795,232 @@
         "title": "ProposalTypeUpdate",
         "type": "object"
       },
+      "RequirementStats": {
+        "properties": {
+          "draftedPct": {
+            "title": "Draftedpct",
+            "type": "integer"
+          },
+          "groups": {
+            "title": "Groups",
+            "type": "integer"
+          },
+          "informational": {
+            "title": "Informational",
+            "type": "integer"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "integer"
+          },
+          "instructionsConfirmed": {
+            "title": "Instructionsconfirmed",
+            "type": "integer"
+          },
+          "leaves": {
+            "title": "Leaves",
+            "type": "integer"
+          },
+          "requirements": {
+            "title": "Requirements",
+            "type": "integer"
+          },
+          "requirementsApproved": {
+            "title": "Requirementsapproved",
+            "type": "integer"
+          },
+          "requirementsDrafted": {
+            "title": "Requirementsdrafted",
+            "type": "integer"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sections",
+          "groups",
+          "leaves",
+          "requirements",
+          "requirementsDrafted",
+          "requirementsApproved",
+          "instructions",
+          "instructionsConfirmed",
+          "informational",
+          "draftedPct"
+        ],
+        "title": "RequirementStats",
+        "type": "object"
+      },
+      "ResponseIn": {
+        "properties": {
+          "baseVersionNo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version the edit started from; a newer current version returns 409.",
+            "title": "Baseversionno"
+          },
+          "body": {
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "ResponseIn",
+        "type": "object"
+      },
+      "ResponseOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isCurrent": {
+            "title": "Iscurrent",
+            "type": "boolean"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "versionNo",
+          "body",
+          "origin",
+          "isCurrent",
+          "createdBy",
+          "createdAt"
+        ],
+        "title": "ResponseOut",
+        "type": "object"
+      },
+      "RestoreIn": {
+        "properties": {
+          "sectionIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "title": "Sectionids",
+            "type": "array"
+          }
+        },
+        "title": "RestoreIn",
+        "type": "object"
+      },
+      "ReviewIn": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "title": "ReviewIn",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "responseId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responseid"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor",
+          "comment",
+          "responseId",
+          "createdAt"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
       "RfpCapabilities": {
         "properties": {
           "canArchive": {
@@ -2045,6 +2764,598 @@
         "title": "RoleOut",
         "type": "object"
       },
+      "SectionCapabilities": {
+        "properties": {
+          "canAssign": {
+            "title": "Canassign",
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "title": "Canconfirm",
+            "type": "boolean"
+          },
+          "canEditDetails": {
+            "title": "Caneditdetails",
+            "type": "boolean"
+          },
+          "canRespond": {
+            "title": "Canrespond",
+            "type": "boolean"
+          },
+          "canReview": {
+            "title": "Canreview",
+            "type": "boolean"
+          },
+          "canSubmit": {
+            "title": "Cansubmit",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canEditDetails",
+          "canAssign",
+          "canRespond",
+          "canSubmit",
+          "canReview",
+          "canConfirm"
+        ],
+        "title": "SectionCapabilities",
+        "type": "object"
+      },
+      "SectionCreate": {
+        "properties": {
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "nodeRole": {
+            "default": "requirement",
+            "enum": [
+              "requirement",
+              "informational",
+              "instruction",
+              "evaluation_criteria"
+            ],
+            "title": "Noderole",
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentid"
+          },
+          "requiredLevel": {
+            "default": "mandatory",
+            "enum": [
+              "mandatory",
+              "good_to_have",
+              "none"
+            ],
+            "title": "Requiredlevel",
+            "type": "string"
+          },
+          "requirementText": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Requirementtext",
+            "type": "string"
+          },
+          "responseFormat": {
+            "default": "prose",
+            "enum": [
+              "prose",
+              "yesno",
+              "grid",
+              "numeric",
+              "upload",
+              "review"
+            ],
+            "title": "Responseformat",
+            "type": "string"
+          },
+          "sectionType": {
+            "default": "other",
+            "enum": [
+              "scope",
+              "technical",
+              "compliance",
+              "commercial",
+              "legal",
+              "security",
+              "quality",
+              "safety",
+              "delivery",
+              "training",
+              "support",
+              "admin",
+              "submission",
+              "timeline",
+              "pricing",
+              "evidence",
+              "other"
+            ],
+            "title": "Sectiontype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SectionCreate",
+        "type": "object"
+      },
+      "SectionDetail": {
+        "properties": {
+          "ancestors": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Ancestors",
+            "type": "array"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/SectionCapabilities"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentOut"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "responses": {
+            "items": {
+              "$ref": "#/components/schemas/ResponseOut"
+            },
+            "title": "Responses",
+            "type": "array"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewOut"
+            },
+            "title": "Reviews",
+            "type": "array"
+          },
+          "rfpId": {
+            "title": "Rfpid",
+            "type": "string"
+          },
+          "rfpTitle": {
+            "title": "Rfptitle",
+            "type": "string"
+          },
+          "section": {
+            "$ref": "#/components/schemas/SectionItem"
+          }
+        },
+        "required": [
+          "section",
+          "ancestors",
+          "responses",
+          "comments",
+          "reviews",
+          "capabilities",
+          "rfpId",
+          "rfpTitle"
+        ],
+        "title": "SectionDetail",
+        "type": "object"
+      },
+      "SectionItem": {
+        "properties": {
+          "assignees": {
+            "items": {
+              "$ref": "#/components/schemas/AssigneeOut"
+            },
+            "title": "Assignees",
+            "type": "array"
+          },
+          "changedByExtraction": {
+            "title": "Changedbyextraction",
+            "type": "boolean"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "matched": {
+            "default": true,
+            "title": "Matched",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needsReapproval": {
+            "title": "Needsreapproval",
+            "type": "boolean"
+          },
+          "nodeKind": {
+            "title": "Nodekind",
+            "type": "string"
+          },
+          "nodeRole": {
+            "title": "Noderole",
+            "type": "string"
+          },
+          "nodeRoleOverridden": {
+            "title": "Noderoleoverridden",
+            "type": "boolean"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentid"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "previousText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previoustext"
+          },
+          "requiredLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requiredlevel"
+          },
+          "requirementCount": {
+            "title": "Requirementcount",
+            "type": "integer"
+          },
+          "requirementText": {
+            "title": "Requirementtext",
+            "type": "string"
+          },
+          "responseFormat": {
+            "title": "Responseformat",
+            "type": "string"
+          },
+          "responsesCount": {
+            "title": "Responsescount",
+            "type": "integer"
+          },
+          "sectionType": {
+            "title": "Sectiontype",
+            "type": "string"
+          },
+          "sectionTypeOverridden": {
+            "title": "Sectiontypeoverridden",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "targetDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetdate"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "parentId",
+          "path",
+          "number",
+          "depth",
+          "ordinal",
+          "nodeKind",
+          "nodeRole",
+          "nodeRoleOverridden",
+          "name",
+          "requirementText",
+          "requiredLevel",
+          "responseFormat",
+          "sectionType",
+          "sectionTypeOverridden",
+          "status",
+          "needsReapproval",
+          "confidence",
+          "targetDate",
+          "source",
+          "citations",
+          "assignees",
+          "changedByExtraction",
+          "previousText",
+          "requirementCount",
+          "responsesCount",
+          "version",
+          "updatedAt"
+        ],
+        "title": "SectionItem",
+        "type": "object"
+      },
+      "SectionList": {
+        "properties": {
+          "canAssign": {
+            "title": "Canassign",
+            "type": "boolean"
+          },
+          "canManage": {
+            "title": "Canmanage",
+            "type": "boolean"
+          },
+          "extraction": {
+            "$ref": "#/components/schemas/ExtractionOut"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SectionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/RequirementStats"
+          }
+        },
+        "required": [
+          "items",
+          "stats",
+          "extraction",
+          "canManage",
+          "canAssign"
+        ],
+        "title": "SectionList",
+        "type": "object"
+      },
+      "SectionUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "nodeRole": {
+            "anyOf": [
+              {
+                "enum": [
+                  "requirement",
+                  "informational",
+                  "instruction",
+                  "evaluation_criteria"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noderole"
+          },
+          "requiredLevel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mandatory",
+                  "good_to_have",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requiredlevel"
+          },
+          "requirementText": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirementtext"
+          },
+          "responseFormat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "prose",
+                  "yesno",
+                  "grid",
+                  "numeric",
+                  "upload",
+                  "review"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responseformat"
+          },
+          "sectionType": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scope",
+                  "technical",
+                  "compliance",
+                  "commercial",
+                  "legal",
+                  "security",
+                  "quality",
+                  "safety",
+                  "delivery",
+                  "training",
+                  "support",
+                  "admin",
+                  "submission",
+                  "timeline",
+                  "pricing",
+                  "evidence",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sectiontype"
+          }
+        },
+        "title": "SectionUpdate",
+        "type": "object"
+      },
+      "SnapshotOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "removed": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "added",
+          "changed",
+          "removed"
+        ],
+        "title": "SnapshotOut",
+        "type": "object"
+      },
       "SummaryOut": {
         "properties": {
           "aiEnabled": {
@@ -2137,6 +3448,24 @@
           "processing"
         ],
         "title": "SummaryOut",
+        "type": "object"
+      },
+      "TargetDateIn": {
+        "properties": {
+          "targetDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetdate"
+          }
+        },
+        "title": "TargetDateIn",
         "type": "object"
       },
       "TenantSettingsOut": {
@@ -3720,6 +5049,150 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/extract": {
+      "post": {
+        "description": "(Re-)extract requirements. Re-extraction upserts by clause, so answers are kept and nothing is duplicated.",
+        "operationId": "extract_api_v1_rfps__rfp_id__extract_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extract",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/extract-completeness": {
+      "get": {
+        "operationId": "completeness_api_v1_rfps__rfp_id__extract_completeness_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FindingOut"
+                  },
+                  "title": "Response Completeness Api V1 Rfps  Rfp Id  Extract Completeness Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Completeness",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/extraction": {
+      "get": {
+        "operationId": "get_extraction_api_v1_rfps__rfp_id__extraction_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Extraction",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/files": {
       "post": {
         "operationId": "add_files_api_v1_rfps__rfp_id__files_post",
@@ -4049,6 +5522,105 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/findings/{finding_id}/add": {
+      "post": {
+        "operationId": "add_finding_api_v1_rfps__rfp_id__findings__finding_id__add_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Finding",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/findings/{finding_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_finding_api_v1_rfps__rfp_id__findings__finding_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Finding",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/members": {
       "put": {
         "operationId": "set_member_api_v1_rfps__rfp_id__members_put",
@@ -4295,6 +5867,372 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/sections": {
+      "get": {
+        "operationId": "list_sections_api_v1_rfps__rfp_id__sections_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "my_open",
+                "submitted",
+                "approved"
+              ],
+              "title": "Preset",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Node role(s)",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Node role(s)",
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sectionType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sectiontype"
+            }
+          },
+          {
+            "description": "User id, 'me' or 'none'",
+            "in": "query",
+            "name": "assignee",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "User id, 'me' or 'none'",
+              "title": "Assignee"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sections",
+        "tags": [
+          "requirements"
+        ]
+      },
+      "post": {
+        "operationId": "create_section_api_v1_rfps__rfp_id__sections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Section",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/sections/bulk-assign": {
+      "post": {
+        "operationId": "bulk_assign_api_v1_rfps__rfp_id__sections_bulk_assign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAssignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Assign",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/sections/snapshot/{snapshot_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_snapshot_api_v1_rfps__rfp_id__sections_snapshot__snapshot_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Snapshot",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/sections/snapshot/{snapshot_id}/restore": {
+      "post": {
+        "operationId": "restore_snapshot_api_v1_rfps__rfp_id__sections_snapshot__snapshot_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Snapshot",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/summary": {
       "get": {
         "operationId": "get_summary_api_v1_rfps__rfp_id__summary_get",
@@ -4456,6 +6394,770 @@
         "summary": "List Roles",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}": {
+      "delete": {
+        "operationId": "delete_section_api_v1_sections__section_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Section",
+        "tags": [
+          "requirements"
+        ]
+      },
+      "get": {
+        "operationId": "get_section_api_v1_sections__section_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Section",
+        "tags": [
+          "requirements"
+        ]
+      },
+      "patch": {
+        "operationId": "update_section_api_v1_sections__section_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Section",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/approve": {
+      "post": {
+        "operationId": "approve_api_v1_sections__section_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/assignees": {
+      "post": {
+        "operationId": "add_assignee_api_v1_sections__section_id__assignees_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Assignee",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/assignees/{user_id}": {
+      "delete": {
+        "operationId": "remove_assignee_api_v1_sections__section_id__assignees__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": true,
+            "schema": {
+              "pattern": "^(owner|contributor|reviewer)$",
+              "title": "Role",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Assignee",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/audit": {
+      "get": {
+        "operationId": "section_activity_api_v1_sections__section_id__audit_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityOut"
+                  },
+                  "title": "Response Section Activity Api V1 Sections  Section Id  Audit Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Section Activity",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/comments": {
+      "post": {
+        "operationId": "add_comment_api_v1_sections__section_id__comments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Comment",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/comments/{comment_id}/resolve": {
+      "post": {
+        "operationId": "resolve_comment_api_v1_sections__section_id__comments__comment_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Comment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Comment",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/confirm": {
+      "post": {
+        "operationId": "confirm_api_v1_sections__section_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/request-changes": {
+      "post": {
+        "operationId": "request_changes_api_v1_sections__section_id__request_changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Changes",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/responses": {
+      "post": {
+        "operationId": "add_response_api_v1_sections__section_id__responses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResponseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Response",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/responses/{response_id}/promote": {
+      "post": {
+        "operationId": "promote_response_api_v1_sections__section_id__responses__response_id__promote_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "response_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Response Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Promote Response",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/submit": {
+      "post": {
+        "operationId": "submit_api_v1_sections__section_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "requirements"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/target-date": {
+      "put": {
+        "operationId": "set_target_date_api_v1_sections__section_id__target_date_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetDateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Target Date",
+        "tags": [
+          "requirements"
         ]
       }
     },
