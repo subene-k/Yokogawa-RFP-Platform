@@ -6,6 +6,7 @@ Architecture and process decisions, newest first. Each entry records the context
 
 | # | Decision | Consequence |
 |---|---|---|
+| D-023 | **AI provider: Anthropic API (direct)** (open question Q-03, endpoint part). | Phase 3 adds an Anthropic provider to the AI Gateway. The key is set only in the gateway's environment (`YRFP_GW_ANTHROPIC_API_KEY`). The API and the web app never see it. |
 | D-022 | **Uploaded files will move to S3-compatible object storage.** The local-disk storage used now is an interim step. | The `Storage` protocol (D-016) gets an S3 adapter. It is scheduled before any multi-node or production deployment. The local adapter stays for development and tests. |
 | D-021 | **Real tender text may be processed by AI** (open question Q-04 resolved). | From Phase 3, uploaded tender documents are sent for summary and extraction, only through the AI Gateway (PII redaction, injection defence, content-free audit). Repository, CI and test fixtures remain fictional. Q-03 (which Claude endpoint and key) is still needed to switch from the mock provider to the real one. |
 
