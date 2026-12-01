@@ -86,9 +86,12 @@ def main() -> int:
         # Phase 2: RFP management
         pdf = bytes.fromhex("255044462d312e340a2525454f460a")  # minimal fictional PDF: "%PDF-1.4\n%%EOF\n"
         before = c.get("/api/v1/home/counts").json()
+        types = {t["code"] for t in c.get("/api/v1/proposal-types").json()}
+        check("proposal types listed", {"DES-BLENDING", "DES-TMS", "RSBM"} <= types, str(sorted(types)))
+        body = {"title": f"Smoke RFP {tag}", "proposalTypes": ["DES-TMS"], "customer": "Fictional"}
         created = c.post(
             "/api/v1/rfps",
-            data={"data": json.dumps({"title": f"Smoke RFP {tag}", "businessDomain": "DES", "customer": "Fictional"})},
+            data={"data": json.dumps(body)},
             files=[("files", ("spec.pdf", pdf, "application/pdf"))],
         )
         check("create RFP with main document", created.status_code == 201, created.text[:200])

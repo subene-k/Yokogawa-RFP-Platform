@@ -20,3 +20,34 @@ export function DueBadge({ dueAt }: { dueAt: string | null | undefined }) {
 export function DomainBadge({ code }: { code: string }) {
   return <Badge tone="brand">{code}</Badge>
 }
+
+/**
+ * Proposal type pills (DES - Blending, DES - TMS, RSBM ...). An RFP without a type (created before types existed)
+ * falls back to its domain badge plus a "type not set" hint.
+ */
+export function ProposalTypeBadges({
+  types,
+  domainCode,
+  showMissing = false,
+}: {
+  types: { code: string; name: string }[]
+  domainCode: string
+  showMissing?: boolean
+}) {
+  if (!types.length)
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <DomainBadge code={domainCode} />
+        {showMissing && <Badge tone="warning">Type not set</Badge>}
+      </span>
+    )
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {types.map((t) => (
+        <Badge key={t.code} tone="brand">
+          {t.name}
+        </Badge>
+      ))}
+    </span>
+  )
+}

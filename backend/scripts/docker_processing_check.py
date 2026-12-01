@@ -65,7 +65,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as t:
         docs = build_documents(Path(t))
     files = [("files", (name, data, "application/octet-stream")) for name, data in docs.items()]
-    data = {"title": "Container check - fictional terminal tender", "businessDomain": "DES"}
+    data = {"title": "Container check - fictional terminal tender", "proposalTypes": ["DES-TMS"]}
     r = c.post("/api/v1/rfps", data={"data": json.dumps(data)}, files=files)
     assert r.status_code == 201, r.text
     rfp = r.json()["rfp"]

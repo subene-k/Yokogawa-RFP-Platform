@@ -5,7 +5,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 
 import type { RfpListItem } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
-import { DomainBadge, DueBadge, RfpStatusBadge } from '@/components/rfp/RfpBadges'
+import { DueBadge, ProposalTypeBadges, RfpStatusBadge } from '@/components/rfp/RfpBadges'
 import { Button } from '@/components/ui/Button'
 import { Card, PageHeader } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
@@ -13,7 +13,7 @@ import { Input, Select } from '@/components/ui/Field'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { formatDate, RFP_STATUS } from '@/lib/rfp'
 import { NewRfpModal } from './NewRfpModal'
-import { useRfpList } from './rfps.api'
+import { useProposalTypes, useRfpList } from './rfps.api'
 
 const PAGE_SIZE = 20
 const SORTS = [
@@ -30,13 +30,15 @@ export function RfpListPage() {
   const q = useDeferredValue(search.trim())
   const [status, setStatus] = useState('')
   const [domain, setDomain] = useState('')
+  const [proposalType, setProposalType] = useState('')
+  const types = useProposalTypes()
   const [mine, setMine] = useState(false)
   const [archived, setArchived] = useState(false)
   const [sort, setSort] = useState('-created_at')
   const [page, setPage] = useState(1)
   const [creating, setCreating] = useState(false)
 
-  const list = useRfpList({ q, status: status ? [status] : [], domain, mine, archived, sort, page, pageSize: PAGE_SIZE })
+  const list = useRfpList({ q, status: status ? [status] : [], domain, proposalType, mine, archived, sort, page, pageSize: PAGE_SIZE })
   const reset = <T,>(set: (v: T) => void) => (v: T) => {
     set(v)
     setPage(1)
@@ -54,7 +56,10 @@ export function RfpListPage() {
         ),
       },
       { header: 'Customer', cell: ({ row }) => <span className="text-muted">{row.original.customer ?? '—'}</span> },
-      { header: 'Domain', cell: ({ row }) => <DomainBadge code={row.original.domain.code} /> },
+      {
+        header: 'Proposal type',
+        cell: ({ row }) => <ProposalTypeBadges types={row.original.proposalTypes} domainCode={row.original.domain.code} />,
+      },
       { header: 'Status', cell: ({ row }) => <RfpStatusBadge status={row.original.status} outcome={row.original.outcome} /> },
       {
         header: 'Due',
@@ -100,11 +105,21 @@ export function RfpListPage() {
             ))}
           </Select>
           {(me?.domains.length ?? 0) > 1 && (
-            <Select aria-label="Filter by domain" className="h-9 w-32" value={domain} onChange={(e) => reset(setDomain)(e.target.value)}>
+            <Select aria-label="Filter by domain" className="h-9 w-36" value={domain} onChange={(e) => reset(setDomain)(e.target.value)}>
               <option value="">All domains</option>
               {me?.domains.map((d) => (
                 <option key={d.id} value={d.code}>
                   {d.code}
+                </option>
+              ))}
+            </Select>
+          )}
+          {(types.data?.length ?? 0) > 1 && (
+            <Select aria-label="Filter by proposal type" className="h-9 w-44" value={proposalType} onChange={(e) => reset(setProposalType)(e.target.value)}>
+              <option value="">All proposal types</option>
+              {types.data?.map((t) => (
+                <option key={t.code} value={t.code}>
+                  {t.name}
                 </option>
               ))}
             </Select>
@@ -138,7 +153,7 @@ export function RfpListPage() {
             empty={
               <EmptyState
                 icon={<FileText className="h-10 w-10" aria-hidden />}
-                title={q || status || domain || mine || archived ? 'No RFPs match these filters' : 'No RFPs yet'}
+                title={q || status || domain || proposalType || mine || archived ? 'No RFPs match these filters' : 'No RFPs yet'}
                 description={
                   can('create_rfp')
                     ? 'Create an RFP and upload the tender documents to get started.'

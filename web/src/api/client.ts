@@ -53,7 +53,8 @@ export function setUnauthorisedHandler(handler: Unauthorised | null): void {
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
-  query?: Record<string, string | number | boolean | undefined | null>
+  /** Array values are sent as repeated parameters (?domain=DES&domain=RSBM). */
+  query?: Record<string, string | number | boolean | string[] | undefined | null>
   ifMatch?: number
   signal?: AbortSignal
   /** Skip the global 401 handler (used by the login page itself). */
@@ -63,7 +64,8 @@ export interface RequestOptions {
 function buildUrl(path: string, query?: RequestOptions['query']): string {
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(query ?? {})) {
-    if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
+    if (Array.isArray(v)) for (const item of v) qs.append(k, item)
+    else if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
   }
   const s = qs.toString()
   return `${API_BASE}${path}${s ? `?${s}` : ''}`

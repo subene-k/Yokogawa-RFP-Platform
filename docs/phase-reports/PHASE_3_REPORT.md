@@ -19,6 +19,7 @@
 | **Assets tab additions** | Processing status per file (Queued / Processing / Processed / Could not read / Not processed) with the reason. Page count and OCR count. Unpacked files shown under their archive or e-mail. Warnings: hidden sheets, scanned pages, skipped archive members, legacy conversion. **AI explainer note** ("AI draft" → Confirm / Edit, or "Suggest a note"). **Reprocess documents.** |
 | **Automation** | Uploading files to an RFP starts processing, then explainers, then the summary (when AI is enabled). The submission deadline fills the RFP due date if none is set (audited). |
 | **Metering and audit** | Content-free, append-only `ai_calls` log. Audit events for summary generation, due date from summary, reprocess and explainer changes. |
+| **Proposal types (added at review)** | Three report types: **DES - Blending, DES - TMS, RSBM**. The New RFP dialog asks for one or more (checkboxes grouped by domain); Edit RFP can change them. Selecting DES and RSBM types makes a **joint RFP, visible to users of either domain** (team rules still apply). Badges on Home, list and RFP header; list filter by proposal type. Admins manage the catalogue (name, description, **AI context**, active) under Tenant Settings. The **summary prompt uses the AI context of each selected type** and says which part of the scope each type covers. |
 | **Docker** | The API and worker image now includes Tesseract and headless LibreOffice. Compose passes the AI switch and the gateway's Anthropic key (from the git-ignored `.env` only). |
 
 ## 2. Files created
@@ -36,6 +37,7 @@
   - `src/pages/rfps/{SummaryTab,TeamCard}.tsx`, `src/pages/rfps/summary.api.ts`
   - `src/components/rfp/Citations.tsx`
   - `src/test/summary.test.tsx`, `e2e/documents-summary.spec.ts`
+- **Proposal types:** `backend/src/yrfp/rfps/proposal_types.py`, `alembic/versions/0004_proposal_types.py`, `tests/test_proposal_types.py`; `web/src/components/rfp/ProposalTypePicker.tsx`, `web/src/pages/admin/ProposalTypesCard.tsx`, `web/src/test/proposalTypes.test.tsx`, `web/e2e/proposal-types.spec.ts`
 - **Docs:** this report
 
 ## 3. Files modified (dependency check done first)
@@ -49,7 +51,10 @@
 | `core/config.py`, `main.py`, `models/__init__.py` | Settings, routers, models | Additive |
 | `web/.../RfpDetailPage.tsx`, `AssetsTab.tsx` | Summary tab replaced by the AI summary; Team card moved to its own file; Assets processing UI | Phase 2 browser tests pass unchanged |
 | `infra/docker/*`, `pyproject.toml`, lock files | Tools, AI settings, dependencies | — |
-| `docs/DECISIONS.md` (D-024 to D-033), `docs/OPEN_QUESTIONS.md` (Q-40 to Q-42) | Documentation | — |
+| `models/rfp.py`, `rfps/{access,schemas,service,router}.py`, `home/router.py`, `iam/catalog.py`, `seed.py` | **Proposal types and joint RFPs.** Visibility now matches the lead domain *or* any selected type's domain; owner/team may come from any of the RFP's domains; `assignable-users` accepts several domains | Changes frozen Phase 2 behaviour by design (your decision). All 108 Phase 1–2 tests pass unchanged; the old `businessDomain`-only create still works |
+| `summary/service.py` | Prompt context from the selected proposal types | Phase 3 only |
+| Web: `NewRfpModal`, `EditRfpModal`, `RfpListPage`, `RfpDetailPage`, `HomePage`, `TeamCard`, `TenantSettingsPage`, `RfpBadges`, `api/client.ts` (repeated query parameters) | Proposal type picker, badges, filter, admin card | Phase 2 browser tests updated to tick "DES - TMS" instead of choosing a domain |
+| `docs/DECISIONS.md` (D-024 to D-037), `docs/OPEN_QUESTIONS.md` (Q-40 to Q-42; **Q-42 resolved**), `DATABASE_DESIGN.md`, `API_DESIGN.md`, `DEVELOPMENT_ROADMAP.md` | Documentation | — |
 
 ## 4. Database changes
 
@@ -61,6 +66,11 @@ Migration **`0003_document_processing`** is additive and was applied to the Dock
 - New columns on `rfp_files`: parent file, parse status (check constraint), parse error, page count, text characters, OCR pages, flags (JSONB) and explainer fields.
 - Existing files default to `parse_status='pending'`, so they are picked up by "Reprocess".
 
+Migration **`0004_proposal_types`** is additive and was applied to the Docker database with existing data:
+- New tables `proposal_types` (per tenant, tied to a domain) and `rfp_proposal_types` (RFP ↔ type).
+- The three default types were created; the seed adds their AI context.
+- Existing RSBM RFPs (2) were linked to RSBM. Existing DES RFPs (9) were left without a type and show **"Type not set"**; edit them to pick Blending or TMS.
+
 ## 5. API changes (additive)
 
 - `GET /rfps/{id}/summary`: summary, AI status, processing progress and latest job.
@@ -71,17 +81,18 @@ Migration **`0003_document_processing`** is additive and was applied to the Dock
 - `PATCH /rfps/{id}/files/{fileId}` also accepts `explainer` and `confirmExplainer`.
 - File objects gain `parentFileId`, `parseStatus`, `parseError`, `pageCount`, `ocrPages`, `flags`, `explainer`, `explainerSource` and `explainerConfirmed`.
 - Gateway `/v1/complete` has a new v1 contract: documents, images, JSON schema, `restorePii`.
+- **Proposal types:** `GET /proposal-types` (caller's domains; admins see all, `includeInactive`), `POST /proposal-types` and `PATCH /proposal-types/{id}` (`manage_settings`). `POST /rfps` accepts `proposalTypes[]` (`businessDomain` becomes optional). `PATCH /rfps/{id}` accepts `proposalTypes`. `GET /rfps` accepts `proposalType`. RFP objects gain `domains[]` and `proposalTypes[]`. `GET /rfps/assignable-users` accepts repeated `domain`.
 
 ## 6. Tests executed and results (1 Dec 2026)
 
 | Suite | Result |
 |---|---|
-| Backend pytest (real PostgreSQL; schema from migrations 0001 to 0003) | **137 passed** (108 earlier + 29 new); coverage **93%** |
+| Backend pytest (real PostgreSQL; schema from migrations 0001 to 0004) | **148 passed** (108 Phase 1–2 + 29 Phase 3 + 11 proposal types); coverage **93%** |
 | Backend ruff, format, mypy `--strict`, bandit | Clean |
 | Gateway pytest (including a fake Anthropic SDK client: request shape, fallback, refusal, truncation, cost) | **19 passed**; ruff and mypy clean |
-| Web unit tests, `tsc`, ESLint, build | **29 passed**; clean |
+| Web unit tests, `tsc`, ESLint, build | **33 passed**; clean |
 | **GitHub Actions CI run #4** (Phase 3 branch) | **All jobs passed** |
-| **Docker stack** (rebuilt with OCR and LibreOffice; AI flow with the mock provider) | Container check **4/4**: legacy `.doc` converted; scanned PDF read by **Tesseract OCR**; files scanned by ClamAV; explainers and summary flow completed. **Smoke 23/23. Browser E2E 8/8** (7 earlier + 1 new Phase 3 flow) |
+| **Docker stack** (rebuilt with OCR and LibreOffice; AI flow with the mock provider) | Container check **4/4**: legacy `.doc` converted; scanned PDF read by **Tesseract OCR**; files scanned by ClamAV; explainers and summary flow completed. **Smoke 24/24. Browser E2E 10/10** (7 earlier + 1 Phase 3 flow + 2 proposal-type flows) |
 | Dependency audits | Runtime: 0 known vulnerabilities. Licences: only LGPL `psycopg` (unchanged) |
 
 Highlights of what the tests prove include:
@@ -97,12 +108,17 @@ Highlights of what the tests prove include:
 - reprocessing does not duplicate files;
 - page and summary endpoints return 404 across domains, and contributors can read but not reprocess;
 - e-mails and phone numbers are masked before AI calls, and not restored for unapproved skills;
-- tender numbers and dates are not mistaken for phone numbers.
+- tender numbers and dates are not mistaken for phone numbers;
+- a joint DES-Blending + RSBM RFP is visible to an RSBM manager but a Blending-only RFP is not; a DES team member not on the team still gets 404;
+- users cannot select types of domains they don't belong to, and keep (but cannot change) other domains' types when editing;
+- the lead domain must keep a type, and a domain cannot be removed while a team member depends on it;
+- the summary prompt for Blending + RSBM contains Blending and RSBM context and **no TMS context**, and vice versa.
 
 ## 7. Known issues and gaps
 
 1. **The live Anthropic call has not been made yet.** It needs the API key in `infra/docker/.env`. Everything up to the provider is tested, the Anthropic request shape against a fake SDK client and the full flow with the mock provider. **Next step: you add the key; I run one live summary on a fictional tender** (estimated cost under US$0.50).
-2. Person names are not masked; that would need an NER model (Q-42).
+2. Person names are not masked, as you decided (Q-42 → D-037). Who entered data is recorded on every record and in the audit log.
+9. Proposal types so far shape the **summary**. Type-specific knowledge retrieval, templates and drafting arrive with the Content Library (Phase 5) and Export (Phase 9), per D-034. Old DES RFPs need their type chosen once.
 3. Tenders over about 900k characters are summarised from the first part only, with a visible warning. Map-reduce summarisation comes later.
 4. Drawings and P&IDs are OCR'd as text only. Claude vision for drawings is designed for but not enabled (cost decision).
 5. Embedded Outlook messages inside `.msg` files are listed as "not extracted".
@@ -121,7 +137,7 @@ Highlights of what the tests prove include:
 docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up -d --build
 ```
 
-3. Open http://localhost:8080 and create an RFP with:
+3. Open http://localhost:8080 and click **New RFP**. Tick one or more proposal types (try **DES - Blending + RSBM** for a joint tender). Add:
    - a tender PDF;
    - a ZIP containing a Word file;
    - a scanned PDF.
@@ -130,13 +146,15 @@ docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up -d --
    1. confirm or edit the AI note;
    2. click **Reprocess documents**.
 6. Upload an Excel file with a hidden sheet. It shows "Hidden sheets not read".
+7. Proposal types: on **RFPs**, filter by proposal type. Open an RFP → **Edit** → change the types. Under **RFP Settings → Tenant Settings → Proposal types**, edit a type's AI context or deactivate it. Sign in as an RSBM-only user to see that a joint RFP is visible and a DES-only RFP is not.
 
 ## 9. Regression testing
 
 - All Phase 1 and Phase 2 backend tests (108) pass unchanged.
 - All earlier browser tests (7) pass against the rebuilt Docker stack.
 - Smoke 23/23, and CI is green on the Phase 3 branch.
-- Phase 2 API fields are unchanged (additions only).
+- Phase 2 API fields are unchanged (additions only); `businessDomain` became optional on create.
+- Proposal types change Phase 2 visibility rules on purpose (joint RFPs); the Phase 2 leakage tests still pass.
 
 ## 10. Approval
 

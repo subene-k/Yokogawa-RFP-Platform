@@ -20,12 +20,13 @@ from sqlalchemy.orm import Session
 from yrfp.core.config import get_settings
 from yrfp.core.db import session_factory
 from yrfp.core.security import MIN_PASSWORD_LENGTH, hash_password
-from yrfp.iam.catalog import DOMAINS, PERMISSIONS, ROLE_ADMIN, ROLES
+from yrfp.iam.catalog import DOMAINS, PERMISSIONS, PROPOSAL_TYPES, ROLE_ADMIN, ROLES
 from yrfp.models import (
     AppRole,
     BusinessDomain,
     DomainMembership,
     Permission,
+    ProposalType,
     RolePermission,
     Tenant,
     TenantSettings,
@@ -59,6 +60,31 @@ def seed_reference_data(db: Session, tenant_slug: str, tenant_name: str = "Yokog
             is None
         ):
             db.add(BusinessDomain(tenant_id=tenant.id, code=code, name=name, description=desc))
+    db.flush()
+
+    domain_ids = {
+        d.code: d.id for d in db.execute(select(BusinessDomain).where(BusinessDomain.tenant_id == tenant.id)).scalars()
+    }
+    for i, (code, name, domain_code, desc, ai_context) in enumerate(PROPOSAL_TYPES):
+        exists = db.execute(
+            select(ProposalType).where(ProposalType.tenant_id == tenant.id, ProposalType.code == code)
+        ).scalar_one_or_none()
+        if exists is not None:
+            if exists.ai_context is None:  # rows created by migration 0004 get the default AI context
+                exists.ai_context = ai_context
+            continue
+        if domain_code in domain_ids:
+            db.add(
+                ProposalType(
+                    tenant_id=tenant.id,
+                    business_domain_id=domain_ids[domain_code],
+                    code=code,
+                    name=name,
+                    description=desc,
+                    ai_context=ai_context,
+                    sort_order=i,
+                )
+            )
 
     roles: dict[str, AppRole] = {}
     for i, (key, label) in enumerate(ROLES):

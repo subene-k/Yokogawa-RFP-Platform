@@ -55,6 +55,7 @@ def list_rfps(
     q: Annotated[str | None, Query(max_length=200)] = None,
     status: Annotated[list[str] | None, Query()] = None,
     domain: Annotated[str | None, Query(max_length=16)] = None,
+    proposal_type: Annotated[str | None, Query(max_length=32, alias="proposalType")] = None,
     mine: bool = False,
     archived: bool = False,
     sort: Annotated[str, Query(max_length=20)] = "-created_at",
@@ -67,6 +68,7 @@ def list_rfps(
         q=q,
         statuses=status or [],
         domain=domain,
+        proposal_type=proposal_type,
         mine=mine,
         archived=archived,
         sort=sort,
@@ -100,7 +102,9 @@ def create_rfp(
 
 @router.get("/assignable-users", response_model=list[AssignableUser])
 def assignable_users(
-    principal: CurrentPrincipal, db: DbSession, domain: Annotated[str, Query(min_length=1, max_length=16)]
+    principal: CurrentPrincipal,
+    db: DbSession,
+    domain: Annotated[list[str], Query(min_length=1, max_length=10, description="One or more domain codes")],
 ) -> list[AssignableUser]:
     return service.assignable_users(db, principal, domain)
 

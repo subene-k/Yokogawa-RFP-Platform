@@ -15,6 +15,10 @@ export type Role = S['RoleOut']
 export type PermissionMatrix = S['PermissionMatrix']
 export type PermissionRow = S['PermissionRow']
 export type Domain = S['BusinessDomainOut']
+export type ProposalType = S['ProposalTypeOut']
+export type ProposalTypeBrief = S['ProposalTypeBrief']
+export type ProposalTypeCreate = S['ProposalTypeCreate']
+export type ProposalTypeUpdate = S['ProposalTypeUpdate']
 export type TenantSettings = S['TenantSettingsOut']
 export type TenantSettingsUpdate = S['TenantSettingsUpdate']
 
@@ -62,7 +66,9 @@ export interface SummaryData {
 /** Sent as the JSON `data` field of the multipart create request (not part of the OpenAPI body schema). */
 export interface RfpCreate {
   title: string
-  businessDomain: string
+  /** Proposal type codes (DES-BLENDING, DES-TMS, RSBM ...); one or more, may span domains. */
+  proposalTypes: string[]
+  businessDomain?: string
   customer?: string | null
   vertical?: string | null
   referenceNumber?: string | null

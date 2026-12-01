@@ -16,6 +16,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -157,3 +158,42 @@ class RfpFile(Base):
     explainer_source: Mapped[str | None] = mapped_column(String(8))
     explainer_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     explainer_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class ProposalType(TimestampMixin, Base):
+    """Kind of proposal (report) an RFP needs, e.g. DES-Blending, DES-TMS, RSBM. Each belongs to one domain.
+
+    The selected types decide which domain knowledge, templates and AI context apply to an RFP. An RFP may have
+    several types, also across domains (a joint tender); it is then visible to users of any of those domains.
+    """
+
+    __tablename__ = "proposal_types"
+    __table_args__ = (UniqueConstraint("tenant_id", "code", name="uq_proposal_types_tenant_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid7)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    business_domain_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("business_domains.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    # Domain context given to the AI for RFPs of this type (scope, products, typical requirements).
+    ai_context: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class RfpProposalType(Base):
+    __tablename__ = "rfp_proposal_types"
+
+    rfp_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("rfps.id", ondelete="CASCADE"), primary_key=True
+    )
+    proposal_type_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("proposal_types.id", ondelete="RESTRICT"), primary_key=True, index=True
+    )
+    added_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

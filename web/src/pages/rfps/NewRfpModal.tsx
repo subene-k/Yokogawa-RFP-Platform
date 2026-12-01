@@ -5,20 +5,24 @@ import { ApiError } from '@/api/client'
 import { TENDER_TYPES, type RfpCreate, type TenderType } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { FileDropzone } from '@/components/rfp/FileDropzone'
+import { ProposalTypePicker } from '@/components/rfp/ProposalTypePicker'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { InlineError } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { fromLocalInput } from '@/lib/rfp'
-import { useAssignableUsers, useCreateRfp } from './rfps.api'
+import { useAssignableUsers, useCreateRfp, useProposalTypes } from './rfps.api'
 
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-/** Emplay "New RFP" dialog, extended with the Yokogawa business domain, reference, type, deadline and owner. */
+/**
+ * Emplay "New RFP" dialog, extended with the Yokogawa proposal types (DES - Blending, DES - TMS, RSBM; one or more),
+ * reference, tender type, deadline and owner.
+ */
 export function NewRfpModal({ open, onOpenChange }: Props) {
   const { me } = useAuth()
   const toast = useToast()
@@ -27,7 +31,8 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
   const domains = me?.domains ?? []
 
   const [title, setTitle] = useState('')
-  const [domain, setDomain] = useState(domains.length === 1 ? domains[0]!.code : '')
+  const catalogue = useProposalTypes()
+  const [types, setTypes] = useState<string[]>([])
   const [customer, setCustomer] = useState('')
   const [vertical, setVertical] = useState('')
   const [reference, setReference] = useState('')
@@ -40,7 +45,9 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
-  const users = useAssignableUsers(domain)
+  // The RFP's domains follow from the selected types; the owner may come from any of them.
+  const selectedDomains = [...new Set((catalogue.data ?? []).filter((t) => types.includes(t.code)).map((t) => t.domainCode))]
+  const users = useAssignableUsers(selectedDomains)
 
   function onFilesChange(next: File[]) {
     setFiles(next)
@@ -53,14 +60,14 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
     setFieldErrors({})
     const errs: Record<string, string> = {}
     if (!title.trim()) errs.title = 'Title is required.'
-    if (!domain) errs.businessDomain = 'Choose a business domain.'
+    if (!types.length) errs.proposalTypes = 'Select at least one proposal type.'
     if (Object.keys(errs).length) {
       setFieldErrors(errs)
       return
     }
     const data: RfpCreate = {
       title: title.trim(),
-      businessDomain: domain,
+      proposalTypes: types,
       customer: customer || null,
       vertical: vertical || null,
       referenceNumber: reference || null,
@@ -113,22 +120,21 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
         <Field label="Title" required error={fieldErrors.title}>
           {(id, d) => <Input id={id} aria-describedby={d} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} placeholder="e.g. Terminal Management System replacement" />}
         </Field>
+        <ProposalTypePicker
+          types={catalogue.data ?? []}
+          value={types}
+          onChange={(next) => {
+            setTypes(next)
+            setOwnerId('')
+            setFieldErrors((errs) => ({ ...errs, proposalTypes: '' }))
+          }}
+          disabled={create.isPending}
+          error={fieldErrors.proposalTypes}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Business domain" required error={fieldErrors.businessDomain} hint="Controls who can see this RFP and which knowledge repository is used.">
+          <Field label="Owner" hint="Defaults to you. Must belong to one of the RFP's business domains.">
             {(id, d) => (
-              <Select id={id} aria-describedby={d} value={domain} onChange={(e) => { setDomain(e.target.value); setOwnerId('') }}>
-                <option value="">Select…</option>
-                {domains.map((x) => (
-                  <option key={x.id} value={x.code}>
-                    {x.code} — {x.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Owner" hint="Defaults to you. Must belong to the selected domain.">
-            {(id, d) => (
-              <Select id={id} aria-describedby={d} value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!domain || users.isPending}>
+              <Select id={id} aria-describedby={d} value={ownerId} onChange={(e) => setOwnerId(e.target.value)} disabled={!types.length || users.isPending}>
                 <option value="">Me</option>
                 {(users.data ?? []).filter((u) => u.id !== me?.id).map((u) => (
                   <option key={u.id} value={u.id}>

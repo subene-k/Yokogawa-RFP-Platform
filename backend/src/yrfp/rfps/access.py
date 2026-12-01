@@ -1,6 +1,7 @@
 """Who may see and change an RFP. All checks are server-side and expressed in SQL where they filter lists.
 
-Visibility  = RFP is in one of the caller's business domains
+Visibility  = one of the RFP's domains (lead domain or the domain of a selected proposal type) is one of the
+              caller's business domains
               AND (caller has ``view_all_rfps`` OR caller is a member of the RFP team).
 Management  = visibility AND (caller is the RFP owner OR caller has ``manage_rfps``).
 Anything not visible is reported as 404 (no existence leak across domains or teams).
@@ -15,11 +16,21 @@ from sqlalchemy.orm import Session
 
 from yrfp.auth.principal import Principal
 from yrfp.core.errors import Forbidden, NotFound
-from yrfp.models import Rfp, RfpMember
+from yrfp.models import ProposalType, Rfp, RfpMember, RfpProposalType
+
+
+def domain_match(principal: Principal) -> ColumnElement[bool]:
+    """The RFP's lead domain, or the domain of any of its proposal types, is one of the caller's domains."""
+    via_type = exists(
+        select(RfpProposalType.rfp_id)
+        .join(ProposalType, ProposalType.id == RfpProposalType.proposal_type_id)
+        .where(RfpProposalType.rfp_id == Rfp.id, principal.domain_filter(ProposalType.business_domain_id))
+    )
+    return or_(principal.domain_filter(Rfp.business_domain_id), via_type)
 
 
 def visibility_filter(principal: Principal) -> ColumnElement[bool]:
-    in_domain = principal.domain_filter(Rfp.business_domain_id)
+    in_domain = domain_match(principal)
     if principal.can("view_all_rfps"):
         return in_domain & (Rfp.tenant_id == principal.tenant_id)
     is_member = exists(

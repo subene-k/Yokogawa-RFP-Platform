@@ -30,10 +30,12 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 |---|---|---|---|
 | GET | `/home/counts?domain=` | Tiles: new, inProgress, readyToExport, dueThisWeek (+ myPendingWork, pendingReviews **[Y]**) | `/home/counts` |
 | GET | `/home/activity` | Recent activity (15) | Recent activity |
-| GET | `/rfps` | List (search, filter status/domain/owner/due, sort, cursor) | `/rfps` |
-| POST | `/rfps` (multipart) | Create RFP: title, customer, vertical, **domain [Y]**, reference no., tender type, brief, due date, owner, template, files[] + main file flag + include-in-extraction flags → starts ingestion+extraction job | New RFP modal → Upload & extract |
+| GET | `/rfps` | List (search, filter status/domain/**proposalType**/owner/due, sort, cursor). Domain filter matches any of the RFP's domains | `/rfps` |
+| POST | `/rfps` (multipart) | Create RFP: title, customer, vertical, **proposalTypes[] [Y]** (one or more; `businessDomain` optional lead domain, kept for Phase 2 clients), reference no., tender type, brief, due date, owner, template, files[] + main file flag + include-in-extraction flags → starts ingestion+extraction job | New RFP modal → Upload & extract |
 | GET | `/rfps/{id}` | RFP detail incl. metadata, counts, progress | `/rfps/{id}` |
-| PATCH | `/rfps/{id}` | Edit fields, due date, owner, default template | `/rfps/{id}` |
+| PATCH | `/rfps/{id}` | Edit fields, due date, owner, **proposalTypes**, default template | `/rfps/{id}` |
+| GET | `/rfps/assignable-users?domain=..&domain=..` | Users in any of the RFP's domains (owner/team pickers) | — |
+| GET / POST / PATCH | `/proposal-types` (`?includeInactive`), `/proposal-types/{id}` | Catalogue of proposal types in the caller's domains; create/edit need `manage_settings` **[Y]** | — |
 | DELETE | `/rfps/{id}` | Soft delete / archive (Owner/Admin) | row delete icon |
 | POST | `/rfps/{id}/transition` | Status change via state machine | `/transition` |
 | PATCH | `/rfps/{id}/outcome` | Won / Lost / No decision + reason | `/outcome` |

@@ -30,9 +30,12 @@ def create_rfp(
     domain: str = "DES",
     files: list[tuple[str, bytes]] | None = None,
     expect: int = 201,
+    types: list[str] | None = None,
     **fields: Any,
 ) -> dict[str, Any]:
-    data = {"title": "Fictional Terminal Automation Tender", "businessDomain": domain, **fields}
+    """Create an RFP. ``types`` sends proposal types (current UI); otherwise the Phase 2 ``businessDomain`` form."""
+    base: dict[str, Any] = {"proposalTypes": types} if types is not None else {"businessDomain": domain}
+    data = {"title": "Fictional Terminal Automation Tender", **base, **fields}
     multipart = [("files", (name, content, "application/octet-stream")) for name, content in (files or [])]
     r = client.post("/api/v1/rfps", data={"data": json.dumps(data)}, files=multipart or None)
     assert r.status_code == expect, r.text

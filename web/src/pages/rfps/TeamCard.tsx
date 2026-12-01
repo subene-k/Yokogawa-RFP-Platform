@@ -11,12 +11,12 @@ import { useToast } from '@/components/ui/Toast'
 import { initials } from '@/lib/cn'
 import { useAssignableUsers, useTeam } from './rfps.api'
 
-/** RFP team: owner, contributors and reviewers (from the RFP's business domain). */
+/** RFP team: owner, contributors and reviewers (from any of the RFP's business domains). */
 export function TeamCard({ rfp }: { rfp: RfpDetail }) {
   const toast = useToast()
   const team = useTeam(rfp.id)
   const canManage = rfp.capabilities.canManageTeam
-  const users = useAssignableUsers(canManage ? rfp.domain.code : '')
+  const users = useAssignableUsers(canManage ? rfp.domains.map((d) => d.code) : [])
   const [userId, setUserId] = useState('')
   const [role, setRole] = useState<'contributor' | 'reviewer'>('contributor')
   const onError = (e: unknown) => toast.error(e instanceof ApiError ? e.message : 'The change could not be saved.')

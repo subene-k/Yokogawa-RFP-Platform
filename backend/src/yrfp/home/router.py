@@ -11,7 +11,7 @@ from sqlalchemy import ColumnElement, and_, case, func, select
 from yrfp.auth.deps import CurrentPrincipal, DbSession
 from yrfp.core.db import utcnow
 from yrfp.core.schemas import ApiModel
-from yrfp.models import BusinessDomain, Rfp
+from yrfp.models import Rfp
 from yrfp.rfps import access, service
 from yrfp.rfps.schemas import RfpListItem
 from yrfp.rfps.status import TILE_IN_PROGRESS, TILE_NEW, TILE_READY_TO_EXPORT, TILE_SUBMITTED
@@ -40,21 +40,17 @@ def counts(
     def n(cond: ColumnElement[bool]) -> ColumnElement[int]:
         return func.coalesce(func.sum(case((cond, 1), else_=0)), 0)
 
-    stmt = (
-        select(
-            func.count(Rfp.id),
-            n(Rfp.status.in_(TILE_NEW)),
-            n(Rfp.status.in_(TILE_IN_PROGRESS)),
-            n(Rfp.status.in_(TILE_READY_TO_EXPORT)),
-            n(Rfp.status.in_(TILE_SUBMITTED)),
-            n(and_(open_rfp, Rfp.due_at >= now, Rfp.due_at < week)),
-            n(and_(open_rfp, Rfp.due_at < now)),
-        )
-        .join(BusinessDomain, BusinessDomain.id == Rfp.business_domain_id)
-        .where(access.visibility_filter(principal), Rfp.archived_at.is_(None))
-    )
+    stmt = select(
+        func.count(Rfp.id),
+        n(Rfp.status.in_(TILE_NEW)),
+        n(Rfp.status.in_(TILE_IN_PROGRESS)),
+        n(Rfp.status.in_(TILE_READY_TO_EXPORT)),
+        n(Rfp.status.in_(TILE_SUBMITTED)),
+        n(and_(open_rfp, Rfp.due_at >= now, Rfp.due_at < week)),
+        n(and_(open_rfp, Rfp.due_at < now)),
+    ).where(access.visibility_filter(principal), Rfp.archived_at.is_(None))
     if domain:
-        stmt = stmt.where(BusinessDomain.code == domain.strip().upper())
+        stmt = stmt.where(service.domain_filter(domain))
     total, new, in_prog, ready, submitted, due, overdue = db.execute(stmt).one()
     return HomeCounts(
         total=total,

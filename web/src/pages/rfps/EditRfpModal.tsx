@@ -2,18 +2,30 @@ import { useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { TENDER_TYPES, type RfpDetail, type RfpUpdate, type TenderType } from '@/api/types'
+import { ProposalTypePicker } from '@/components/rfp/ProposalTypePicker'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { InlineError } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { fromLocalInput, toLocalInput } from '@/lib/rfp'
-import { useAssignableUsers, useUpdateRfp } from './rfps.api'
+import { useAssignableUsers, useProposalTypes, useUpdateRfp } from './rfps.api'
 
 export function EditRfpModal({ rfp, open, onOpenChange }: { rfp: RfpDetail; open: boolean; onOpenChange: (o: boolean) => void }) {
   const toast = useToast()
   const update = useUpdateRfp(rfp.id)
-  const users = useAssignableUsers(rfp.domain.code)
+  const catalogue = useProposalTypes()
+  const available = new Set((catalogue.data ?? []).map((t) => t.code))
+  // Types of domains the user is not in are kept as they are (the server enforces the same rule).
+  const locked = rfp.proposalTypes.filter((t) => catalogue.data && !available.has(t.code))
+  const [types, setTypes] = useState<string[]>(rfp.proposalTypes.map((t) => t.code))
+  const domainCodes = [
+    ...new Set([
+      ...rfp.domains.map((d) => d.code),
+      ...(catalogue.data ?? []).filter((t) => types.includes(t.code)).map((t) => t.domainCode),
+    ]),
+  ]
+  const users = useAssignableUsers(domainCodes)
   const [form, setForm] = useState({
     title: rfp.title,
     customer: rfp.customer ?? '',
@@ -35,7 +47,14 @@ export function EditRfpModal({ rfp, open, onOpenChange }: { rfp: RfpDetail; open
       setFieldErrors({ title: 'Title is required.' })
       return
     }
+    const ownTypes = types.filter((c) => available.has(c))
+    if (!ownTypes.length && !locked.length) {
+      setFieldErrors({ proposalTypes: 'Select at least one proposal type.' })
+      return
+    }
     const patch: RfpUpdate = {}
+    const sortedNow = [...ownTypes, ...locked.map((l) => l.code)].sort()
+    if (sortedNow.join() !== rfp.proposalTypes.map((t) => t.code).sort().join()) patch.proposalTypes = sortedNow
     if (form.title.trim() !== rfp.title) patch.title = form.title.trim()
     if (form.customer !== (rfp.customer ?? '')) patch.customer = form.customer || null
     if (form.vertical !== (rfp.vertical ?? '')) patch.vertical = form.vertical || null
@@ -66,7 +85,7 @@ export function EditRfpModal({ rfp, open, onOpenChange }: { rfp: RfpDetail; open
       onOpenChange={onOpenChange}
       size="lg"
       title="Edit RFP"
-      description={`Business domain: ${rfp.domain.code} (cannot be changed after creation).`}
+      description={`Lead business domain: ${rfp.domain.code} (cannot be changed after creation). Keep at least one ${rfp.domain.code} proposal type.`}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={update.isPending}>
@@ -83,6 +102,18 @@ export function EditRfpModal({ rfp, open, onOpenChange }: { rfp: RfpDetail; open
         <Field label="Title" required error={fieldErrors.title}>
           {(id, d) => <Input id={id} aria-describedby={d} value={form.title} onChange={(e) => set('title', e.target.value)} maxLength={300} />}
         </Field>
+        <ProposalTypePicker
+          id="edit-proposal-types"
+          types={catalogue.data ?? []}
+          value={types.filter((c) => available.has(c))}
+          onChange={(next) => {
+            setTypes(next)
+            setFieldErrors((errs) => ({ ...errs, proposalTypes: '' }))
+          }}
+          locked={locked}
+          disabled={update.isPending}
+          error={fieldErrors.proposalTypes}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Customer / issuer">{(id, d) => <Input id={id} aria-describedby={d} value={form.customer} onChange={(e) => set('customer', e.target.value)} />}</Field>
           <Field label="Vertical">{(id, d) => <Input id={id} aria-describedby={d} value={form.vertical} onChange={(e) => set('vertical', e.target.value)} />}</Field>

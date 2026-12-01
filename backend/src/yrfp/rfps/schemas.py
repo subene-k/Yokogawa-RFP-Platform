@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from yrfp.core.schemas import ApiModel
 
@@ -23,7 +23,17 @@ def _blank_to_none(v: str | None) -> str | None:
 
 class RfpCreate(ApiModel):
     title: str = Field(min_length=1, max_length=300)
-    business_domain: str = Field(min_length=1, max_length=16, description="Domain code, e.g. RSBM or DES")
+    proposal_types: list[str] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Proposal type codes, e.g. DES-BLENDING, DES-TMS, RSBM. One or more; may span domains.",
+    )
+    business_domain: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=16,
+        description="Lead domain code (RSBM or DES). Optional when proposal types are given (Phase 2 clients).",
+    )
     customer: str | None = Field(default=None, max_length=300)
     vertical: str | None = Field(default=None, max_length=120)
     reference_number: str | None = Field(default=None, max_length=120)
@@ -44,6 +54,12 @@ class RfpCreate(ApiModel):
 
     _norm = field_validator("customer", "vertical", "reference_number", "brief")(_blank_to_none)
 
+    @model_validator(mode="after")
+    def _types_or_domain(self) -> RfpCreate:
+        if not self.proposal_types and not self.business_domain:
+            raise ValueError("Select at least one proposal type")
+        return self
+
 
 class RfpUpdate(ApiModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
@@ -54,6 +70,7 @@ class RfpUpdate(ApiModel):
     brief: str | None = Field(default=None, max_length=10_000)
     due_at: datetime | None = None
     owner_id: str | None = None
+    proposal_types: list[str] | None = Field(default=None, min_length=1, max_length=20)
 
     _norm = field_validator("customer", "vertical", "reference_number", "brief")(_blank_to_none)
 
@@ -62,6 +79,37 @@ class DomainBrief(ApiModel):
     id: str
     code: str
     name: str
+
+
+class ProposalTypeBrief(ApiModel):
+    id: str
+    code: str
+    name: str
+    domain_code: str
+
+
+class ProposalTypeOut(ProposalTypeBrief):
+    description: str | None
+    ai_context: str | None
+    sort_order: int
+    is_active: bool
+
+
+class ProposalTypeCreate(ApiModel):
+    code: str = Field(min_length=2, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    name: str = Field(min_length=1, max_length=120)
+    domain_code: str = Field(min_length=1, max_length=16)
+    description: str | None = Field(default=None, max_length=2000)
+    ai_context: str | None = Field(default=None, max_length=4000)
+    sort_order: int = Field(default=100, ge=0, le=10_000)
+
+
+class ProposalTypeUpdate(ApiModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+    ai_context: str | None = Field(default=None, max_length=4000)
+    sort_order: int | None = Field(default=None, ge=0, le=10_000)
+    is_active: bool | None = None
 
 
 class UserBrief(ApiModel):
@@ -87,7 +135,9 @@ class RfpListItem(ApiModel):
     status: str
     outcome: str | None
     due_at: datetime | None
-    domain: DomainBrief
+    domain: DomainBrief  # lead domain
+    domains: list[DomainBrief]  # every domain the RFP is visible in
+    proposal_types: list[ProposalTypeBrief]
     owner: UserBrief
     created_by_name: str | None
     created_at: datetime

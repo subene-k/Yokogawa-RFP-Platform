@@ -7,6 +7,9 @@ import type {
   FileUpdate,
   HomeCounts,
   Page,
+  ProposalType,
+  ProposalTypeCreate,
+  ProposalTypeUpdate,
   RfpCreate,
   RfpCreateResult,
   RfpDetail,
@@ -19,6 +22,7 @@ export interface RfpListParams {
   q: string
   status: string[]
   domain: string
+  proposalType?: string
   mine: boolean
   archived: boolean
   sort: string
@@ -30,7 +34,8 @@ export const rfpKeys = {
   all: ['rfps'] as const,
   list: (p: RfpListParams) => ['rfps', 'list', p] as const,
   detail: (id: string) => ['rfps', 'detail', id] as const,
-  assignable: (domain: string) => ['rfps', 'assignable', domain] as const,
+  assignable: (domains: string[]) => ['rfps', 'assignable', [...domains].sort()] as const,
+  proposalTypes: (all: boolean) => ['proposal-types', all] as const,
   home: ['home'] as const,
 }
 
@@ -42,7 +47,7 @@ export function useRfpList(p: RfpListParams) {
       apiFetch<Page<RfpListItem>>('/rfps', {
         signal,
         query: {
-          q: p.q, status: p.status[0], domain: p.domain, mine: p.mine || undefined,
+          q: p.q, status: p.status[0], domain: p.domain, proposalType: p.proposalType, mine: p.mine || undefined,
           archived: p.archived || undefined, sort: p.sort, page: p.page, pageSize: p.pageSize,
         },
       }),
@@ -53,12 +58,32 @@ export function useRfpList(p: RfpListParams) {
 export const useRfp = (id: string) =>
   useQuery({ queryKey: rfpKeys.detail(id), queryFn: ({ signal }) => apiFetch<RfpDetail>(`/rfps/${id}`, { signal }) })
 
-export const useAssignableUsers = (domain: string) =>
+/** Users who can own or join an RFP: active members of any of the given business domains. */
+export const useAssignableUsers = (domains: string[]) =>
   useQuery({
-    queryKey: rfpKeys.assignable(domain),
-    queryFn: () => apiFetch<AssignableUser[]>('/rfps/assignable-users', { query: { domain } }),
-    enabled: !!domain,
+    queryKey: rfpKeys.assignable(domains),
+    queryFn: () => apiFetch<AssignableUser[]>('/rfps/assignable-users', { query: { domain: domains } }),
+    enabled: domains.length > 0,
   })
+
+/** Proposal types the caller can choose (their domains). Admins can include inactive ones. */
+export const useProposalTypes = (includeInactive = false) =>
+  useQuery({
+    queryKey: rfpKeys.proposalTypes(includeInactive),
+    queryFn: () => apiFetch<ProposalType[]>('/proposal-types', { query: { includeInactive: includeInactive || undefined } }),
+    staleTime: 5 * 60_000,
+  })
+
+export function useSaveProposalType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (a: { id: string; patch: ProposalTypeUpdate } | { create: ProposalTypeCreate }) =>
+      'create' in a
+        ? apiFetch<ProposalType>('/proposal-types', { method: 'POST', body: a.create })
+        : apiFetch<ProposalType>(`/proposal-types/${a.id}`, { method: 'PATCH', body: a.patch }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['proposal-types'] }),
+  })
+}
 
 export const useHomeCounts = () => useQuery({ queryKey: [...rfpKeys.home, 'counts'], queryFn: () => apiFetch<HomeCounts>('/home/counts') })
 export const useHomeActivity = () =>

@@ -100,3 +100,43 @@ DOMAINS: list[tuple[str, str, str]] = [
     ("RSBM", "RSBM", "Control and safety systems (DCS / SIS) proposals"),
     ("DES", "DES", "Terminal management, blending and supply-chain solution proposals"),
 ]
+
+
+# Proposal (report) types. Code, name, domain code, description, AI context. Admins can rename, describe or
+# deactivate them; new types can be added per tenant. The AI context is sent with every AI task for RFPs of that
+# type, so drafting and extraction use the right domain vocabulary and knowledge.
+PROPOSAL_TYPES: list[tuple[str, str, str, str, str]] = [
+    (
+        "DES-BLENDING",
+        "DES - Blending",
+        "DES",
+        "On-line / in-line blending automation proposals (AMB- references).",
+        "Yokogawa DES on-line blending solutions (AMB- proposal family): in-line and batch blending of gasoline, "
+        "diesel and other fuels; blend order management, ratio control and Blend Property Control on CENTUM VP; "
+        "on-line analysers; recipes, product specifications, component data and giveaway optimisation; "
+        "integration with tank farm and laboratory systems. Proposals are either a full proposal (executive "
+        "summary, technical overview, proposed system, scope of supply, project execution, commercial) or a short "
+        "quotation letter.",
+    ),
+    (
+        "DES-TMS",
+        "DES - TMS",
+        "DES",
+        "Terminal management / terminal automation proposals (TLS- references).",
+        "Yokogawa DES terminal management (TMS = Terminal Management System, not D365 Transportation Management) "
+        "and terminal automation (TAS / TLSVP, TLS- proposal family): truck, rail, pipeline and jetty loading; "
+        "bay allocation, weighbridges, RFID and ANPR gates, seal tracking, bills of lading; inventory and "
+        "movement monitoring (VisaOM); ERP integration; ISA-95 architecture and IEC 62443 security zones. "
+        "Proposals use the TLS template with module chapters (master data, order, terminal operation, inventory, "
+        "system integration, documents, reports, security, audit trail, user interface).",
+    ),
+    (
+        "RSBM",
+        "RSBM",
+        "RSBM",
+        "Process control and safety system proposals.",
+        "Yokogawa RSBM: process control and safety systems - DCS (CENTUM VP), SIS (ProSafe-RS), fire and gas, "
+        "integrated control and safety systems; engineering, FAT/SAT, installation, commissioning and lifecycle "
+        "services; compliance with IEC 61508/61511 and IEC 62443.",
+    ),
+]

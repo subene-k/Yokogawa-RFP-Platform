@@ -39,7 +39,7 @@ test('uploaded tender is processed and summarised', async ({ page }) => {
   await page.getByRole('button', { name: 'New RFP' }).first().click()
   const dialog = page.getByRole('dialog', { name: 'New RFP' })
   await dialog.getByLabel('Title').fill(`E2E Summary ${RUN}`)
-  await dialog.getByLabel('Business domain').selectOption('DES')
+  await dialog.getByRole('checkbox', { name: 'DES - TMS' }).check()
   await dialog.locator('input[type=file]').setInputFiles([
     { name: 'Scope of work.pdf', mimeType: 'application/pdf', buffer: pdf('The Contractor shall supply a terminal automation system.') },
   ])

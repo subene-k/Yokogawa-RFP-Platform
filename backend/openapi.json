@@ -1084,6 +1084,224 @@
         "title": "ProcessingOut",
         "type": "object"
       },
+      "ProposalTypeBrief": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "domainCode": {
+            "title": "Domaincode",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "domainCode"
+        ],
+        "title": "ProposalTypeBrief",
+        "type": "object"
+      },
+      "ProposalTypeCreate": {
+        "properties": {
+          "aiContext": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aicontext"
+          },
+          "code": {
+            "maxLength": 32,
+            "minLength": 2,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domainCode": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Domaincode",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "sortOrder": {
+            "default": 100,
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Sortorder",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "domainCode"
+        ],
+        "title": "ProposalTypeCreate",
+        "type": "object"
+      },
+      "ProposalTypeOut": {
+        "properties": {
+          "aiContext": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aicontext"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domainCode": {
+            "title": "Domaincode",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sortOrder": {
+            "title": "Sortorder",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "domainCode",
+          "description",
+          "aiContext",
+          "sortOrder",
+          "isActive"
+        ],
+        "title": "ProposalTypeOut",
+        "type": "object"
+      },
+      "ProposalTypeUpdate": {
+        "properties": {
+          "aiContext": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aicontext"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isactive"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sortOrder": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortorder"
+          }
+        },
+        "title": "ProposalTypeUpdate",
+        "type": "object"
+      },
       "RfpCapabilities": {
         "properties": {
           "canArchive": {
@@ -1203,6 +1421,13 @@
           "domain": {
             "$ref": "#/components/schemas/DomainBrief"
           },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainBrief"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
           "dueAt": {
             "anyOf": [
               {
@@ -1261,6 +1486,13 @@
           },
           "owner": {
             "$ref": "#/components/schemas/UserBrief"
+          },
+          "proposalTypes": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalTypeBrief"
+            },
+            "title": "Proposaltypes",
+            "type": "array"
           },
           "referenceNumber": {
             "anyOf": [
@@ -1334,6 +1566,8 @@
           "outcome",
           "dueAt",
           "domain",
+          "domains",
+          "proposalTypes",
           "owner",
           "createdByName",
           "createdAt",
@@ -1573,6 +1807,13 @@
           "domain": {
             "$ref": "#/components/schemas/DomainBrief"
           },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/DomainBrief"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
           "dueAt": {
             "anyOf": [
               {
@@ -1606,6 +1847,13 @@
           },
           "owner": {
             "$ref": "#/components/schemas/UserBrief"
+          },
+          "proposalTypes": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalTypeBrief"
+            },
+            "title": "Proposaltypes",
+            "type": "array"
           },
           "referenceNumber": {
             "anyOf": [
@@ -1641,6 +1889,8 @@
           "outcome",
           "dueAt",
           "domain",
+          "domains",
+          "proposalTypes",
           "owner",
           "createdByName",
           "createdAt",
@@ -1699,6 +1949,22 @@
               }
             ],
             "title": "Ownerid"
+          },
+          "proposalTypes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposaltypes"
           },
           "referenceNumber": {
             "anyOf": [
@@ -2912,6 +3178,146 @@
         ]
       }
     },
+    "/api/v1/proposal-types": {
+      "get": {
+        "description": "Types in the caller's domains. Admins (``manage_settings``) see every domain and may include inactive.",
+        "operationId": "list_proposal_types_api_v1_proposal_types_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Includeinactive",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalTypeOut"
+                  },
+                  "title": "Response List Proposal Types Api V1 Proposal Types Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Proposal Types",
+        "tags": [
+          "proposal-types"
+        ]
+      },
+      "post": {
+        "operationId": "create_proposal_type_api_v1_proposal_types_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalTypeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalTypeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Proposal Type",
+        "tags": [
+          "proposal-types"
+        ]
+      }
+    },
+    "/api/v1/proposal-types/{type_id}": {
+      "patch": {
+        "operationId": "update_proposal_type_api_v1_proposal_types__type_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Type Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalTypeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalTypeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Proposal Type",
+        "tags": [
+          "proposal-types"
+        ]
+      }
+    },
     "/api/v1/rfps": {
       "get": {
         "operationId": "list_rfps_api_v1_rfps_get",
@@ -2967,6 +3373,23 @@
                 }
               ],
               "title": "Domain"
+            }
+          },
+          {
+            "in": "query",
+            "name": "proposalType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Proposaltype"
             }
           },
           {
@@ -3096,14 +3519,19 @@
         "operationId": "assignable_users_api_v1_rfps_assignable_users_get",
         "parameters": [
           {
+            "description": "One or more domain codes",
             "in": "query",
             "name": "domain",
             "required": true,
             "schema": {
-              "maxLength": 16,
-              "minLength": 1,
+              "description": "One or more domain codes",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10,
+              "minItems": 1,
               "title": "Domain",
-              "type": "string"
+              "type": "array"
             }
           }
         ],

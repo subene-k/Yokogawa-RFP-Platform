@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any, Literal
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from yrfp.audit import service as audit
@@ -15,8 +15,18 @@ from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
 from yrfp.core.errors import AppError, Conflict, NotFound, PreconditionFailed
 from yrfp.files.storage import Storage
-from yrfp.models import BusinessDomain, DomainMembership, Rfp, RfpFile, RfpMember, User
+from yrfp.models import (
+    BusinessDomain,
+    DomainMembership,
+    ProposalType,
+    Rfp,
+    RfpFile,
+    RfpMember,
+    RfpProposalType,
+    User,
+)
 from yrfp.rfps import access
+from yrfp.rfps import proposal_types as ptypes
 from yrfp.rfps.files import IncomingFile, Rejection, is_downloadable, store_many
 from yrfp.rfps.schemas import (
     AssignableUser,
@@ -68,17 +78,25 @@ def _domain_for_code(db: Session, principal: Principal, code: str) -> BusinessDo
     return d
 
 
-def _user_in_domain(db: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, domain_id: uuid.UUID) -> User:
-    user = db.execute(
-        select(User)
-        .join(DomainMembership, DomainMembership.user_id == User.id)
-        .where(
-            User.id == user_id,
-            User.tenant_id == tenant_id,
-            User.is_active.is_(True),
-            DomainMembership.business_domain_id == domain_id,
+def _user_in_domain(
+    db: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, domain_ids: uuid.UUID | set[uuid.UUID]
+) -> User:
+    """The user must be active and belong to at least one of the RFP's domains."""
+    ids = [domain_ids] if isinstance(domain_ids, uuid.UUID) else list(domain_ids)
+    user = (
+        db.execute(
+            select(User)
+            .join(DomainMembership, DomainMembership.user_id == User.id)
+            .where(
+                User.id == user_id,
+                User.tenant_id == tenant_id,
+                User.is_active.is_(True),
+                DomainMembership.business_domain_id.in_(ids),
+            )
         )
-    ).scalar_one_or_none()
+        .scalars()
+        .first()
+    )
     if user is None:
         raise AppError("The selected user is not an active member of this business domain.", code="user_not_in_domain")
     return user
@@ -136,7 +154,19 @@ def _list_query(principal: Principal) -> Select[Any]:
     )
 
 
-def _to_item(row: Any) -> RfpListItem:
+def domain_filter(code: str) -> ColumnElement[bool]:
+    """RFPs whose lead domain or any proposal type's domain has this code (list and home filters)."""
+    d = aliased(BusinessDomain)  # the outer list query already joins BusinessDomain (lead domain)
+    ids = select(d.id).where(d.code == code.strip().upper())
+    via_type = Rfp.id.in_(
+        select(RfpProposalType.rfp_id)
+        .join(ProposalType, ProposalType.id == RfpProposalType.proposal_type_id)
+        .where(ProposalType.business_domain_id.in_(ids))
+    )
+    return or_(Rfp.business_domain_id.in_(ids), via_type)
+
+
+def _to_item(row: Any, types: list[ptypes.TypeRow]) -> RfpListItem:
     rfp, domain, owner, creator_name, file_count = row
     return RfpListItem(
         id=str(rfp.id),
@@ -147,6 +177,8 @@ def _to_item(row: Any) -> RfpListItem:
         outcome=rfp.outcome,
         due_at=rfp.due_at,
         domain=DomainBrief(id=str(domain.id), code=domain.code, name=domain.name),
+        domains=ptypes.domain_briefs(domain, types),
+        proposal_types=[ptypes.brief(pt, d) for pt, d in types],
         owner=_brief(owner),
         created_by_name=creator_name,
         created_at=rfp.created_at,
@@ -154,6 +186,11 @@ def _to_item(row: Any) -> RfpListItem:
         archived_at=rfp.archived_at,
         file_count=file_count,
     )
+
+
+def _items(db: Session, rows: Sequence[Any]) -> list[RfpListItem]:
+    types = ptypes.types_for_rfps(db, [r[0].id for r in rows])
+    return [_to_item(r, types[r[0].id]) for r in rows]
 
 
 def list_rfps(
@@ -164,6 +201,7 @@ def list_rfps(
     statuses: Sequence[str],
     domain: str | None,
     mine: bool,
+    proposal_type: str | None = None,
     archived: bool,
     sort: str,
     page: int,
@@ -183,7 +221,15 @@ def list_rfps(
     if statuses:
         stmt = stmt.where(Rfp.status.in_(list(statuses)))
     if domain:
-        stmt = stmt.where(BusinessDomain.code == domain.strip().upper())
+        stmt = stmt.where(domain_filter(domain))
+    if proposal_type:
+        stmt = stmt.where(
+            Rfp.id.in_(
+                select(RfpProposalType.rfp_id)
+                .join(ProposalType, ProposalType.id == RfpProposalType.proposal_type_id)
+                .where(ProposalType.code == proposal_type.strip().upper())
+            )
+        )
     if mine:
         is_member = select(RfpMember.rfp_id).where(RfpMember.user_id == principal.user_id)
         stmt = stmt.where(or_(Rfp.owner_user_id == principal.user_id, Rfp.id.in_(is_member)))
@@ -195,14 +241,14 @@ def list_rfps(
         raise AppError("Unsupported sort.", code="invalid_sort")
     order = col.desc().nulls_last() if sort.startswith("-") else col.asc().nulls_last()
     rows = db.execute(stmt.order_by(order, Rfp.id).offset((page - 1) * page_size).limit(page_size)).all()
-    return [_to_item(r) for r in rows], total
+    return _items(db, rows), total
 
 
 def detail(db: Session, principal: Principal, rfp_id: uuid.UUID) -> RfpDetail:
     row = db.execute(_list_query(principal).where(Rfp.id == rfp_id)).first()
     if row is None:
         raise NotFound()
-    item = _to_item(row)
+    item = _items(db, [row])[0]
     rfp: Rfp = row[0]
 
     members = db.execute(
@@ -278,9 +324,22 @@ def create_rfp(
         )
     if files and body.main_file_index >= len(files):
         raise AppError("The main document index does not match an uploaded file.", code="invalid_main_file")
-    domain = _domain_for_code(db, principal, body.business_domain)
+    types = ptypes.resolve_codes(db, principal, body.proposal_types)
+    if body.business_domain:
+        domain = _domain_for_code(db, principal, body.business_domain)
+        if types and domain.id not in {d.id for _, d in types}:
+            raise AppError(
+                "The lead business domain must match one of the selected proposal types.", code="domain_type_mismatch"
+            )
+        if not types:
+            # Phase 2 clients send only a domain: use its proposal type when there is exactly one (RSBM).
+            only = ptypes.active_types_for_domain(db, principal.tenant_id, domain.id)
+            types = only if len(only) == 1 else []
+    else:
+        domain = types[0][1]  # lead domain = domain of the first type in catalogue order
+    rfp_domains = {domain.id} | {d.id for _, d in types}
     owner_id = _parse_uuid(body.owner_id, "owner") or principal.user_id
-    owner = _user_in_domain(db, principal.tenant_id, owner_id, domain.id)
+    owner = _user_in_domain(db, principal.tenant_id, owner_id, rfp_domains)
 
     rfp = Rfp(
         tenant_id=principal.tenant_id,
@@ -299,6 +358,7 @@ def create_rfp(
     )
     db.add(rfp)
     db.flush()
+    ptypes.set_rfp_types(db, rfp, types, principal.user_id)
     db.add(RfpMember(rfp_id=rfp.id, user_id=owner.id, role="owner", added_by=principal.user_id))
 
     rejected: list[Rejection] = []
@@ -346,7 +406,12 @@ def create_rfp(
         entity_type="rfp",
         entity_id=rfp.id,
         business_domain_id=domain.id,
-        after={**_snapshot(rfp), "domain": domain.code, "files": [f.filename for f in stored]},
+        after={
+            **_snapshot(rfp),
+            "domain": domain.code,
+            "proposal_types": [pt.code for pt, _ in types],
+            "files": [f.filename for f in stored],
+        },
     )
     for r in rejected:
         audit.record(
@@ -372,6 +437,7 @@ def update_rfp(
     if expected_version is not None and expected_version != rfp.version:
         raise PreconditionFailed()
     before = _snapshot(rfp)
+    before["proposal_types"] = _type_codes(db, rfp)
     changes = body.model_dump(exclude_unset=True)
     if "title" in changes:
         title = (changes["title"] or "").strip()
@@ -381,16 +447,19 @@ def update_rfp(
     for field in ("customer", "vertical", "reference_number", "tender_type", "brief", "due_at"):
         if field in changes:
             setattr(rfp, field, changes[field])
+    if changes.get("proposal_types") is not None:
+        _change_types(db, principal, rfp, changes["proposal_types"], before["proposal_types"])
     if changes.get("owner_id"):
         new_owner = _user_in_domain(
             db,
             principal.tenant_id,
             _parse_uuid(changes["owner_id"], "owner"),  # type: ignore[arg-type]
-            rfp.business_domain_id,
+            ptypes.rfp_domain_ids(db, rfp),
         )
         if new_owner.id != rfp.owner_user_id:
             _set_owner(db, rfp, new_owner.id, principal)
     after = _snapshot(rfp)
+    after["proposal_types"] = _type_codes(db, rfp)
     if after != before:
         rfp.version += 1
         rfp.updated_by = principal.user_id
@@ -409,6 +478,53 @@ def update_rfp(
         )
     db.commit()
     return detail(db, principal, rfp.id)
+
+
+def _type_codes(db: Session, rfp: Rfp) -> list[str]:
+    db.flush()
+    return sorted(pt.code for pt, _ in ptypes.types_for_rfps(db, [rfp.id])[rfp.id])
+
+
+def _change_types(db: Session, principal: Principal, rfp: Rfp, codes: list[str], current_codes: list[str]) -> None:
+    """Change the RFP's proposal types. Rules:
+    * callers may add or remove only types in their own domains (types of other domains are kept as they are);
+    * the lead domain is fixed (D-019), so a type of the lead domain must stay when that domain has types;
+    * the owner and every team member must still belong to at least one of the RFP's domains.
+    """
+    current = ptypes.types_for_rfps(db, [rfp.id])[rfp.id]
+    wanted = {c.strip().upper() for c in codes if c.strip()}
+    foreign = [(pt, d) for pt, d in current if not principal.has_domain(d.id)]
+    own_wanted = wanted - {pt.code for pt, _ in foreign}
+    new_types = sorted(
+        foreign + ptypes.resolve_codes(db, principal, own_wanted), key=lambda r: (r[0].sort_order, r[0].code)
+    )
+    if not new_types:
+        raise AppError("Select at least one proposal type.", code="proposal_type_required")
+    if set(current_codes) == {pt.code for pt, _ in new_types}:
+        return
+    lead_types = ptypes.active_types_for_domain(db, rfp.tenant_id, rfp.business_domain_id)
+    if lead_types and rfp.business_domain_id not in {d.id for _, d in new_types}:
+        raise Conflict(
+            "Keep at least one proposal type of the RFP's lead business domain. To move an RFP to another domain, "
+            "archive it and create it again.",
+            code="lead_domain_required",
+        )
+    new_domains = list({rfp.business_domain_id} | {d.id for _, d in new_types})
+    in_new_domains = select(DomainMembership.user_id).where(DomainMembership.business_domain_id.in_(new_domains))
+    outside = (
+        db.execute(
+            select(RfpMember.user_id).where(RfpMember.rfp_id == rfp.id, RfpMember.user_id.not_in(in_new_domains))
+        )
+        .scalars()
+        .first()
+    )
+    if outside is not None:
+        raise Conflict(
+            "Some team members would no longer belong to any of this RFP's business domains. "
+            "Remove them from the team first.",
+            code="team_outside_domains",
+        )
+    ptypes.set_rfp_types(db, rfp, new_types, principal.user_id)
 
 
 def _set_owner(db: Session, rfp: Rfp, new_owner_id: uuid.UUID, principal: Principal) -> None:
@@ -499,7 +615,12 @@ def add_member(db: Session, principal: Principal, rfp_id: uuid.UUID, user_id: st
     rfp = access.get_visible_rfp(db, principal, rfp_id, for_update=True)
     access.require_manage(principal, rfp)
     access.require_not_archived(rfp)
-    user = _user_in_domain(db, principal.tenant_id, _parse_uuid(user_id, "user"), rfp.business_domain_id)  # type: ignore[arg-type]
+    user = _user_in_domain(
+        db,
+        principal.tenant_id,
+        _parse_uuid(user_id, "user"),  # type: ignore[arg-type]
+        ptypes.rfp_domain_ids(db, rfp),
+    )
     if user.id == rfp.owner_user_id:
         raise Conflict("This user is already the RFP owner.", code="already_owner")
     existing = db.get(RfpMember, (rfp.id, user.id))
@@ -550,16 +671,16 @@ def remove_member(db: Session, principal: Principal, rfp_id: uuid.UUID, user_id:
     return detail(db, principal, rfp.id)
 
 
-def assignable_users(db: Session, principal: Principal, domain_code: str) -> list[AssignableUser]:
-    domain = _domain_for_code(db, principal, domain_code)
+def assignable_users(db: Session, principal: Principal, domain_codes: Sequence[str]) -> list[AssignableUser]:
+    """Active users in any of the given domains (each must be one of the caller's domains)."""
+    ids = list({_domain_for_code(db, principal, code).id for code in domain_codes})
     rows = (
         db.execute(
             select(User)
-            .join(DomainMembership, DomainMembership.user_id == User.id)
             .where(
                 User.tenant_id == principal.tenant_id,
                 User.is_active.is_(True),
-                DomainMembership.business_domain_id == domain.id,
+                User.id.in_(select(DomainMembership.user_id).where(DomainMembership.business_domain_id.in_(ids))),
             )
             .order_by(func.lower(User.display_name))
         )

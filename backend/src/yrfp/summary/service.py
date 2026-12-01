@@ -24,6 +24,7 @@ from yrfp.audit import service as audit
 from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
 from yrfp.models import BusinessDomain, DocumentPage, Rfp, RfpFile, RfpSummary, TenantSettings
+from yrfp.rfps import proposal_types
 
 SOLICITATION_FIELDS = [
     ("rfpNumber", "RFP / tender reference number"),
@@ -86,13 +87,6 @@ SUMMARY_SCHEMA: dict[str, Any] = _obj(
         },
     }
 )
-
-DOMAIN_CONTEXT = {
-    "RSBM": "Yokogawa RSBM: process control and safety systems (DCS such as CENTUM VP, SIS such as ProSafe-RS, "
-    "engineering, FAT/SAT, lifecycle services).",
-    "DES": "Yokogawa DES: terminal management / terminal automation, blending, movement monitoring and "
-    "supply-chain software solutions.",
-}
 
 
 @dataclass
@@ -243,10 +237,17 @@ def postprocess(raw: dict[str, Any], corpus: Corpus) -> tuple[dict[str, Any], in
     return data, dropped[0]
 
 
-def _prompts(rfp: Rfp, domain_code: str, company: str) -> tuple[str, str]:
+def _prompts(rfp: Rfp, context: str, type_names: list[str], company: str) -> tuple[str, str]:
+    scope_note = (
+        f"The bid team will respond with these proposal type(s): {', '.join(type_names)}. In the executive "
+        "summary, say which part of the scope each proposal type covers and flag any scope that none of them "
+        "covers.\n"
+        if type_names
+        else ""
+    )
     system = (
         f"You are a senior bid analyst at {company}. You read buyer tender documents and brief the bid team.\n"
-        f"Business context: {DOMAIN_CONTEXT.get(domain_code, '')}\n"
+        f"Business context:\n{context}\n"
         "Rules:\n"
         "- Use only information stated in the documents. If something is not stated, return null for that value; "
         "never estimate, infer or invent values, dates, names or requirements.\n"
@@ -259,7 +260,8 @@ def _prompts(rfp: Rfp, domain_code: str, company: str) -> tuple[str, str]:
         f'Analyse the tender "{rfp.title}" and return JSON with:\n'
         "1. executiveSummary: one paragraph (120-220 words) for the bid team: what is being bought, the scope, the "
         "key technical and commercial demands, the main risks and anything that rules bidders out.\n"
-        "2. solicitation: the listed fields (value null when not stated): "
+        + scope_note
+        + "2. solicitation: the listed fields (value null when not stated): "
         + "; ".join(f"{k} = {d}" for k, d in SOLICITATION_FIELDS)
         + ".\n"
         "3. complianceRequirements: mandatory certifications, standards, regulations, licences and qualification "
@@ -299,7 +301,8 @@ def generate_summary(
         db.commit()
         return summary
 
-    system, instruction = _prompts(rfp, domain_code, company)
+    context, type_names = proposal_types.business_context(db, rfp)
+    system, instruction = _prompts(rfp, context, type_names, company)
     try:
         result = ai.complete(
             db,

@@ -246,6 +246,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proposal-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposal Types
+         * @description Types in the caller's domains. Admins (``manage_settings``) see every domain and may include inactive.
+         */
+        get: operations["list_proposal_types_api_v1_proposal_types_get"];
+        put?: never;
+        /** Create Proposal Type */
+        post: operations["create_proposal_type_api_v1_proposal_types_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposal-types/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Proposal Type */
+        patch: operations["update_proposal_type_api_v1_proposal_types__type_id__patch"];
+        trace?: never;
+    };
     "/api/v1/rfps": {
         parameters: {
             query?: never;
@@ -1032,6 +1070,67 @@ export interface components {
             filesTotal: number;
             latestJob: components["schemas"]["JobBrief"] | null;
         };
+        /** ProposalTypeBrief */
+        ProposalTypeBrief: {
+            /** Code */
+            code: string;
+            /** Domaincode */
+            domainCode: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** ProposalTypeCreate */
+        ProposalTypeCreate: {
+            /** Aicontext */
+            aiContext?: string | null;
+            /** Code */
+            code: string;
+            /** Description */
+            description?: string | null;
+            /** Domaincode */
+            domainCode: string;
+            /** Name */
+            name: string;
+            /**
+             * Sortorder
+             * @default 100
+             */
+            sortOrder: number;
+        };
+        /** ProposalTypeOut */
+        ProposalTypeOut: {
+            /** Aicontext */
+            aiContext: string | null;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string | null;
+            /** Domaincode */
+            domainCode: string;
+            /** Id */
+            id: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Name */
+            name: string;
+            /** Sortorder */
+            sortOrder: number;
+        };
+        /** ProposalTypeUpdate */
+        ProposalTypeUpdate: {
+            /** Aicontext */
+            aiContext?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Isactive */
+            isActive?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Sortorder */
+            sortOrder?: number | null;
+        };
         /** RfpCapabilities */
         RfpCapabilities: {
             /** Canarchive */
@@ -1070,6 +1169,8 @@ export interface components {
             /** Customer */
             customer: string | null;
             domain: components["schemas"]["DomainBrief"];
+            /** Domains */
+            domains: components["schemas"]["DomainBrief"][];
             /** Dueat */
             dueAt: string | null;
             /** Filecount */
@@ -1085,6 +1186,8 @@ export interface components {
             /** Outcomereason */
             outcomeReason: string | null;
             owner: components["schemas"]["UserBrief"];
+            /** Proposaltypes */
+            proposalTypes: components["schemas"]["ProposalTypeBrief"][];
             /** Referencenumber */
             referenceNumber: string | null;
             /** Status */
@@ -1182,6 +1285,8 @@ export interface components {
             /** Customer */
             customer: string | null;
             domain: components["schemas"]["DomainBrief"];
+            /** Domains */
+            domains: components["schemas"]["DomainBrief"][];
             /** Dueat */
             dueAt: string | null;
             /** Filecount */
@@ -1191,6 +1296,8 @@ export interface components {
             /** Outcome */
             outcome: string | null;
             owner: components["schemas"]["UserBrief"];
+            /** Proposaltypes */
+            proposalTypes: components["schemas"]["ProposalTypeBrief"][];
             /** Referencenumber */
             referenceNumber: string | null;
             /** Status */
@@ -1213,6 +1320,8 @@ export interface components {
             dueAt?: string | null;
             /** Ownerid */
             ownerId?: string | null;
+            /** Proposaltypes */
+            proposalTypes?: string[] | null;
             /** Referencenumber */
             referenceNumber?: string | null;
             /** Tendertype */
@@ -1785,12 +1894,112 @@ export interface operations {
             };
         };
     };
+    list_proposal_types_api_v1_proposal_types_get: {
+        parameters: {
+            query?: {
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalTypeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_proposal_type_api_v1_proposal_types_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalTypeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalTypeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_proposal_type_api_v1_proposal_types__type_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalTypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalTypeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_rfps_api_v1_rfps_get: {
         parameters: {
             query?: {
                 q?: string | null;
                 status?: string[] | null;
                 domain?: string | null;
+                proposalType?: string | null;
                 mine?: boolean;
                 archived?: boolean;
                 sort?: string;
@@ -1859,7 +2068,8 @@ export interface operations {
     assignable_users_api_v1_rfps_assignable_users_get: {
         parameters: {
             query: {
-                domain: string;
+                /** @description One or more domain codes */
+                domain: string[];
             };
             header?: never;
             path?: never;

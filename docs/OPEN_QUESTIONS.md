@@ -87,4 +87,4 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 |---|---|---|---|---|
 | Q-40 | **Model per task:** keep Claude Opus 5.5 for every AI task, or use a cheaper model (for example Claude Haiku 5.5 or Sonnet 5.5) for light tasks such as file explainer notes? | Opus 5.5 everywhere until measured | Y / SA | D-025 |
 | Q-41 | **Data retention with Anthropic:** do Yokogawa's confidentiality rules require a Zero Data Retention agreement or a specific inference region (`inference_geo`) for tender text sent to the Anthropic API? | Standard Anthropic API terms; masking of e-mails/phones/IBANs in the gateway | Y-IT | D-021, D-026 |
-| Q-42 | **Names in documents:** is masking person names required (needs an NER model such as Presidio)? | Not masked in v1 | Y-IT | D-026 |
+| ~~Q-42~~ | **Resolved 1 Dec 2026 (user):** person names are **not** masked in reports or AI calls. The platform must keep a record of who entered each piece of data (author, time; audit trail). See D-037. | — | — | D-026, D-037 |

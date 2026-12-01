@@ -70,6 +70,8 @@ erDiagram
 | Table | Key columns | Notes |
 |---|---|---|
 | `rfps` | id, tenant_id, business_domain_id, title, customer, vertical, reference_number, tender_type, brief, status, outcome, outcome_reason, due_at, due_text, owner_user_id, default_template_id, response_guidelines (≤2000), extract_started_at, version, deleted_at | Status CHECK: new, extracting, extracted, drafting, in_progress, in_review, approved, submitted. Outcome: won, lost, no_decision |
+| `proposal_types` **[Phase 3 addition]** | id, tenant_id, business_domain_id, code UNIQUE(tenant, code), name, description, ai_context, sort_order, is_active | Report kinds: DES-BLENDING, DES-TMS, RSBM (D-035). Deactivated, never deleted |
+| `rfp_proposal_types` | rfp_id, proposal_type_id (PK both), added_by, added_at | One or more per RFP; types may span domains (joint RFP, D-036). `rfps.business_domain_id` is the lead domain |
 | `rfp_metadata` | rfp_id PK, solicitation jsonb (rfp_number, issuer_name, issuer_contact, estimated_value, evaluation_method, evaluation_weights, period_of_performance, submission_deadline_iso/text), executive_summary, compliance_requirements jsonb, open_questions jsonb, summary_generated_at | Emplay `metadata` + `brief` |
 | `rfp_key_dates` | id, rfp_id, label, date_iso, date_text, source_citation jsonb, ordinal | Emplay keyDates |
 | `rfp_highlights` | id, rfp_id, group_section_id, group_path, group_name, items_count, bullets jsonb [{text, type: mandatory\|good_to_have, citation}] | Emplay requirementHighlights |
@@ -108,6 +110,7 @@ erDiagram
 | `tag_dimensions` | id, tenant_id, key (`content_type`,`industry`,`product_l1`,`product_l2`,`usage_outcome`, + `solution_area`,`region`…), label, is_hierarchical | Emplay Tag Vocabulary |
 | `tag_values` | id, dimension_id, business_domain_id nullable, parent_value_id, value, sort_order | L2 → L1 parent |
 | `library_item_tags` | item_id, tag_value_id, source (`ai`,`human`) | |
+| `library_item_proposal_types` (planned, Phase 5) | item_id, proposal_type_id | Items apply to one or more proposal types (e.g. Blending only); retrieval filters by the RFP's types (D-034) |
 | `ingestion_jobs` | id, kind (`single`,`folder`,`retag`,`reindex`), status, counts jsonb, report_key | Emplay ingest jobs |
 
 ### 3.6 Export

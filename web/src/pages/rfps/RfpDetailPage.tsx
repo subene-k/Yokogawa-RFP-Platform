@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import type { RfpDetail } from '@/api/types'
-import { DomainBadge, DueBadge, RfpStatusBadge } from '@/components/rfp/RfpBadges'
+import { DueBadge, ProposalTypeBadges, RfpStatusBadge } from '@/components/rfp/RfpBadges'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
@@ -113,7 +113,7 @@ function RfpHeader({ rfp, onEdit }: { rfp: RfpDetail; onEdit: () => void }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <DomainBadge code={rfp.domain.code} />
+            <ProposalTypeBadges types={rfp.proposalTypes} domainCode={rfp.domain.code} showMissing />
             <RfpStatusBadge status={rfp.status} outcome={rfp.outcome} />
             {rfp.archivedAt && <Badge tone="warning">Archived</Badge>}
           </div>

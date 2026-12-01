@@ -12,6 +12,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { ErrorState, InlineError } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
+import { ProposalTypesCard } from './ProposalTypesCard'
 
 const KEY = ['settings', 'tenant'] as const
 const FEATURES: { key: string; label: string; description: string }[] = [
@@ -92,6 +93,7 @@ function TenantSettingsForm({ initial }: { initial: TenantSettings }) {
   )
 
   return (
+    <>
     <form onSubmit={onSubmit} noValidate>
       <PageHeader
         title="Tenant Settings"
@@ -193,5 +195,9 @@ function TenantSettingsForm({ initial }: { initial: TenantSettings }) {
         </Card>
       </div>
     </form>
+    <div className="mt-6">
+      <ProposalTypesCard />
+    </div>
+    </>
   )
 }

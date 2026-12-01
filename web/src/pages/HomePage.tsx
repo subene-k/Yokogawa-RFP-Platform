@@ -3,7 +3,7 @@ import { FileText, ListChecks, Plus, SlidersHorizontal, Upload, Users } from 'lu
 import { useState, type ReactNode } from 'react'
 
 import { useAuth } from '@/auth/AuthProvider'
-import { DomainBadge, RfpStatusBadge } from '@/components/rfp/RfpBadges'
+import { ProposalTypeBadges, RfpStatusBadge } from '@/components/rfp/RfpBadges'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, PageHeader } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
@@ -96,7 +96,7 @@ export function HomePage() {
                     <div className="text-xs text-muted">{r.customer ?? '—'} · updated {formatDateTime(r.updatedAt)}</div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <DomainBadge code={r.domain.code} />
+                    <ProposalTypeBadges types={r.proposalTypes} domainCode={r.domain.code} />
                     <RfpStatusBadge status={r.status} outcome={r.outcome} />
                   </div>
                 </Link>

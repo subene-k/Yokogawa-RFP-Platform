@@ -2,6 +2,15 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-01 — Decisions recorded at Phase 3 review (user)
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-037 | **Person names are not masked** in reports or AI requests (Q-42 resolved). Who entered each piece of data is always recorded (`created_by` / `uploaded_by` / `updated_by` columns and the append-only audit log). | User: "we need to know who entered but no need to mask on the report". | No NER model is needed. Gateway masking stays for e-mails, phones, IBANs and card numbers (D-026). Later phases (responses, reviews, library) keep author and editor on every record. |
+| D-036 | **Joint RFPs are visible to users of any of their domains.** An RFP has a fixed *lead domain* (`rfps.business_domain_id`, D-019) plus the domain of each selected proposal type. Visibility = one of these domains is the user's AND the usual team rule (D-020). Owner and team members may come from any of the RFP's domains. | User chose "visible to either domain" for a tender that needs, for example, DCS (RSBM) plus TMS (DES). | Enforced in SQL (`rfps.access.domain_match`). List and home filters by domain match any of the RFP's domains. Removing a domain's types is refused while a team member would lose access (`team_outside_domains`); the lead domain must keep a type (`lead_domain_required`). Users add or remove only types of their own domains. |
+| D-035 | **Proposal types are a tenant catalogue, each tied to one domain.** Defaults: **DES - Blending** (AMB-), **DES - TMS** (TLS-/TAS) and **RSBM**. Admins (`manage_settings`) can rename, describe, deactivate (never delete) or add types and edit each type's **AI context**. | User: three report types; "they can select one or together"; content and background material must follow the selection. | New tables `proposal_types` and `rfp_proposal_types` (migration `0004`). Existing RSBM RFPs were linked to RSBM; existing DES RFPs show "Type not set" because Blending vs TMS cannot be inferred. Phase 2 API clients that send only `businessDomain` still work (RSBM gets its single type). |
+| D-034 | **The selected proposal types drive the AI context.** From Phase 3 the summary prompt carries the AI context of every selected type (and flags a joint tender) and asks which part of the scope each type covers. **Planned:** library items, templates and examples are tagged with proposal types (Phase 5), retrieval and drafting use only the RFP's types (plus shared content), and export templates are chosen per type (Phase 9: TLS template for TMS, AMB full proposal / quotation letter for Blending, RSBM template). | The DES training packs are split into Blending and TMS material with different proposal structures; mixing them degrades drafts (see DES_REQUIREMENTS DES-001, DES-003, DES-015). | Phase 5 acceptance adds: retrieval for a TMS RFP returns no Blending-only content and vice versa (leakage test, like the cross-domain test). |
+
 ## 2026-12-01 — Phase 3 implementation decisions
 
 | # | Decision | Context / rationale | Consequence |
