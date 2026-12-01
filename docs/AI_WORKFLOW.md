@@ -33,7 +33,7 @@ sequenceDiagram
 
 | Gateway feature | Detail |
 |---|---|
-| Model tiers | `heavy` (extraction, executive summary, compliance), `standard` (drafting, refine, chat), `light` (tagging, explainer notes, classification). Concrete Claude models chosen per Yokogawa-approved endpoint; configurable per skill |
+| Model tiers | **Decided (D-040):** `heavy` → Claude Opus 5.5, effort high (RFP summary, requirements extraction, compliance, drafting); `standard` → Claude Sonnet 5.5, effort medium (refine one response, chat, key dates); `light` → Claude Haiku 5.5, effort low (explainer notes, tagging, classification). The gateway maps each skill to its tier (`yrfp_gateway/models.py`); tier and per-skill overrides are configuration. Server-side refusal fallback only on Opus/Sonnet 5.5 (Haiku 5.5 has none). **Testing phase: mock provider only (D-039).** |
 | Structured output | JSON schema per skill; retry once on schema failure; then fail the job item visibly |
 | PII | Presidio + regex fallback; never-redact list (product names, model codes like CENTUM VP, standards); fail closed in prod if redaction unavailable |
 | Injection defence | Normalisation, hidden-character strip, delimiter neutralisation, classifier/heuristic score → flag (not silently block) with review path |
@@ -54,6 +54,8 @@ sequenceDiagram
 | Library: auto-tag | AI `light` | Picks one value per dimension **from the vocabulary only** or leaves blank (Emplay rule) |
 
 ## 4. Requirement extraction (`extract-rfp-requirements`)
+
+*Implemented in Phase 4 (`backend/src/yrfp/requirements/`): chunking and flat schema D-044, upsert D-042, automatic first run and deterministic completeness check D-041. Steps 1–6 below are in place; step 7 (addendum precedence) is not yet.*
 
 1. Inputs: main document + files ticked "include in extraction"; RFP domain; response guidelines.
 2. Chunk by document structure (≈25 pages per call with heading context carried over).

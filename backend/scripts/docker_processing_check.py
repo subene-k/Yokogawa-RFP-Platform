@@ -4,7 +4,8 @@
         python - < backend/scripts/docker_processing_check.py
 
 Creates fictional documents, uploads them through the API and verifies: legacy .doc conversion, OCR of an
-image-only (scanned) PDF, ZIP unpacking, page storage and the summary flow. Development use only.
+image-only (scanned) PDF, ZIP unpacking, page storage, the summary flow and (Phase 4) requirement extraction.
+Development use only.
 """
 
 from __future__ import annotations
@@ -107,6 +108,28 @@ def main() -> int:
     ok = s["status"] == "ready" or (s["status"] == "none" and not s.get("aiEnabled"))
     checks.append(("summary produced", ok, f"status={s['status']} error={s.get('error')}"))
     print(f"  summary: status={s['status']} provider={s['provider']} error={s['error']}")
+    # Phase 4: the first upload also extracts requirements; every section must cite a real page of a real file.
+    for _ in range(180):
+        ex = c.get(f"/api/v1/rfps/{rid}/extraction").json()
+        if ex["status"] not in ("pending", "running"):
+            break
+        time.sleep(1)
+    listing = c.get(f"/api/v1/rfps/{rid}/sections").json()
+    pages = {f["id"]: f["pageCount"] or 0 for f in detail["files"]}
+    cited = all(
+        item["citations"] and all(1 <= ct["page"] <= pages.get(ct["fileId"], 0) for ct in item["citations"])
+        for item in listing["items"]
+    )
+    ok = (ex["status"] == "ready" and listing["stats"]["sections"] > 0 and cited) or (
+        ex["status"] == "none" and not ex.get("aiEnabled")
+    )
+    checks.append(
+        ("requirements extracted with valid page citations", ok, f"status={ex['status']} error={ex['error']}")
+    )
+    print(
+        f"  extraction: status={ex['status']} model={ex['model']} sections={listing['stats']['sections']} "
+        f"requirements={listing['stats']['requirements']} findings={ex['openFindings']}"
+    )
     c.post(f"/api/v1/rfps/{rid}/archive")
     for name, ok, detail_text in checks:
         print(f"{'PASS' if ok else 'FAIL'}  {name}  {'' if ok else detail_text}")

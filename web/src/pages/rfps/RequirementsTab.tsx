@@ -83,6 +83,7 @@ function SectionsView({
   const [adding, setAdding] = useState(false)
   const [bulk, setBulk] = useState(false)
   const [reextract, setReextract] = useState(false)
+  const [findingsOpen, setFindingsOpen] = useState(false)
   const rows = useMemo(() => visibleRows(data.items, collapsed), [data.items, collapsed])
   const leaves = selectableLeaves(data.items, selected)
   const s = data.stats
@@ -109,7 +110,7 @@ function SectionsView({
   return (
     <div className="space-y-4">
       <ExtractionBanner rfp={rfp} data={data} />
-      {ex.openFindings > 0 && !extractionBusy(ex) && <CompletenessBanner rfp={rfp} count={ex.openFindings} canManage={data.canManage} />}
+      {ex.openFindings > 0 && !extractionBusy(ex) && <CompletenessBanner count={ex.openFindings} onShow={() => setFindingsOpen(true)} />}
       {ex.snapshot && data.canManage && <SnapshotBanner rfp={rfp} snapshot={ex.snapshot} />}
 
       <Card>
@@ -198,6 +199,7 @@ function SectionsView({
       {adding && <AddSectionModal rfpId={rfp.id} items={data.items} onClose={() => setAdding(false)} />}
       {bulk && <BulkAssignModal rfp={rfp} sectionIds={leaves} onClose={() => setBulk(false)} onDone={() => setSelected(new Set())} />}
       {reextract && <ReextractModal rfpId={rfp.id} onClose={() => setReextract(false)} />}
+      {findingsOpen && <FindingsModal rfpId={rfp.id} canManage={data.canManage} onClose={() => setFindingsOpen(false)} />}
     </div>
   )
 }
@@ -360,17 +362,13 @@ function ExtractionBanner({ rfp, data }: { rfp: RfpDetail; data: SectionList }) 
   return null
 }
 
-function CompletenessBanner({ rfp, count, canManage }: { rfp: RfpDetail; count: number; canManage: boolean }) {
-  const [open, setOpen] = useState(false)
+function CompletenessBanner({ count, onShow }: { count: number; onShow: () => void }) {
   return (
-    <>
-      <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <AlertTriangle className="h-4 w-4" aria-hidden />
-        <span className="flex-1">{count} sentence(s) with shall / must / required may be missing from the requirements.</span>
-        <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>Show them</Button>
-      </div>
-      {open && <FindingsModal rfpId={rfp.id} canManage={canManage} onClose={() => setOpen(false)} />}
-    </>
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <AlertTriangle className="h-4 w-4" aria-hidden />
+      <span className="flex-1">{count} sentence(s) with shall / must / required may be missing from the requirements.</span>
+      <Button size="sm" variant="secondary" onClick={onShow}>Show them</Button>
+    </div>
   )
 }
 
