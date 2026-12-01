@@ -19,6 +19,7 @@ import { formatDate, OUTCOME_LABEL } from '@/lib/rfp'
 import { NotFoundPage } from '@/pages/StatusPages'
 import { AssetsTab } from './AssetsTab'
 import { RequirementsTab } from './RequirementsTab'
+import { RfpSettingsTab } from './RfpSettingsTab'
 import { SummaryTab } from './SummaryTab'
 import { EditRfpModal } from './EditRfpModal'
 import { useRfp, useRfpAction } from './rfps.api'
@@ -34,7 +35,7 @@ export const RFP_TABS = [
   { key: 'compliance', label: 'Compliance', phase: 6 },
   { key: 'export', label: 'Export', phase: 9 },
   { key: 'chat', label: 'Chat', phase: 8 },
-  { key: 'settings', label: 'Settings', phase: 5 },
+  { key: 'settings', label: 'Settings' },
 ] as const
 
 export function RfpDetailPage() {
@@ -69,6 +70,9 @@ export function RfpDetailPage() {
         </Tabs.Content>
         <Tabs.Content value="requirements">
           <RequirementsTab rfp={r} />
+        </Tabs.Content>
+        <Tabs.Content value="settings">
+          <RfpSettingsTab rfp={r} />
         </Tabs.Content>
         <Tabs.Content value="assets">
           <AssetsTab rfp={r} />

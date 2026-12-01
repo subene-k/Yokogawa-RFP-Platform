@@ -228,6 +228,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/guidelines/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Guideline */
+        get: operations["get_guideline_api_v1_library_guidelines__domain__get"];
+        /** Put Guideline */
+        put: operations["put_guideline_api_v1_library_guidelines__domain__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Items */
+        get: operations["list_items_api_v1_library_items_get"];
+        put?: never;
+        /** Upload */
+        post: operations["upload_api_v1_library_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Item */
+        get: operations["get_item_api_v1_library_items__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Item */
+        patch: operations["update_item_api_v1_library_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive */
+        post: operations["archive_api_v1_library_items__item_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_v1_library_items__item_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/pages/{page_no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Item Page */
+        get: operations["item_page_api_v1_library_items__item_id__pages__page_no__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reindex */
+        post: operations["reindex_api_v1_library_items__item_id__reindex_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore */
+        post: operations["restore_api_v1_library_items__item_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/retag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retag */
+        post: operations["retag_api_v1_library_items__item_id__retag_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Share */
+        post: operations["share_api_v1_library_items__item_id__share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{item_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New Version */
+        post: operations["new_version_api_v1_library_items__item_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search
+         * @description Hybrid search over the caller's domains + SHARED (optionally one domain); keyword-only if AI is off.
+         */
+        post: operations["search_api_v1_library_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/taxonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Taxonomy */
+        get: operations["taxonomy_api_v1_library_taxonomy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/taxonomy/values/{value_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Tag Value */
+        patch: operations["update_tag_value_api_v1_library_taxonomy_values__value_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/library/taxonomy/{key}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Tag Value */
+        post: operations["add_tag_value_api_v1_library_taxonomy__key__values_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissions": {
         parameters: {
             query?: never;
@@ -348,6 +609,60 @@ export interface paths {
         put?: never;
         /** Archive Rfp */
         post: operations["archive_rfp_api_v1_rfps__rfp_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/bulk-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Draft
+         * @description Draft all pending answerable sections (or the given ones), one after another; pausable.
+         */
+        post: operations["bulk_draft_api_v1_rfps__rfp_id__bulk_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/bulk-draft/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Bulk Draft */
+        get: operations["latest_bulk_draft_api_v1_rfps__rfp_id__bulk_draft_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/bulk-draft/{run_id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Bulk Draft */
+        post: operations["control_bulk_draft_api_v1_rfps__rfp_id__bulk_draft__run_id___action__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -688,6 +1003,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rfps/{rfp_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings__api_v1_rfps__rfp_id__settings_get"];
+        /**
+         * Put Settings
+         * @description Response guidelines (≤ 2,000 characters), injected into every later draft and refine (not retroactive).
+         */
+        put: operations["put_settings_api_v1_rfps__rfp_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rfps/{rfp_id}/summary": {
         parameters: {
             query?: never;
@@ -894,6 +1230,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft
+         * @description Draft (or regenerate) an answer from approved library content. Runs in the worker; the section shows
+         *     "Queued" / "Generating" until the new version is saved.
+         */
+        post: operations["draft_api_v1_sections__section_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/library-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Matches
+         * @description Relevant approved library content (past answers first) for this requirement (Emplay "Relevant Library
+         *     Answers"). Keyword-only when AI is switched off.
+         */
+        get: operations["library_matches_api_v1_sections__section_id__library_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish
+         * @description Publish an approved answer to the Content Library as a draft item for curation.
+         */
+        post: operations["publish_api_v1_sections__section_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/refine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refine
+         * @description Ask AI to refine, expand or rephrase the current answer; the result is a new version.
+         */
+        post: operations["refine_api_v1_sections__section_id__refine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/request-changes": {
         parameters: {
             query?: never;
@@ -922,6 +1340,26 @@ export interface paths {
         put?: never;
         /** Add Response */
         post: operations["add_response_api_v1_sections__section_id__responses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{section_id}/responses/from-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * From Library
+         * @description Use a library passage as the starting point (new, cited version; origin "library_seed").
+         */
+        post: operations["from_library_api_v1_sections__section_id__responses_from_library_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1201,6 +1639,21 @@ export interface components {
             /** Files */
             files?: string[] | null;
         };
+        /** Body_new_version_api_v1_library_items__item_id__versions_post */
+        Body_new_version_api_v1_library_items__item_id__versions_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_api_v1_library_items_post */
+        Body_upload_api_v1_library_items_post: {
+            /**
+             * Data
+             * @description JSON: domain, proposalTypes, folder, notes, approve, relativePaths
+             */
+            data: string;
+            /** Files */
+            files: string[];
+        };
         /** BulkAssignIn */
         BulkAssignIn: {
             /**
@@ -1214,6 +1667,11 @@ export interface components {
             targetDate?: string | null;
             /** Userid */
             userId: string;
+        };
+        /** BulkDraftIn */
+        BulkDraftIn: {
+            /** Sectionids */
+            sectionIds?: string[];
         };
         /** BulkResult */
         BulkResult: {
@@ -1273,6 +1731,15 @@ export interface components {
             /** Responseid */
             responseId: string | null;
         };
+        /** DimensionOut */
+        DimensionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Values */
+            values: components["schemas"]["TagValueOut"][];
+        };
         /** DomainBrief */
         DomainBrief: {
             /** Code */
@@ -1290,6 +1757,29 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** DraftRunOut */
+        DraftRunOut: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Done */
+            done: number;
+            /** Failed */
+            failed: number;
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
         };
         /** ExtractIn */
         ExtractIn: {
@@ -1366,6 +1856,28 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** GuidelineIn */
+        GuidelineIn: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** GuidelineOut */
+        GuidelineOut: {
+            /** Canedit */
+            canEdit: boolean;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+            /** Updatedat */
+            updatedAt: string | null;
+            updatedBy: components["schemas"]["UserBrief"] | null;
+            /** Version */
+            version: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1387,6 +1899,32 @@ export interface components {
             submitted: number;
             /** Total */
             total: number;
+        };
+        /** ItemCapabilities */
+        ItemCapabilities: {
+            /** Canapprove */
+            canApprove: boolean;
+            /** Canarchive */
+            canArchive: boolean;
+            /** Canedit */
+            canEdit: boolean;
+            /** Canshare */
+            canShare: boolean;
+        };
+        /** ItemUpdate */
+        ItemUpdate: {
+            /** Approval */
+            approval?: ("draft" | "approved" | "outdated") | null;
+            /** Folder */
+            folder?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Proposaltypes */
+            proposalTypes?: string[] | null;
+            /** Tagvalueids */
+            tagValueIds?: string[] | null;
         };
         /** JobBrief */
         JobBrief: {
@@ -1432,6 +1970,151 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** LibraryItemDetail */
+        LibraryItemDetail: {
+            /** Approval */
+            approval: string;
+            /** Approvedat */
+            approvedAt: string | null;
+            approvedBy: components["schemas"]["UserBrief"] | null;
+            /** Archived */
+            archived: boolean;
+            /** Bodytext */
+            bodyText: string | null;
+            capabilities: components["schemas"]["ItemCapabilities"];
+            /** Chunkcount */
+            chunkCount: number;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            createdBy: components["schemas"]["UserBrief"] | null;
+            /** Domaincode */
+            domainCode: string;
+            /** Embeddingmodel */
+            embeddingModel: string | null;
+            /** Filetype */
+            fileType: string | null;
+            /** Filename */
+            filename: string | null;
+            /** Folder */
+            folder: string | null;
+            /** Id */
+            id: string;
+            /** Indexerror */
+            indexError: string | null;
+            /** Indexstatus */
+            indexStatus: string;
+            /** Isshared */
+            isShared: boolean;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /** Ocrpages */
+            ocrPages: number;
+            /** Pagecount */
+            pageCount: number | null;
+            /** Proposaltypes */
+            proposalTypes: components["schemas"]["TypeOut"][];
+            /** Sharedreason */
+            sharedReason: string | null;
+            /** Sizebytes */
+            sizeBytes: number | null;
+            /** Source */
+            source: string;
+            /** Sourcerfpid */
+            sourceRfpId: string | null;
+            /** Superseded */
+            superseded: boolean;
+            /** Tags */
+            tags: components["schemas"]["TagOut"][];
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Version */
+            version: number;
+            /** Versionno */
+            versionNo: number;
+            /** Versions */
+            versions: components["schemas"]["VersionOut"][];
+        };
+        /** LibraryItemOut */
+        LibraryItemOut: {
+            /** Approval */
+            approval: string;
+            /** Archived */
+            archived: boolean;
+            /** Chunkcount */
+            chunkCount: number;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            createdBy: components["schemas"]["UserBrief"] | null;
+            /** Domaincode */
+            domainCode: string;
+            /** Filetype */
+            fileType: string | null;
+            /** Filename */
+            filename: string | null;
+            /** Folder */
+            folder: string | null;
+            /** Id */
+            id: string;
+            /** Indexerror */
+            indexError: string | null;
+            /** Indexstatus */
+            indexStatus: string;
+            /** Isshared */
+            isShared: boolean;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /** Pagecount */
+            pageCount: number | null;
+            /** Proposaltypes */
+            proposalTypes: components["schemas"]["TypeOut"][];
+            /** Sizebytes */
+            sizeBytes: number | null;
+            /** Source */
+            source: string;
+            /** Superseded */
+            superseded: boolean;
+            /** Tags */
+            tags: components["schemas"]["TagOut"][];
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Version */
+            version: number;
+            /** Versionno */
+            versionNo: number;
+        };
+        /** LibraryPageOut */
+        LibraryPageOut: {
+            /** Itemid */
+            itemId: string;
+            /** Label */
+            label: string | null;
+            /** Pagecount */
+            pageCount: number;
+            /** Pageno */
+            pageNo: number;
+            /** Text */
+            text: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -1441,6 +2124,25 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MatchOut */
+        MatchOut: {
+            /** Chunkid */
+            chunkId: string;
+            /** Isshared */
+            isShared: boolean;
+            /** Itemid */
+            itemId: string;
+            /** Itemname */
+            itemName: string;
+            /** Kind */
+            kind: string;
+            /** Pagefrom */
+            pageFrom: number | null;
+            /** Score */
+            score: number;
+            /** Snippet */
+            snippet: string;
         };
         /** MeDomain */
         MeDomain: {
@@ -1530,6 +2232,17 @@ export interface components {
         Page_AuditEventOut_: {
             /** Items */
             items: components["schemas"]["AuditEventOut"][];
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[LibraryItemOut] */
+        Page_LibraryItemOut_: {
+            /** Items */
+            items: components["schemas"]["LibraryItemOut"][];
             /** Page */
             page: number;
             /** Pagesize */
@@ -1667,6 +2380,16 @@ export interface components {
             /** Sortorder */
             sortOrder?: number | null;
         };
+        /** PublishIn */
+        PublishIn: {
+            /** Name */
+            name?: string | null;
+        };
+        /** RefineIn */
+        RefineIn: {
+            /** Instruction */
+            instruction: string;
+        };
         /** RequirementStats */
         RequirementStats: {
             /** Draftedpct */
@@ -1690,6 +2413,23 @@ export interface components {
             /** Sections */
             sections: number;
         };
+        /** ResponseCitationOut */
+        ResponseCitationOut: {
+            /** Chunkid */
+            chunkId: string | null;
+            /** Itemid */
+            itemId: string | null;
+            /** Itemname */
+            itemName: string;
+            /** Label */
+            label: string;
+            /** Pagefrom */
+            pageFrom: number | null;
+            /** Paragraph */
+            paragraph: number;
+            /** Snippet */
+            snippet: string;
+        };
         /** ResponseIn */
         ResponseIn: {
             /**
@@ -1704,18 +2444,37 @@ export interface components {
         ResponseOut: {
             /** Body */
             body: string;
+            /** Citations */
+            citations?: components["schemas"]["ResponseCitationOut"][];
+            /** Confidence */
+            confidence?: number | null;
             /**
              * Createdat
              * Format: date-time
              */
             createdAt: string;
             createdBy: components["schemas"]["UserBrief"] | null;
+            /**
+             * Droppedcitations
+             * @default 0
+             */
+            droppedCitations: number;
+            /** Gaps */
+            gaps?: string[];
+            /** Guidelineversion */
+            guidelineVersion?: number | null;
             /** Id */
             id: string;
             /** Iscurrent */
             isCurrent: boolean;
+            /** Model */
+            model?: string | null;
             /** Origin */
             origin: string;
+            /** Refineinstruction */
+            refineInstruction?: string | null;
+            /** Unsupported */
+            unsupported?: number[];
             /** Versionno */
             versionNo: number;
         };
@@ -1953,6 +2712,46 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** SearchHit */
+        SearchHit: {
+            /** Chunkid */
+            chunkId: string;
+            /** Domaincode */
+            domainCode: string;
+            /** Heading */
+            heading: string | null;
+            /** Isshared */
+            isShared: boolean;
+            /** Itemid */
+            itemId: string;
+            /** Itemname */
+            itemName: string;
+            /** Pagefrom */
+            pageFrom: number | null;
+            /** Pageto */
+            pageTo: number | null;
+            /** Score */
+            score: number;
+            /** Snippet */
+            snippet: string;
+        };
+        /** SearchIn */
+        SearchIn: {
+            /**
+             * Approvedonly
+             * @default false
+             */
+            approvedOnly: boolean;
+            /** Domain */
+            domain?: string | null;
+            /**
+             * K
+             * @default 10
+             */
+            k: number;
+            /** Query */
+            query: string;
+        };
         /** SectionCapabilities */
         SectionCapabilities: {
             /** Canassign */
@@ -2006,6 +2805,11 @@ export interface components {
         };
         /** SectionDetail */
         SectionDetail: {
+            /**
+             * Aienabled
+             * @default false
+             */
+            aiEnabled: boolean;
             /** Ancestors */
             ancestors: components["schemas"]["AncestorOut"][];
             capabilities: components["schemas"]["SectionCapabilities"];
@@ -2033,6 +2837,8 @@ export interface components {
             confidence: number | null;
             /** Depth */
             depth: number;
+            /** Drafterror */
+            draftError?: string | null;
             /** Id */
             id: string;
             /**
@@ -2114,6 +2920,18 @@ export interface components {
             /** Sectiontype */
             sectionType?: ("scope" | "technical" | "compliance" | "commercial" | "legal" | "security" | "quality" | "safety" | "delivery" | "training" | "support" | "admin" | "submission" | "timeline" | "pricing" | "evidence" | "other") | null;
         };
+        /** SeedIn */
+        SeedIn: {
+            /** Chunkid */
+            chunkId: string;
+        };
+        /** ShareIn */
+        ShareIn: {
+            /** Reason */
+            reason?: string | null;
+            /** Shared */
+            shared: boolean;
+        };
         /** SnapshotOut */
         SnapshotOut: {
             /** Added */
@@ -2159,6 +2977,42 @@ export interface components {
             status: string;
             /** Truncated */
             truncated: boolean;
+        };
+        /** TagOut */
+        TagOut: {
+            /** Dimension */
+            dimension: string;
+            /** Dimensionlabel */
+            dimensionLabel: string;
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: string;
+        };
+        /** TagValueIn */
+        TagValueIn: {
+            /** Domain */
+            domain?: string | null;
+            /** Value */
+            value: string;
+        };
+        /** TagValueOut */
+        TagValueOut: {
+            /** Domaincode */
+            domainCode: string | null;
+            /** Id */
+            id: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Value */
+            value: string;
+        };
+        /** TagValueUpdate */
+        TagValueUpdate: {
+            /** Isactive */
+            isActive: boolean;
         };
         /** TargetDateIn */
         TargetDateIn: {
@@ -2225,6 +3079,24 @@ export interface components {
         TransitionRequest: {
             /** To */
             to: string;
+        };
+        /** TypeOut */
+        TypeOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+        };
+        /** UploadResult */
+        UploadResult: {
+            /** Items */
+            items: components["schemas"]["LibraryItemOut"][];
+            /** Rejected */
+            rejected: {
+                [key: string]: string;
+            }[];
         };
         /** UserBrief */
         UserBrief: {
@@ -2303,6 +3175,20 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Current */
+            current: boolean;
+            /** Id */
+            id: string;
+            /** Versionno */
+            versionNo: number;
         };
     };
     responses: never;
@@ -2631,6 +3517,604 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_guideline_api_v1_library_guidelines__domain__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_guideline_api_v1_library_guidelines__domain__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuidelineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_items_api_v1_library_items_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                domain?: string | null;
+                approval?: string | null;
+                tag?: string | null;
+                proposalType?: string | null;
+                folder?: string | null;
+                includeArchived?: boolean;
+                includeOldVersions?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LibraryItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_v1_library_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_api_v1_library_items_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_item_api_v1_library_items__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_api_v1_library_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_api_v1_library_items__item_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_v1_library_items__item_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    item_page_api_v1_library_items__item_id__pages__page_no__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                page_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reindex_api_v1_library_items__item_id__reindex_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_v1_library_items__item_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retag_api_v1_library_items__item_id__retag_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_api_v1_library_items__item_id__share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_version_api_v1_library_items__item_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_new_version_api_v1_library_items__item_id__versions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_library_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    taxonomy_api_v1_library_taxonomy_get: {
+        parameters: {
+            query?: {
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tag_value_api_v1_library_taxonomy_values__value_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                value_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagValueUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tag_value_api_v1_library_taxonomy__key__values_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagValueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2986,6 +4470,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_draft_api_v1_rfps__rfp_id__bulk_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_bulk_draft_api_v1_rfps__rfp_id__bulk_draft_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftRunOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    control_bulk_draft_api_v1_rfps__rfp_id__bulk_draft__run_id___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                run_id: string;
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftRunOut"];
                 };
             };
             /** @description Validation Error */
@@ -3698,6 +5281,72 @@ export interface operations {
             };
         };
     };
+    get_settings__api_v1_rfps__rfp_id__settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_rfps__rfp_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuidelineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_summary_api_v1_rfps__rfp_id__summary_get: {
         parameters: {
             query?: never;
@@ -4145,6 +5794,140 @@ export interface operations {
             };
         };
     };
+    draft_api_v1_sections__section_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_matches_api_v1_sections__section_id__library_matches_get: {
+        parameters: {
+            query?: {
+                k?: number;
+            };
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_sections__section_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refine_api_v1_sections__section_id__refine_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     request_changes_api_v1_sections__section_id__request_changes_post: {
         parameters: {
             query?: never;
@@ -4192,6 +5975,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ResponseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_library_api_v1_sections__section_id__responses_from_library_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedIn"];
             };
         };
         responses: {

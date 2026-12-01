@@ -54,6 +54,17 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src tests && ruff format --check src tests && mypy src && pytest -q
 
+  embedder:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: embedder } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      # The model runtime (torch, sentence-transformers) is only installed in the Docker image; tests use a fake model.
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests && ruff format --check src tests && mypy src && pytest -q
+
   web:
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: web } }

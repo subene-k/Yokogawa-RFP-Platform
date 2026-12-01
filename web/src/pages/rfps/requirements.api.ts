@@ -119,8 +119,15 @@ export function useSnapshotAction(rfpId: string) {
 
 // ---- section detail
 
+export const draftBusy = (status: string | null | undefined) => status === 'queued' || status === 'generating'
+
+/** Section detail; polls while an AI draft is queued or being generated. */
 export const useSection = (sid: string) =>
-  useQuery({ queryKey: reqKeys.section(sid), queryFn: ({ signal }) => apiFetch<SectionDetail>(`/sections/${sid}`, { signal }) })
+  useQuery({
+    queryKey: reqKeys.section(sid),
+    queryFn: ({ signal }) => apiFetch<SectionDetail>(`/sections/${sid}`, { signal }),
+    refetchInterval: (q) => (draftBusy(q.state.data?.section.status) ? 2000 : false),
+  })
 
 export const useActivity = (sid: string, enabled: boolean) =>
   useQuery({
@@ -145,6 +152,10 @@ export type SectionAction =
   | { kind: 'confirm' }
   | { kind: 'comment'; body: string }
   | { kind: 'resolve'; commentId: string }
+  | { kind: 'draft' }
+  | { kind: 'refine'; instruction: string }
+  | { kind: 'seed'; chunkId: string }
+  | { kind: 'publish'; name?: string }
 
 function call(sid: string, a: SectionAction): Promise<unknown> {
   const base = `/sections/${sid}`
@@ -175,6 +186,14 @@ function call(sid: string, a: SectionAction): Promise<unknown> {
       return apiFetch<CommentOut>(`${base}/comments`, { method: 'POST', body: { body: a.body } })
     case 'resolve':
       return apiFetch<CommentOut>(`${base}/comments/${a.commentId}/resolve`, { method: 'POST' })
+    case 'draft':
+      return apiFetch(`${base}/draft`, { method: 'POST' })
+    case 'refine':
+      return apiFetch(`${base}/refine`, { method: 'POST', body: { instruction: a.instruction } })
+    case 'seed':
+      return apiFetch(`${base}/responses/from-library`, { method: 'POST', body: { chunkId: a.chunkId } })
+    case 'publish':
+      return apiFetch(`${base}/publish`, { method: 'POST', body: { name: a.name ?? null } })
   }
 }
 
@@ -185,6 +204,7 @@ export function useSectionAction(rfpId: string, sid: string) {
     mutationFn: (a: SectionAction) => call(sid, a),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['section', sid] })
+      void qc.invalidateQueries({ queryKey: ['library'] })
       void qc.invalidateQueries({ queryKey: reqKeys.all(rfpId) })
       void qc.invalidateQueries({ queryKey: rfpKeys.detail(rfpId) })
     },

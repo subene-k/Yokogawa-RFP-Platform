@@ -34,6 +34,7 @@ import {
   type SectionFilters,
 } from './requirements.api'
 import { groupIds, selectableLeaves, sortedAssignees, visibleRows } from './requirementsTree'
+import { useBulkDraft, useBulkDraftAction } from '@/pages/library/library.api'
 import { useAssignableUsers } from './rfps.api'
 
 const PRESETS: { key: SectionFilters['preset']; label: string }[] = [
@@ -89,6 +90,9 @@ function SectionsView({
   const s = data.stats
   const ex = data.extraction
   const filtering = filters.preset !== 'all' || !!filters.type || !!filters.status || !!filters.q
+  const pendingCount = data.items.filter(
+    (i) => i.nodeKind === 'leaf' && (i.nodeRole === 'requirement' || i.nodeRole === 'evaluation_criteria') && (i.status === 'pending' || i.status === 'failed'),
+  ).length
 
   // Stable callbacks so memoised rows re-render only when their own data changes.
   const toggle = useCallback(
@@ -121,6 +125,7 @@ function SectionsView({
       <ExtractionBanner rfp={rfp} data={data} />
       {ex.openFindings > 0 && !extractionBusy(ex) && <CompletenessBanner count={ex.openFindings} onShow={() => setFindingsOpen(true)} />}
       {ex.snapshot && data.canManage && <SnapshotBanner rfp={rfp} snapshot={ex.snapshot} />}
+      <BulkDraftBar rfpId={rfp.id} canManage={data.canManage} />
 
       <Card>
         <CardBody className="space-y-4">
@@ -138,6 +143,7 @@ function SectionsView({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              {data.canManage && ex.aiEnabled && <DraftAllButton rfpId={rfp.id} pending={pendingCount} />}
               {data.canManage && (
                 <Button size="sm" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
                   Add Section
@@ -711,3 +717,40 @@ function BulkAssignModal({ rfp, sectionIds, onClose, onDone }: { rfp: RfpDetail;
   )
 }
 
+
+
+function DraftAllButton({ rfpId, pending }: { rfpId: string; pending: number }) {
+  const toast = useToast()
+  const run = useBulkDraft(rfpId)
+  const act = useBulkDraftAction(rfpId)
+  const active = run.data?.status === 'running' || run.data?.status === 'paused'
+  return (
+    <Button size="sm" icon={<Sparkles className="h-4 w-4" />} disabled={!pending || active} loading={act.isPending}
+      onClick={() => act.mutate({ kind: 'start' }, { onSuccess: () => toast.success('Drafting all pending sections…'), onError: onErr(toast) })}>
+      Draft all pending ({pending})
+    </Button>
+  )
+}
+
+/** Progress of "Draft all pending", with Pause / Resume (AI_WORKFLOW §6 bulk draft). */
+function BulkDraftBar({ rfpId, canManage }: { rfpId: string; canManage: boolean }) {
+  const toast = useToast()
+  const run = useBulkDraft(rfpId)
+  const act = useBulkDraftAction(rfpId)
+  const r = run.data
+  if (!r || (r.status !== 'running' && r.status !== 'paused')) return null
+  const pct = r.total ? Math.round((100 * (r.done + r.failed)) / r.total) : 0
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+      {r.status === 'running' ? <Spinner size="sm" /> : <Sparkles className="h-4 w-4" aria-hidden />}
+      <span className="flex-1">
+        {r.status === 'running' ? 'Drafting with AI' : 'Drafting paused'}: {r.done + r.failed} of {r.total} sections ({pct}%)
+        {r.failed ? ` · ${r.failed} failed` : ''}
+      </span>
+      <div className="h-2 w-40 overflow-hidden rounded bg-sky-100" aria-hidden><div className="h-2 bg-sky-600" style={{ width: `${pct}%` }} /></div>
+      {canManage && (r.status === 'running'
+        ? <Button size="sm" variant="secondary" onClick={() => act.mutate({ kind: 'pause', runId: r.id }, { onError: onErr(toast) })}>Pause drafting</Button>
+        : <Button size="sm" variant="secondary" onClick={() => act.mutate({ kind: 'resume', runId: r.id }, { onError: onErr(toast) })}>Resume</Button>)}
+    </div>
+  )
+}

@@ -12,6 +12,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { ErrorState, InlineError } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
+import { DomainGuidelinesCard } from './LibrarySettingsCards'
 import { ProposalTypesCard } from './ProposalTypesCard'
 
 const KEY = ['settings', 'tenant'] as const
@@ -197,6 +198,7 @@ function TenantSettingsForm({ initial }: { initial: TenantSettings }) {
     </form>
     <div className="mt-6">
       <ProposalTypesCard />
+      <DomainGuidelinesCard />
     </div>
     </>
   )

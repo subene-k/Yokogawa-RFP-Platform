@@ -77,6 +77,8 @@ sequenceDiagram
 
 ## 6. Response generation (`rfp-generator`) and refinement
 
+*Implemented in Phase 5 (`backend/src/yrfp/drafting/`, `library/`): hybrid retrieval and embeddings D-048, guidelines D-049, grounded-or-flagged drafts D-052, retrieval scope D-053. Drafting uses the heavy tier (Opus 5.5) per D-040, refinement the standard tier. Assumptions and compliance hints in the output, and a separate reranker, are not implemented yet.*
+
 ```mermaid
 flowchart LR
   A[Section requirement + context<br/>parent headings, format, guidelines] --> B[Query builder<br/>requirement + key terms + standards]

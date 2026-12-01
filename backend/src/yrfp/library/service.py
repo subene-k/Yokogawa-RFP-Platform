@@ -38,7 +38,7 @@ from yrfp.library.schemas import (
     ItemUpdate,
     LibraryItemDetail,
     LibraryItemOut,
-    PageOut,
+    LibraryPageOut,
     TagOut,
     TagValueOut,
     TypeOut,
@@ -606,14 +606,16 @@ def set_shared(
     return detail(db, principal, item.id)
 
 
-def page(db: Session, principal: Principal, item_id: uuid.UUID, page_no: int) -> PageOut:
+def page(db: Session, principal: Principal, item_id: uuid.UUID, page_no: int) -> LibraryPageOut:
     item = get_item(db, principal, item_id)
     p = db.execute(
         select(LibraryPage).where(LibraryPage.item_id == item.id, LibraryPage.page_no == page_no)
     ).scalar_one_or_none()
     if p is None:
         raise NotFound()
-    return PageOut(item_id=str(item.id), page_no=p.page_no, page_count=item.page_count or 0, label=p.label, text=p.text)
+    return LibraryPageOut(
+        item_id=str(item.id), page_no=p.page_no, page_count=item.page_count or 0, label=p.label, text=p.text
+    )
 
 
 # ---------------------------------------------------------------------------------------------- taxonomy, guidelines

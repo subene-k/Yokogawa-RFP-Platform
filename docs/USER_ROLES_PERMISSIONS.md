@@ -231,6 +231,19 @@ Matrix guardrails: `users.manage`, `domains.manage`, `settings.manage`, `library
 | Comment | Anyone who can see the RFP; resolve: the author, the section owner or an RFP manager |
 | Archived RFP | Read-only for everyone |
 
+## 4.5 As implemented in Phase 5 (library and drafting)
+
+| Action | Who (server-side) |
+|---|---|
+| See / search library content | Items of the user's domains + SHARED items (SQL); others 404 |
+| Upload (as draft) | Any user, into one of their domains |
+| Approve, mark outdated, curate tags / types, new version, re-index, re-tag | `manage_library` in the item's domain (SHARED items: also `share_library_content`); the uploader may edit / archive their own draft |
+| Share across domains / stop sharing | `share_library_content` (Admin), reason required, audited |
+| Tag vocabulary, default guidelines | `manage_settings` |
+| AI draft, refine, use a library passage | Same as writing an answer (`edit_sections` + RFP manager or section owner / contributor) |
+| Bulk draft, RFP response guidelines | RFP owner or `manage_rfps` |
+| Publish an approved answer to the library | RFP manager or `manage_library` (lands as a draft item) |
+
 ## 5. Enforcement rules
 
 1. **Backend is the only authority.** UI hiding is cosmetic. Every API route declares its permission key; a startup test fails if any business route lacks one.

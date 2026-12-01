@@ -25,7 +25,7 @@ from yrfp.library.schemas import (
     ItemUpdate,
     LibraryItemDetail,
     LibraryItemOut,
-    PageOut,
+    LibraryPageOut,
     SearchHit,
     SearchIn,
     ShareIn,
@@ -188,8 +188,8 @@ def retag(item_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession, settin
     return _reindex(item_id, principal, db, settings, retag=True)
 
 
-@router.get("/items/{item_id}/pages/{page_no}", response_model=PageOut)
-def item_page(item_id: uuid.UUID, page_no: int, principal: CurrentPrincipal, db: DbSession) -> PageOut:
+@router.get("/items/{item_id}/pages/{page_no}", response_model=LibraryPageOut)
+def item_page(item_id: uuid.UUID, page_no: int, principal: CurrentPrincipal, db: DbSession) -> LibraryPageOut:
     return service.page(db, principal, item_id, page_no)
 
 

@@ -118,7 +118,7 @@ class SearchHit(ApiModel):
     is_shared: bool
 
 
-class PageOut(ApiModel):
+class LibraryPageOut(ApiModel):
     item_id: str
     page_no: int
     page_count: int

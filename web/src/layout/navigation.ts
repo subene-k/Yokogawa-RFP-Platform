@@ -47,7 +47,6 @@ export const NAVIGATION: NavEntry[] = [
     label: 'Content Library',
     to: '/content-library',
     icon: BookOpen,
-    phase: 5,
     description: 'RSBM and DES knowledge repositories used for AI-assisted responses.',
   },
   {
@@ -74,7 +73,7 @@ export const NAVIGATION: NavEntry[] = [
       { label: 'RFP Eval Instructions', to: '/settings/eval-instructions', icon: ListChecks, permission: 'manage_settings', phase: 10 },
       { label: 'Manage Users', to: '/settings/users', icon: Users, permission: 'manage_users' },
       { label: 'Tenant Settings', to: '/settings/tenant', icon: SlidersHorizontal, permission: 'manage_settings' },
-      { label: 'Tag Vocabulary', to: '/settings/tag-vocabulary', icon: Tags, permission: 'manage_settings', phase: 10 },
+      { label: 'Tag Vocabulary', to: '/settings/tag-vocabulary', icon: Tags, permission: 'manage_settings' },
     ],
   },
 ]

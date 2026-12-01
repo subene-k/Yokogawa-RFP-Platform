@@ -4,9 +4,11 @@ import type { ComponentType } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { AppShell } from '@/layout/AppShell'
 import { allLeaves, type NavLeaf } from '@/layout/navigation'
+import { TagVocabularyPage } from '@/pages/admin/LibrarySettingsCards'
 import { ManageUsersPage } from '@/pages/admin/ManageUsersPage'
 import { TenantSettingsPage } from '@/pages/admin/TenantSettingsPage'
 import { HomePage } from '@/pages/HomePage'
+import { ContentLibraryPage } from '@/pages/library/ContentLibraryPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RfpDetailPage } from '@/pages/rfps/RfpDetailPage'
 import { RfpListPage } from '@/pages/rfps/RfpListPage'
@@ -17,8 +19,10 @@ import { ForbiddenPage, ModulePendingPage, NotFoundPage } from '@/pages/StatusPa
 const IMPLEMENTED: Record<string, ComponentType> = {
   '/': HomePage,
   '/rfps': RfpListPage,
+  '/content-library': ContentLibraryPage,
   '/settings/users': ManageUsersPage,
   '/settings/tenant': TenantSettingsPage,
+  '/settings/tag-vocabulary': TagVocabularyPage,
 }
 
 /** Client-side guard for UX only; the API enforces the same permission on every request. */

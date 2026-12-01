@@ -10,11 +10,13 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import Float, exists, func, literal, or_, select
 from sqlalchemy.orm import Session
 
-from yrfp.models.library import vector_literal
+from yrfp.models import LibraryChunk, LibraryItem, LibraryItemProposalType
+from yrfp.models.library import EMBED_DIM, Vector
 
 RRF_K = 60
 CANDIDATES = 50
@@ -45,6 +47,34 @@ def ts_query(query: str) -> str:
     return " | ".join(dict.fromkeys(terms))
 
 
+def allowed_chunks(
+    *,
+    tenant_id: uuid.UUID,
+    domain_ids: list[uuid.UUID],
+    approved_only: bool,
+    proposal_type_ids: list[uuid.UUID] | None,
+    exclude_item_ids: list[uuid.UUID] | None = None,
+) -> Any:
+    """SELECT of the chunk ids the caller may get back (the security filter, entirely in SQL)."""
+    conds: list[Any] = [
+        LibraryItem.tenant_id == tenant_id,
+        LibraryItem.archived_at.is_(None),
+        LibraryItem.superseded_by_id.is_(None),
+        LibraryItem.index_status == "indexed",
+        or_(LibraryChunk.business_domain_id.in_(domain_ids), LibraryChunk.is_shared.is_(True)),
+    ]
+    if approved_only:
+        conds.append(LibraryItem.approval == "approved")
+    if proposal_type_ids is not None:
+        # Items without a proposal type apply to the whole domain; typed items only to RFPs of those types (D-034).
+        typed = select(LibraryItemProposalType.item_id).where(LibraryItemProposalType.item_id == LibraryItem.id)
+        matching = typed.where(LibraryItemProposalType.proposal_type_id.in_(proposal_type_ids))
+        conds.append(or_(~exists(typed), exists(matching)))
+    if exclude_item_ids:
+        conds.append(LibraryItem.id.not_in(exclude_item_ids))
+    return select(LibraryChunk.id).join(LibraryItem, LibraryItem.id == LibraryChunk.item_id).where(*conds)
+
+
 def search(
     db: Session,
     *,
@@ -60,65 +90,53 @@ def search(
 ) -> list[Hit]:
     if not domain_ids:
         return []
-    where = [
-        "i.tenant_id = :tenant",
-        "i.archived_at IS NULL",
-        "i.superseded_by_id IS NULL",
-        "i.index_status = 'indexed'",
-        "(c.business_domain_id = ANY(:domains) OR c.is_shared)",
-    ]
-    params: dict[str, object] = {"tenant": tenant_id, "domains": list(domain_ids), "n": CANDIDATES}
-    if approved_only:
-        where.append("i.approval = 'approved'")
-    if proposal_type_ids is not None:
-        # Items without a proposal type apply to the whole domain; typed items only to RFPs of those types (D-034).
-        where.append(
-            "(NOT EXISTS (SELECT 1 FROM library_item_proposal_types t WHERE t.item_id = i.id)"
-            " OR EXISTS (SELECT 1 FROM library_item_proposal_types t WHERE t.item_id = i.id"
-            " AND t.proposal_type_id = ANY(:types)))"
-        )
-        params["types"] = list(proposal_type_ids)
-    if exclude_item_ids:
-        where.append("NOT (i.id = ANY(:exclude))")
-        params["exclude"] = list(exclude_item_ids)
-    # Only constant SQL fragments are joined here; every value is a bound parameter.
-    allowed = "SELECT c.id FROM library_chunks c JOIN library_items i ON i.id = c.item_id WHERE " + " AND ".join(where)  # noqa: S608
+    allowed = allowed_chunks(
+        tenant_id=tenant_id,
+        domain_ids=domain_ids,
+        approved_only=approved_only,
+        proposal_type_ids=proposal_type_ids,
+        exclude_item_ids=exclude_item_ids,
+    )
     ranks: dict[uuid.UUID, float] = {}
     tsq = ts_query(query)
     if tsq:
-        rows = db.execute(
-            text(
-                "SELECT c.id FROM library_chunks c, to_tsquery('simple', :tsq) q "  # noqa: S608 - fixed SQL, bound values
-                f"WHERE c.id IN ({allowed}) AND c.tsv @@ q ORDER BY ts_rank_cd(c.tsv, q) DESC LIMIT :n"
-            ),
-            {**params, "tsq": tsq},
-        ).scalars()
-        for rank, cid in enumerate(rows, start=1):
+        q = func.to_tsquery("simple", tsq)
+        stmt = (
+            select(LibraryChunk.id)
+            .where(LibraryChunk.id.in_(allowed), LibraryChunk.tsv.op("@@")(q))
+            .order_by(func.ts_rank_cd(LibraryChunk.tsv, q).desc())
+            .limit(CANDIDATES)
+        )
+        for rank, cid in enumerate(db.execute(stmt).scalars(), start=1):
             ranks[cid] = ranks.get(cid, 0.0) + 1.0 / (RRF_K + rank)
     if query_vector is not None:
-        rows = db.execute(
-            text(
-                "SELECT c.id FROM library_chunks c "  # noqa: S608 - fixed SQL, bound values
-                f"WHERE c.id IN ({allowed}) AND c.embedding IS NOT NULL "
-                "ORDER BY c.embedding <=> CAST(:qv AS vector) LIMIT :n"
-            ),
-            {**params, "qv": vector_literal(query_vector)},
-        ).scalars()
-        for rank, cid in enumerate(rows, start=1):
+        distance = LibraryChunk.embedding.op("<=>", return_type=Float)(literal(query_vector, Vector(EMBED_DIM)))
+        stmt = (
+            select(LibraryChunk.id)
+            .where(LibraryChunk.id.in_(allowed), LibraryChunk.embedding.is_not(None))
+            .order_by(distance)
+            .limit(CANDIDATES)
+        )
+        for rank, cid in enumerate(db.execute(stmt).scalars(), start=1):
             ranks[cid] = ranks.get(cid, 0.0) + 1.0 / (RRF_K + rank)
     if not ranks:
         return []
-    rows2 = db.execute(
-        text(
-            "SELECT c.id, c.item_id, i.name, c.page_from, c.page_to, c.heading, c.text, c.business_domain_id, "
-            "c.is_shared FROM library_chunks c JOIN library_items i ON i.id = c.item_id WHERE c.id = ANY(:ids)"
-        ),
-        {"ids": list(ranks)},
+    rows = db.execute(
+        select(
+            LibraryChunk.id,
+            LibraryChunk.item_id,
+            LibraryItem.name,
+            LibraryChunk.page_from,
+            LibraryChunk.page_to,
+            LibraryChunk.heading,
+            LibraryChunk.text,
+            LibraryChunk.business_domain_id,
+            LibraryChunk.is_shared,
+        )
+        .join(LibraryItem, LibraryItem.id == LibraryChunk.item_id)
+        .where(LibraryChunk.id.in_(list(ranks)))
     ).all()
-    hits = sorted(
-        (Hit(r[0], r[1], r[2], r[3], r[4], r[5], r[6], ranks[r[0]], r[7], r[8]) for r in rows2),
-        key=lambda h: -h.score,
-    )
+    hits = sorted((Hit(*r[:7], ranks[r[0]], r[7], r[8]) for r in rows), key=lambda h: -h.score)
     out: list[Hit] = []
     per: dict[uuid.UUID, int] = {}
     for h in hits:

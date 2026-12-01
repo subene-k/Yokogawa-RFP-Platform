@@ -122,6 +122,8 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | POST | `/chat/threads/{tid}/messages` | Ask (streams answer via SSE, with citations) |
 
 ### 2.10 Content library
+
+*Implemented in Phase 5:* `GET/POST /library/items` (multipart: files + JSON `data` with domain, proposalTypes, folder, notes, approve, relativePaths; ZIPs and folders keep their structure), `GET/PATCH /library/items/{id}` (approval, tags, proposal types, name, notes, folder; `If-Match`), `POST /library/items/{id}/archive|restore|reindex|retag`, `POST /library/items/{id}/share {shared, reason}`, `POST /library/items/{id}/versions`, `GET /library/items/{id}/pages/{n}`, `GET /library/items/{id}/download`, `POST /library/search`, `GET /library/taxonomy`, `POST /library/taxonomy/{key}/values`, `PATCH /library/taxonomy/values/{id}`, `GET/PUT /library/guidelines/{domain}`. Drafting: `POST /sections/{sid}/draft`, `POST /sections/{sid}/refine`, `GET /sections/{sid}/library-matches`, `POST /sections/{sid}/responses/from-library`, `POST /sections/{sid}/publish`, `POST /rfps/{id}/bulk-draft`, `GET /rfps/{id}/bulk-draft/latest`, `POST /rfps/{id}/bulk-draft/{run}/pause|resume`, `GET/PUT /rfps/{id}/settings`. Gateway: `POST /v1/embed`.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/library/items` | Search + filters (domain, content type, format, source, industry, product L1/L2, outcome, status), pagination |

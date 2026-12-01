@@ -251,6 +251,7 @@ def _save(
     passages: list[Passage],
     guidelines: RfpGuideline | None,
     instruction: str | None = None,
+    previous_status: str | None = None,
 ) -> SectionResponse:
     current = db.execute(
         select(SectionResponse).where(SectionResponse.section_id == s.id, SectionResponse.is_current.is_(True))
@@ -293,7 +294,7 @@ def _save(
                     snippet=p.text[:1200],
                 )
             )
-    if s.status == "approved":
+    if s.status == "approved" or previous_status == "approved":
         s.needs_reapproval = True
     s.status = "drafted"
     s.draft_error = None
@@ -315,6 +316,7 @@ def draft_section(
     user_id: uuid.UUID,
     principal_domains: frozenset[uuid.UUID],
     instruction: str | None = None,
+    previous_status: str | None = None,
 ) -> DraftOutcome:
     """Draft (``instruction`` None) or refine the current answer of one section. Raises on AI errors."""
     s = db.get(Section, section_id)
@@ -429,6 +431,7 @@ def draft_section(
         passages=passages,
         guidelines=guidelines,
         instruction=instruction,
+        previous_status=previous_status,
     )
     audit.record(
         db,

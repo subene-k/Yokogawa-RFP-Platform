@@ -32,7 +32,7 @@ flowchart LR
   API --> GW[AI Gateway]
   WK --> GW
   GW -->|allow-listed egress| LLM[Claude via<br/>Yokogawa-approved endpoint]
-  GW --> EMB[Embedding model<br/>self-hosted or approved API]
+  GW --> EMB[Embedder service<br/>self-hosted bge-m3, Phase 5]
   IDP[Entra ID / Okta] -. OIDC .- W
   IDP -. token validation .- API
 ```
@@ -131,7 +131,7 @@ Structured JSON logs with request/job correlation IDs (no document content in lo
 | Search | Hybrid: Postgres FTS + vector, RRF fusion, optional reranker | Vector-only | Part numbers, clause IDs and standards (IEC 61508) need lexical match |
 | Parsing | Docling (MIT) + Tesseract (Apache-2.0) + vision fallback | Unstructured, PyMuPDF (AGPL — rejected) | Licence-clean, layout-aware |
 | DOCX | python-docx + docxtpl-style placeholder engine + LibreOffice for TOC/PDF | docx4j, Aspose (commercial) | Permissive, in-process; LibreOffice fidelity validated by golden tests; Aspose kept as fallback option if fidelity fails |
-| Embeddings | Multilingual (candidate: bge-m3, MIT, self-hosted) | bge-small-en (Scopewright), Voyage/OpenAI | Content includes Russian, Vietnamese, Korean; keeps data in-house |
+| Embeddings | **Chosen (D-048): BAAI bge-m3, MIT, self-hosted** in the `embedder` service | bge-small-en (Scopewright), Voyage/OpenAI | Content includes Russian, Vietnamese, Korean; keeps data in-house |
 | Auth | OIDC | SAML | Simpler, well-maintained libs; avoids Scopewright's SAML gaps |
 | Frontend | React + TanStack | Next.js | SPA behind SSO; no SSR need |
 

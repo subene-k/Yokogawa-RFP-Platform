@@ -10,6 +10,7 @@ An enterprise, AI-assisted RFP (tender) response platform for Yokogawa's **RSBM*
 |---|---|
 | `backend/` | FastAPI API, Celery worker tasks, SQLAlchemy models, Alembic migrations, tests |
 | `gateway/` | AI Gateway service: the only component allowed to hold model credentials |
+| `embedder/` | Self-hosted embedding service (BAAI bge-m3), called only by the gateway; the model runtime is installed in its Docker image |
 | `web/` | React + TypeScript + Vite + Tailwind + TanStack front end |
 | `infra/docker/` | Docker Compose stack, Dockerfiles, nginx config |
 | `docs/` | Phase 0 discovery and design documents, decision log, phase reports |

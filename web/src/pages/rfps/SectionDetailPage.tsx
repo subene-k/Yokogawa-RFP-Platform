@@ -1,9 +1,9 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { AlertTriangle, ArrowLeft, Check, Clock, Copy, History, Info, MessageSquare, Pencil, Send, Trash2, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, Check, Clock, Copy, History, Info, MessageSquare, Pencil, Send, Sparkles, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
-import type { SectionDetail, SectionItem } from '@/api/types'
+import type { ResponseOut, SectionDetail, SectionItem } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { CitationChips, SourceViewerProvider } from '@/components/rfp/Citations'
 import { Avatar, Badge } from '@/components/ui/Badge'
@@ -23,6 +23,7 @@ import {
   SECTION_TYPES,
   STATUS_LABEL,
   STATUS_TONE,
+  draftBusy,
   typeLabel,
   useActivity,
   useSection,
@@ -31,6 +32,7 @@ import {
   type AssigneeRole,
   type SectionAction,
 } from './requirements.api'
+import { useLibraryMatches } from '@/pages/library/library.api'
 import { useAssignableUsers, useRfp } from './rfps.api'
 
 /** Emplay section detail: outline, requirement text from the RFP, response versions, review, assignees. */
@@ -118,6 +120,7 @@ function SectionView({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
         <div className="space-y-4">
           <RequirementCard s={s} />
           {s.nodeKind === 'leaf' && <ResponseCard rfpId={rfpId} d={d} />}
+          {s.nodeKind === 'leaf' && (s.nodeRole === 'requirement' || s.nodeRole === 'evaluation_criteria') && <LibraryMatchesCard rfpId={rfpId} d={d} />}
           <CommentsCard rfpId={rfpId} d={d} />
           {d.reviews.length > 0 && <ReviewHistory d={d} />}
         </div>
@@ -204,7 +207,7 @@ function RequirementCard({ s }: { s: SectionItem }) {
 function ResponseCard({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
   const s = d.section
   const caps = d.capabilities
-  const { me } = useAuth()
+  const { me, can } = useAuth()
   const toast = useToast()
   const { run, pending } = useRun(rfpId, s.id)
   const current = d.responses.find((r) => r.isCurrent) ?? null
@@ -264,6 +267,14 @@ function ResponseCard({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
         {s.status === 'changes_requested' && (
           <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Changes were requested. See the comments, revise the answer and submit again.</div>
         )}
+        {draftBusy(s.status) && (
+          <div role="status" className="flex items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+            <Spinner size="sm" /> {s.status === 'queued' ? 'Queued for AI drafting…' : 'AI is drafting from approved library content…'} This page updates automatically.
+          </div>
+        )}
+        {s.draftError && !draftBusy(s.status) && (
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">The last AI draft failed: {s.draftError}</div>
+        )}
         {editing ? (
           <div className="space-y-2">
             <textarea aria-label="Response text" rows={8} value={draft} onChange={(e) => setDraft(e.target.value)} className="block w-full rounded-md border border-border px-3 py-2 text-sm" />
@@ -284,13 +295,19 @@ function ResponseCard({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
             <div className="text-xs text-muted">
               {shown.createdBy?.displayName ?? 'Unknown'} · {formatDateTime(shown.createdAt)}{shown.isCurrent ? '' : ' · earlier version'}
             </div>
-            <p className="text-sm whitespace-pre-wrap text-ink" data-testid="response-body">{shown.body}</p>
+            <AnswerBody r={shown} />
           </>
         ) : (
           <p className="text-sm text-muted">No answer yet.</p>
         )}
         {!editing && (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+            {caps.canRespond && d.aiEnabled && (
+              <Button size="sm" icon={<Sparkles className="h-4 w-4" />} disabled={draftBusy(s.status)} loading={pending}
+                onClick={() => run({ kind: 'draft' }, current ? 'Regenerating with AI…' : 'Drafting with AI…')}>
+                {current ? 'Regenerate' : 'Draft with AI'}
+              </Button>
+            )}
             {caps.canRespond && <Button size="sm" variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={startEdit}>{current ? 'Edit' : 'Write answer'}</Button>}
             {shown && (
               <Button size="sm" variant="ghost" icon={<Copy className="h-4 w-4" />} onClick={() => void navigator.clipboard?.writeText(shown.body).then(() => toast.success('Copied.'))}>Copy</Button>
@@ -301,11 +318,15 @@ function ResponseCard({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
             {caps.canSubmit && <Button size="sm" icon={<Send className="h-4 w-4" />} loading={pending} onClick={() => run({ kind: 'submit' }, 'Submitted for review.')}>Submit for review</Button>}
             {caps.canReview && <Button size="sm" icon={<Check className="h-4 w-4" />} loading={pending} onClick={() => run({ kind: 'approve' }, 'Section approved.')}>Approve section</Button>}
             {caps.canReview && <Button size="sm" variant="secondary" onClick={() => setChanges(true)}>Request changes</Button>}
+            {s.status === 'approved' && !s.needsReapproval && (caps.canEditDetails || can('manage_library')) && (
+              <Button size="sm" variant="secondary" icon={<BookOpen className="h-4 w-4" />} onClick={() => run({ kind: 'publish' }, 'Published to the Content Library as a draft for curation.')}>Publish to library</Button>
+            )}
             {authorIsMe && !caps.canReview && (s.status === 'drafted' || s.status === 'submitted') && (
               <span className="self-center text-xs text-muted">You wrote this answer, so the section owner or another reviewer must approve it.</span>
             )}
           </div>
         )}
+        {!editing && caps.canRespond && d.aiEnabled && current && !draftBusy(s.status) && <RefineBox onRefine={(instruction) => run({ kind: 'refine', instruction }, 'Refining with AI…')} pending={pending} />}
       </CardBody>
       {changes && (
         <Modal
@@ -575,5 +596,100 @@ function ActivityModal({ sid, onClose }: { sid: string; onClose: () => void }) {
         </ul>
       )}
     </Modal>
+  )
+}
+
+
+const ORIGIN_LABEL: Record<string, string> = { human: 'Written by hand', ai_draft: 'AI draft', ai_refine: 'AI refinement', library_seed: 'From library' }
+
+/** Answer text with source chips per paragraph; paragraphs without a source are flagged for checking. */
+export function AnswerBody({ r: raw }: { r: ResponseOut }) {
+  const r = { ...raw, citations: raw.citations ?? [], unsupported: raw.unsupported ?? [], gaps: raw.gaps ?? [], droppedCitations: raw.droppedCitations ?? 0 }
+  const paras = r.body.split('\n\n')
+  const ai = r.origin !== 'human'
+  return (
+    <div className="space-y-2">
+      {ai && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <Badge tone="brand">{ORIGIN_LABEL[r.origin] ?? r.origin}</Badge>
+          {r.confidence != null && <Badge tone="neutral">Confidence {r.confidence}%</Badge>}
+          {r.unsupported.length > 0 && <Badge tone="warning">{r.unsupported.length} paragraph(s) without a source</Badge>}
+          {r.droppedCitations > 0 && <span className="text-muted">{r.droppedCitations} invalid reference(s) removed</span>}
+          {r.guidelineVersion != null && <span className="text-muted">guidelines v{r.guidelineVersion}</span>}
+          {r.model && <span className="text-muted">{r.model}</span>}
+          {r.refineInstruction && <span className="text-muted">“{r.refineInstruction}”</span>}
+        </div>
+      )}
+      <div data-testid="response-body" className="space-y-2 text-sm text-ink">
+        {paras.map((p, i) => {
+          const cites = r.citations.filter((c) => c.paragraph === i)
+          const flagged = ai && r.unsupported.includes(i)
+          return (
+            <p key={i} className={`whitespace-pre-wrap ${flagged ? 'rounded border-l-4 border-amber-400 bg-amber-50 pl-2' : ''}`}>
+              {p}
+              {cites.map((c) => <sup key={c.label} className="ml-1 text-[10px] font-semibold text-cyan-800" title={`${c.itemName}${c.pageFrom ? `, p.${c.pageFrom}` : ''}`}>[{c.label}]</sup>)}
+              {flagged && <span className="ml-2 text-[11px] text-amber-800">No sources — verify before approving</span>}
+            </p>
+          )
+        })}
+      </div>
+      {r.gaps.length > 0 && (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <div className="font-semibold">Gaps the library does not cover</div>
+          <ul className="list-disc pl-4">{r.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+        </div>
+      )}
+      {r.citations.length > 0 && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-primary">References ({new Set(r.citations.map((c) => c.label)).size})</summary>
+          <ul className="mt-1 space-y-1">
+            {[...new Map(r.citations.map((c) => [c.label, c])).values()].map((c) => (
+              <li key={c.label} className="rounded bg-slate-50 p-2"><span className="font-semibold">[{c.label}] {c.itemName}{c.pageFrom ? `, p.${c.pageFrom}` : ''}</span><p className="mt-0.5 line-clamp-3 text-muted">{c.snippet}</p></li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+function RefineBox({ onRefine, pending }: { onRefine: (instruction: string) => void; pending: boolean }) {
+  const [text, setText] = useState('')
+  const send = () => { if (text.trim().length >= 3) { onRefine(text.trim()); setText('') } }
+  return (
+    <div className="flex gap-2 border-t border-border pt-3">
+      <textarea aria-label="Ask AI to refine" rows={2} value={text} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send() }}
+        placeholder="Ask AI to refine, expand or rephrase (Ctrl+Enter). Creates a new version." className="block w-full rounded-md border border-border px-3 py-2 text-sm" />
+      <Button size="sm" variant="secondary" icon={<Sparkles className="h-4 w-4" />} disabled={text.trim().length < 3} loading={pending} onClick={send}>Refine</Button>
+    </div>
+  )
+}
+
+/** Emplay "Relevant Library Answers": approved content of this RFP's domains (and shared), past answers first. */
+function LibraryMatchesCard({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
+  const matches = useLibraryMatches(d.section.id, true)
+  const { run, pending } = useRun(rfpId, d.section.id)
+  return (
+    <Card>
+      <CardHeader title="Relevant library content" description="Approved content from this RFP's domains and shared content, filtered by its proposal types." />
+      <CardBody>
+        {matches.isPending ? <Spinner size="sm" className="text-brand" /> : matches.isError ? <ErrorState error={matches.error} /> : matches.data.length === 0 ? (
+          <p className="text-sm text-muted">No approved library content matches this requirement yet.</p>
+        ) : (
+          <ul className="space-y-2" aria-label="Library matches">
+            {matches.data.map((m) => (
+              <li key={m.chunkId} className="rounded-md border border-border p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{m.itemName}{m.pageFrom ? `, p.${m.pageFrom}` : ''} {m.kind === 'answer' && <Badge tone="info">Past answer</Badge>} {m.isShared && <Badge tone="neutral">Shared</Badge>}</span>
+                  {d.capabilities.canRespond && <Button size="sm" variant="ghost" loading={pending} onClick={() => run({ kind: 'seed', chunkId: m.chunkId }, 'Saved as a new version from the library.')}>Use as starting point</Button>}
+                </div>
+                <p className="mt-1 line-clamp-3 text-xs text-muted">{m.snippet}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
   )
 }

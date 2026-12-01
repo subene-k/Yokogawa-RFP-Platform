@@ -236,6 +236,7 @@ def _draft_one(
             user_id=user_id,
             principal_domains=domains,
             instruction=instruction,
+            previous_status=previous_status,
         )
         return True
     except Exception as exc:  # noqa: BLE001 - one failed section never stops the others; reason shown on the section

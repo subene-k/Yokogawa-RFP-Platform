@@ -10,7 +10,7 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 |---|---|---|---|---|
 | Q-01 | **Scope and dates.** The Scopewright notes cite a pilot timeline (internal testing 2nd week of Dec 2026; results last week of Jan 2027). The phased plan needs ~24–30 weeks. What is the MVP cut and target date? | Follow phased roadmap; agree MVP = Phases 1–9 | SA | DEVELOPMENT_ROADMAP |
 | Q-02 | **Identity provider:** Entra ID or Okta (OIDC)? JIT provisioning or SCIM; mapping of IdP groups to app roles and domains | OIDC generic; local login in dev only | Y-IT | FA-14, OQ-BR-13, RP-12 |
-| Q-03 | **Model endpoint — resolved 1 Dec 2026 (user): Anthropic API (direct).** Only the AI Gateway holds the API key (in its own environment, never in chat or Git). Production hosting (Yokogawa Azure vs other private cloud) and embedding-model hosting are still open. | Self-hosted embeddings until decided | User / Y-IT | OQ-BR-12 |
+| Q-03 | **Model endpoint — resolved 1 Dec 2026 (user): Anthropic API (direct).** Only the AI Gateway holds the API key (in its own environment, never in chat or Git). Production hosting (Yokogawa Azure vs other private cloud) is still open. *Embedding model: self-hosted bge-m3 (user, 2 Dec 2026, D-048).* | Self-hosted embeddings until decided | User / Y-IT | OQ-BR-12 |
 | Q-04 | ~~Data-use approval for AI processing of real tenders~~ **Resolved 1 Dec 2026 (user): yes.** Real tender text may be processed by AI through the AI Gateway (PII redaction, audit, approved endpoint). Repository, CI and test fixtures still use fictional data only. | — | User | OQ-BR-15, OQ-BR-08 |
 | Q-05 | ~~Scopewright licence/IP: may code be reused?~~ **Resolved 1 Dec 2026:** Scopewright is a **reference only**. No code is copied or ported, so its licence/IP status no longer blocks us. | — | User | FA-01, SCOPEWRIGHT §6 |
 | Q-06 | **Domain isolation strength:** row-level filters + RLS + per-domain vector index (proposed), or physically separate schemas/databases? | Row-level + RLS + leakage tests | SA / Y-IT | FA-12 |
@@ -95,3 +95,11 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 |---|---|---|---|---|
 | Q-43 | *(Partly resolved 1 Dec 2026: one live extraction check allowed and passed — D-046. Full live use still waits for your confirmation.)* **Live AI go-ahead:** when testing is complete, confirm that the Docker stack may switch to `YRFP_GW_PROVIDER=anthropic`. The new requirements-extraction schema then needs one live check (D-038). | Mock only until you confirm (D-039) | Y / SA | D-039 |
 | ~~Q-44~~ | **Resolved 1 Dec 2026 (user):** the section owner and the RFP owner may approve their own answer; contributors need someone else. See D-045. | — | — | D-043, D-045 |
+
+## 10. Raised in Phase 5
+
+| ID | Question | Proposed default | Owner | Refs |
+|---|---|---|---|---|
+| Q-45 | **Library curation rights:** should Managers keep `manage_library` (approve and curate library content in their domains), or should it be Admin + a dedicated "Library Curator" capability only (Phase 0 proposal)? | Managers keep it (current matrix); Admins can switch it off in Manage Users | Y | D-051, USER_ROLES §4.3 |
+| Q-46 | **Live drafting check:** the drafting and auto-tag schemas have not been checked against the live Anthropic API (mock only, D-039). Allow one live draft + one live auto-tag call on fictional content? | Mock only until you confirm | Y / SA | D-038, D-039 |
+| Q-47 | **Real library content:** which document sets (GS, brochures, certificates, past proposals) should be loaded first for each domain, and who curates them? | Start with a small approved set per proposal type | Y-R / Y-D | M12 |

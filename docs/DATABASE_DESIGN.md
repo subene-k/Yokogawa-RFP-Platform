@@ -105,6 +105,8 @@ erDiagram
 
 ### 3.5 Content library
 
+*Implemented in Phase 5 (migration `0006_content_library`, additive). Differences: approval (`draft/approved/outdated`) and indexing status are separate columns; versions use `root_id` / `superseded_by_id`; `library_pages` keeps page text for preview; `library_chunks.embedding` is `vector(1024)` (bge-m3) with one HNSW cosine index plus SQL domain filter; `tsv` is a generated `simple` tsvector; new tables `rfp_guidelines`, `domain_guidelines`, `draft_runs`, `response_citations`; `responses` gained AI columns (gaps, unsupported, confidence, model, refine instruction, guideline version, dropped citations, seed item); `sections.draft_error`. `ingestion_jobs` is covered by the generic `jobs` table.*
+
 | Table | Key columns | Notes |
 |---|---|---|
 | `library_items` | id, tenant_id, business_domain_id, is_shared, shared_approved_by/at, name, source (`upload`,`corpus`,`rfp_publish`), sub_folder, relative_path, kind, format, storage_key, sha256 UNIQUE(tenant, domain, sha256), size_bytes, status (`uploaded`,`processing`,`indexed`,`failed`,`outdated`,`archived`), version_no, supersedes_id, notes, rating, template_status, indexed_at, embedding_model | Emplay item fields + domain + versioning |
