@@ -2,6 +2,13 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-01 — Decisions recorded at Phase 2 review (user)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D-022 | **Uploaded files will move to S3-compatible object storage.** The local-disk storage used now is an interim step. | The `Storage` protocol (D-016) gets an S3 adapter. It is scheduled before any multi-node or production deployment. The local adapter stays for development and tests. |
+| D-021 | **Real tender text may be processed by AI** (open question Q-04 resolved). | From Phase 3, uploaded tender documents are sent for summary and extraction, only through the AI Gateway (PII redaction, injection defence, content-free audit). Repository, CI and test fixtures remain fictional. Q-03 (which Claude endpoint and key) is still needed to switch from the mock provider to the real one. |
+
 ## 2026-12-01 — Phase 2 implementation decisions
 
 | # | Decision | Context / rationale | Consequence |
@@ -10,7 +17,7 @@ Architecture and process decisions, newest first. Each entry records the context
 | D-019 | **The business domain cannot be changed after an RFP is created.** The owner and team must belong to the RFP's domain. | Moving an RFP would move its confidential content between RSBM and DES. | To move an RFP, archive it and recreate it in the right domain (a deliberate, audited act). |
 | D-018 | **Status machine:** Emplay's 8 statuses. The system makes all transitions except "approved → submitted" (mark as submitted) and "submitted → in_progress" (reopen). An outcome (won, lost, no decision) can only be recorded once the RFP is submitted. | Statuses reflect real work done in later phases (extraction, drafting, review). | Home tiles roll up statuses deterministically (`rfps/status.py`). |
 | D-017 | **Archive, not delete:** RFPs are soft-archived and can be restored. Files are soft-removed. The main document is locked: it cannot be removed and its role cannot change. | Audit and traceability. Emplay offers delete; Yokogawa needs a history of every change. | Archived RFPs are excluded from lists and tiles, and can be listed with the "Archived" filter. |
-| D-016 | **File storage:** a `Storage` protocol with `LocalStorage` (opaque server-generated keys, path-traversal-proof). An S3 or Azure Blob adapter is required before multi-node production. | No object store on this workstation. One node is enough for the pilot. | Compose mounts a shared `filestore` volume for the API and worker. |
+| D-016 | **File storage:** a `Storage` protocol with `LocalStorage` (opaque server-generated keys, path-traversal-proof). An S3 adapter is required before multi-node production (confirmed: D-022). | No object store on this workstation. One node is enough for the pilot. | Compose mounts a shared `filestore` volume for the API and worker. |
 | D-015 | **Upload validation is by content:** magic bytes must match an allow-listed extension. Executables and macro-enabled Office files are rejected, and so are empty or oversized files (200 MB default). **ClamAV INSTREAM scan, fail-closed.** Production requires `YRFP_VIRUS_SCAN=clamav`. In dev, scanning is `off` and files show "Not scanned (dev)". | OWASP file-upload guidance. | Files can be downloaded only when their scan status is `clean` or `skipped`. Downloads are always `Content-Disposition: attachment` with `nosniff`. |
 | D-014 | **If the main document is rejected, the RFP is not created** and nothing is stored. Rejected supporting files are reported per file and audited. | Avoids RFPs without their source document, and orphaned objects in storage. | The main document is validated before any other file. |
 | D-013 | **Browser E2E uses Playwright with the locally installed Chrome** (`channel: 'chrome'`). No browser binaries are downloaded. Runs against the running dev stack. | Phase 1 was verified over HTTP only. Browser tests in Phase 2 found two real UI defects (see the Phase 2 report §7). | E2E needs a running stack plus `E2E_ADMIN_PASSWORD`. It is not yet part of CI (needs Compose in CI). |
