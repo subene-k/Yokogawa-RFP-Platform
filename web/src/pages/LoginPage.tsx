@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useSearch } from '@tanstack/react-router'
 import { LogIn, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
@@ -16,15 +16,16 @@ const SSO_ERRORS: Record<string, string> = {
   not_provisioned: 'Your account is not enabled for this platform. Contact your administrator.',
 }
 
-/** Only allow same-app relative redirects (prevents open redirects). */
-function safeRedirect(value: unknown): string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/'
+/** Only allow same-app relative redirects (prevents open redirects and redirect loops back to /login). */
+export function safeRedirect(value: unknown): string {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/login')
+    ? value
+    : '/'
 }
 
 export function LoginPage() {
   const { me, loading } = useAuth()
   const search = useSearch({ strict: false }) as { redirect?: string; error?: string }
-  const navigate = useNavigate()
   const qc = useQueryClient()
   const config = useQuery({ queryKey: ['auth', 'config'], queryFn: () => apiFetch<AuthConfig>('/auth/config') })
 
@@ -42,11 +43,11 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await apiFetch<void>('/auth/login', { method: 'POST', body: { email, password }, silent401: true })
+      // Refreshing the session makes this page render <Navigate> to the target. A second imperative
+      // navigate() here would race with it (it caused a redirect loop), so there is exactly one redirect.
       await qc.invalidateQueries({ queryKey: ME_KEY })
-      await navigate({ to: safeRedirect(search.redirect), replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Sign-in failed.')
-    } finally {
       setSubmitting(false)
     }
   }

@@ -3,6 +3,7 @@
 from yrfp.models.audit import AuditEvent
 from yrfp.models.iam import AppRole, DomainMembership, Permission, RolePermission, User, UserSession
 from yrfp.models.jobs import Job
+from yrfp.models.rfp import Rfp, RfpFile, RfpMember
 from yrfp.models.tenancy import BusinessDomain, Tenant, TenantSettings
 
 __all__ = [
@@ -12,6 +13,9 @@ __all__ = [
     "DomainMembership",
     "Job",
     "Permission",
+    "Rfp",
+    "RfpFile",
+    "RfpMember",
     "RolePermission",
     "Tenant",
     "TenantSettings",

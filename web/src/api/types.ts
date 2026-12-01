@@ -18,6 +18,37 @@ export type Domain = S['BusinessDomainOut']
 export type TenantSettings = S['TenantSettingsOut']
 export type TenantSettingsUpdate = S['TenantSettingsUpdate']
 
+export type HomeCounts = S['HomeCounts']
+export type RfpListItem = S['RfpListItem']
+export type RfpDetail = S['RfpDetail']
+export type RfpFile = S['RfpFileOut']
+export type RfpCapabilities = S['RfpCapabilities']
+export type RfpUpdate = S['RfpUpdate']
+export type RfpCreateResult = S['RfpCreateResult']
+export type FilesAddResult = S['FilesAddResult']
+export type FileRejection = S['FileRejection']
+export type FileUpdate = S['FileUpdate']
+export type MemberOut = S['MemberOut']
+export type AssignableUser = S['AssignableUser']
+
+/** Sent as the JSON `data` field of the multipart create request (not part of the OpenAPI body schema). */
+export interface RfpCreate {
+  title: string
+  businessDomain: string
+  customer?: string | null
+  vertical?: string | null
+  referenceNumber?: string | null
+  tenderType?: TenderType | null
+  brief?: string | null
+  dueAt?: string | null
+  ownerId?: string | null
+  mainFileIndex?: number
+  includeInExtraction?: number[]
+}
+
+export const TENDER_TYPES = ['RFP', 'RFQ', 'RFI', 'Tender', 'EOI', 'Budgetary', 'Other'] as const
+export type TenderType = (typeof TENDER_TYPES)[number]
+
 export interface Page<T> {
   items: T[]
   total: number

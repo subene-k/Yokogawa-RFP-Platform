@@ -91,6 +91,7 @@ def test_production_configuration_refuses_unsafe_settings(overrides: dict, messa
         "oidc_client_id": "c",
         "oidc_client_secret": "s",
         "allowed_origins": ["https://rfp.example"],
+        "virus_scan": "clamav",  # required in prod since Phase 2
     }
     Settings(**good)  # baseline is valid
     with pytest.raises(ValidationError, match=message):

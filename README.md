@@ -2,7 +2,7 @@
 
 An enterprise, AI-assisted RFP (tender) response platform for Yokogawa's **RSBM** and **DES** business domains. Its functionality is modelled on the Emplay RFP Platform.
 
-**Status:** Phase 1 (Foundation) is delivered. See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) and [docs/phase-reports/](docs/phase-reports/).
+**Status:** Phase 2 (Home and RFP management) is delivered. See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) and [docs/phase-reports/](docs/phase-reports/).
 
 ## Repository layout
 
@@ -72,6 +72,18 @@ npx vite --host 127.0.0.1 --port 5173
 ```
 
 Then open http://127.0.0.1:5173.
+
+### Browser end-to-end tests
+
+Prerequisites:
+- the stack must be running;
+- Playwright drives your installed Google Chrome, so no browser download is needed.
+
+From `web\`, this sets `E2E_ADMIN_PASSWORD` to the dev admin password from `backend\.env` and runs the tests:
+
+```powershell
+$env:E2E_ADMIN_PASSWORD = ((Get-Content ..ackend\.env | Select-String '^YRFP_SEED_ADMIN_PASSWORD=') -split '=', 2)[1]; npm run e2e
+```
 
 ### Smoke test
 

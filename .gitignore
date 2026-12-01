@@ -33,3 +33,5 @@ web/node_modules/.tmp/
 Thumbs.db
 .idea/
 .vscode/
+test-results/
+playwright-report/

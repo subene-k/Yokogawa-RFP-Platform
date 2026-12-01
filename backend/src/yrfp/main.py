@@ -13,8 +13,10 @@ from yrfp.core.logging import configure_logging
 from yrfp.core.middleware import CSRFMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 from yrfp.domains.router import router as domains_router
 from yrfp.health.router import router as health_router
+from yrfp.home.router import router as home_router
 from yrfp.iam.router import router as iam_router
 from yrfp.jobs.router import router as jobs_router
+from yrfp.rfps.router import router as rfps_router
 from yrfp.settings.router import router as settings_router
 
 API_PREFIX = "/api/v1"
@@ -47,7 +49,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
 
     api = APIRouter(prefix=API_PREFIX)
-    for r in (health_router, auth_router, iam_router, domains_router, settings_router, audit_router, jobs_router):
+    for r in (
+        health_router,
+        auth_router,
+        iam_router,
+        domains_router,
+        settings_router,
+        audit_router,
+        jobs_router,
+        home_router,
+        rfps_router,
+    ):
         api.include_router(r)
     app.include_router(api)
     return app

@@ -1,0 +1,174 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import Field, field_validator
+
+from yrfp.core.schemas import ApiModel
+
+TenderType = Literal["RFP", "RFQ", "RFI", "Tender", "EOI", "Budgetary", "Other"]
+MemberRole = Literal["owner", "contributor", "reviewer"]
+FileRole = Literal["main", "tender_file", "knowledge_base", "reference_only"]
+AddableFileRole = Literal["tender_file", "knowledge_base", "reference_only"]
+Outcome = Literal["won", "lost", "no_decision"]
+
+
+def _blank_to_none(v: str | None) -> str | None:
+    if v is None:
+        return None
+    v = v.strip()
+    return v or None
+
+
+class RfpCreate(ApiModel):
+    title: str = Field(min_length=1, max_length=300)
+    business_domain: str = Field(min_length=1, max_length=16, description="Domain code, e.g. RSBM or DES")
+    customer: str | None = Field(default=None, max_length=300)
+    vertical: str | None = Field(default=None, max_length=120)
+    reference_number: str | None = Field(default=None, max_length=120)
+    tender_type: TenderType | None = None
+    brief: str | None = Field(default=None, max_length=10_000)
+    due_at: datetime | None = None
+    owner_id: str | None = Field(default=None, description="Defaults to the creator")
+    main_file_index: int = Field(default=0, ge=0, description="Which uploaded file is the main document")
+    include_in_extraction: list[int] = Field(default_factory=list, description="Indexes of supporting files to extract")
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Title is required")
+        return v
+
+    _norm = field_validator("customer", "vertical", "reference_number", "brief")(_blank_to_none)
+
+
+class RfpUpdate(ApiModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    customer: str | None = Field(default=None, max_length=300)
+    vertical: str | None = Field(default=None, max_length=120)
+    reference_number: str | None = Field(default=None, max_length=120)
+    tender_type: TenderType | None = None
+    brief: str | None = Field(default=None, max_length=10_000)
+    due_at: datetime | None = None
+    owner_id: str | None = None
+
+    _norm = field_validator("customer", "vertical", "reference_number", "brief")(_blank_to_none)
+
+
+class DomainBrief(ApiModel):
+    id: str
+    code: str
+    name: str
+
+
+class UserBrief(ApiModel):
+    id: str
+    display_name: str
+    email: str
+
+
+class RfpCapabilities(ApiModel):
+    can_edit: bool
+    can_manage_files: bool
+    can_manage_team: bool
+    can_archive: bool
+    can_transition: list[str]
+    can_record_outcome: bool
+
+
+class RfpListItem(ApiModel):
+    id: str
+    title: str
+    customer: str | None
+    reference_number: str | None
+    status: str
+    outcome: str | None
+    due_at: datetime | None
+    domain: DomainBrief
+    owner: UserBrief
+    created_by_name: str | None
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+    file_count: int
+
+
+class RfpFileOut(ApiModel):
+    id: str
+    role: str
+    filename: str
+    file_type: str
+    content_type: str
+    size_bytes: int
+    sha256: str
+    scan_status: str
+    include_in_extraction: bool
+    note: str | None
+    superseded_at: datetime | None
+    uploaded_by_name: str | None
+    created_at: datetime
+    downloadable: bool
+
+
+class MemberOut(ApiModel):
+    user: UserBrief
+    role: str
+    added_at: datetime
+
+
+class RfpDetail(RfpListItem):
+    vertical: str | None
+    tender_type: str | None
+    brief: str | None
+    outcome_reason: str | None
+    submitted_at: datetime | None
+    version: int
+    members: list[MemberOut]
+    files: list[RfpFileOut]
+    capabilities: RfpCapabilities
+
+
+class FileRejection(ApiModel):
+    filename: str
+    reason: str
+
+
+class RfpCreateResult(ApiModel):
+    rfp: RfpDetail
+    rejected_files: list[FileRejection]
+
+
+class FilesAddResult(ApiModel):
+    files: list[RfpFileOut]
+    rejected_files: list[FileRejection]
+
+
+class FileUpdate(ApiModel):
+    role: AddableFileRole | None = None
+    include_in_extraction: bool | None = None
+    note: str | None = Field(default=None, max_length=2000)
+    superseded: bool | None = None
+
+
+class MemberAdd(ApiModel):
+    user_id: str
+    role: Literal["contributor", "reviewer"]
+
+
+class TransitionRequest(ApiModel):
+    to: str
+
+
+class OutcomeRequest(ApiModel):
+    outcome: Outcome
+    reason: str | None = Field(default=None, max_length=4000)
+
+
+class AssignableUser(ApiModel):
+    id: str
+    display_name: str
+    email: str
+    role: str

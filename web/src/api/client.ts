@@ -69,6 +69,31 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return `${API_BASE}${path}${s ? `?${s}` : ''}`
 }
 
+/** Multipart upload (files). The browser sets the multipart boundary; we add the anti-forgery header. */
+export async function apiUpload<T>(path: string, form: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: { Accept: 'application/json', 'X-Requested-With': 'yrfp' },
+      credentials: 'same-origin',
+      body: form,
+    })
+  } catch {
+    throw new ApiError({ title: 'Network error', status: 0, detail: 'The upload could not reach the server.', code: 'network_error' })
+  }
+  const data: unknown = await res.json().catch(() => null)
+  if (!res.ok) {
+    if (res.status === 401) onUnauthorised?.()
+    const problem: Problem =
+      data && typeof data === 'object' && 'code' in data
+        ? (data as Problem)
+        : { title: res.statusText || 'Error', status: res.status, detail: res.statusText || 'Upload failed', code: 'http_error' }
+    throw new ApiError(problem)
+  }
+  return data as T
+}
+
 export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const method = opts.method ?? 'GET'
   const headers: Record<string, string> = { Accept: 'application/json' }

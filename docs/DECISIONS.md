@@ -2,6 +2,19 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-01 — Phase 2 implementation decisions
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-020 | **RFP visibility** = the RFP is in one of the user's domains AND (the user has the new `view_all_rfps` permission [Admin, Manager, Approver] OR is on the RFP team). **Management** (edit, files, team, archive, status) = the RFP owner OR the new `manage_rfps` permission [Admin, Manager]. Everything else returns 404. | Emplay shows Team Members only the RFPs they are assigned to; Managers manage everything. Owner/Contributor/Reviewer roles exist at RFP level now, and at section level from Phase 4. | Two new permissions are added by the idempotent seed. Visibility is enforced in SQL (`rfps.access.visibility_filter`). |
+| D-019 | **The business domain cannot be changed after an RFP is created.** The owner and team must belong to the RFP's domain. | Moving an RFP would move its confidential content between RSBM and DES. | To move an RFP, archive it and recreate it in the right domain (a deliberate, audited act). |
+| D-018 | **Status machine:** Emplay's 8 statuses. The system makes all transitions except "approved → submitted" (mark as submitted) and "submitted → in_progress" (reopen). An outcome (won, lost, no decision) can only be recorded once the RFP is submitted. | Statuses reflect real work done in later phases (extraction, drafting, review). | Home tiles roll up statuses deterministically (`rfps/status.py`). |
+| D-017 | **Archive, not delete:** RFPs are soft-archived and can be restored. Files are soft-removed. The main document is locked: it cannot be removed and its role cannot change. | Audit and traceability. Emplay offers delete; Yokogawa needs a history of every change. | Archived RFPs are excluded from lists and tiles, and can be listed with the "Archived" filter. |
+| D-016 | **File storage:** a `Storage` protocol with `LocalStorage` (opaque server-generated keys, path-traversal-proof). An S3 or Azure Blob adapter is required before multi-node production. | No object store on this workstation. One node is enough for the pilot. | Compose mounts a shared `filestore` volume for the API and worker. |
+| D-015 | **Upload validation is by content:** magic bytes must match an allow-listed extension. Executables and macro-enabled Office files are rejected, and so are empty or oversized files (200 MB default). **ClamAV INSTREAM scan, fail-closed.** Production requires `YRFP_VIRUS_SCAN=clamav`. In dev, scanning is `off` and files show "Not scanned (dev)". | OWASP file-upload guidance. | Files can be downloaded only when their scan status is `clean` or `skipped`. Downloads are always `Content-Disposition: attachment` with `nosniff`. |
+| D-014 | **If the main document is rejected, the RFP is not created** and nothing is stored. Rejected supporting files are reported per file and audited. | Avoids RFPs without their source document, and orphaned objects in storage. | The main document is validated before any other file. |
+| D-013 | **Browser E2E uses Playwright with the locally installed Chrome** (`channel: 'chrome'`). No browser binaries are downloaded. Runs against the running dev stack. | Phase 1 was verified over HTTP only. Browser tests in Phase 2 found two real UI defects (see the Phase 2 report §7). | E2E needs a running stack plus `E2E_ADMIN_PASSWORD`. It is not yet part of CI (needs Compose in CI). |
+
 ## 2026-12-01 — Phase 1 implementation decisions
 
 | # | Decision | Context / rationale | Consequence |

@@ -73,6 +73,22 @@ PERMISSIONS: list[PermissionDef] = [
         yokogawa=True,
     ),
     PermissionDef("view_audit", "View Audit Log", "admin", frozenset({A}), yokogawa=True),
+    PermissionDef(
+        "view_all_rfps",
+        "View All RFPs in My Domains",
+        "rfp",
+        frozenset({A, M, P}),
+        "Without it, users see only RFPs where they are on the team",
+        yokogawa=True,
+    ),
+    PermissionDef(
+        "manage_rfps",
+        "Manage Any RFP in My Domains",
+        "rfp",
+        frozenset({A, M}),
+        "Edit, archive and manage files and team of any RFP (RFP owners can always manage their own)",
+        yokogawa=True,
+    ),
 ]
 
 PERMISSION_KEYS = frozenset(p.key for p in PERMISSIONS)

@@ -57,6 +57,16 @@ class Settings(BaseSettings):
     # Celery
     celery_task_always_eager: bool = False
 
+    # File storage and uploads
+    storage_backend: Literal["local"] = "local"
+    storage_dir: str = ".devdata/storage"
+    max_upload_bytes: int = 200 * 1024 * 1024  # per file
+    max_files_per_request: int = 50
+    virus_scan: Literal["off", "clamav"] = "off"
+    clamav_host: str = "clamav"
+    clamav_port: int = 3310
+    clamav_timeout_seconds: float = 60.0
+
     @property
     def oidc_enabled(self) -> bool:
         return bool(self.oidc_issuer and self.oidc_client_id and self.oidc_client_secret)
@@ -80,6 +90,8 @@ class Settings(BaseSettings):
                 problems.append("YRFP_COOKIE_SECURE must be true outside dev/test")
             if any(o == "*" for o in self.allowed_origins):
                 problems.append("Wildcard origins are not allowed")
+            if self.virus_scan != "clamav":
+                problems.append("YRFP_VIRUS_SCAN must be 'clamav' outside dev/test")
             if problems:
                 raise ValueError("; ".join(problems))
         elif not key:

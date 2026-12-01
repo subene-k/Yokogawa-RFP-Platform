@@ -42,7 +42,7 @@ export const isGroup = (e: NavEntry): e is NavGroup => 'children' in e
 
 export const NAVIGATION: NavEntry[] = [
   { label: 'Home', to: '/', icon: Home },
-  { label: 'RFPs', to: '/rfps', icon: FileText, phase: 2, description: 'Create, track and manage RFPs.' },
+  { label: 'RFPs', to: '/rfps', icon: FileText, description: 'Create, track and manage RFPs.' },
   {
     label: 'Content Library',
     to: '/content-library',

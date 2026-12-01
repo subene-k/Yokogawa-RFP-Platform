@@ -177,6 +177,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activity */
+        get: operations["activity_api_v1_home_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts */
+        get: operations["counts_api_v1_home_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -206,6 +240,213 @@ export interface paths {
         /** Set Permission */
         put: operations["set_permission_api_v1_permissions_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rfps */
+        get: operations["list_rfps_api_v1_rfps_get"];
+        put?: never;
+        /** Create Rfp */
+        post: operations["create_rfp_api_v1_rfps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/assignable-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assignable Users */
+        get: operations["assignable_users_api_v1_rfps_assignable_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rfp */
+        get: operations["get_rfp_api_v1_rfps__rfp_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Rfp */
+        patch: operations["update_rfp_api_v1_rfps__rfp_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Rfp */
+        post: operations["archive_rfp_api_v1_rfps__rfp_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Files */
+        post: operations["add_files_api_v1_rfps__rfp_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove File */
+        delete: operations["remove_file_api_v1_rfps__rfp_id__files__file_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update File */
+        patch: operations["update_file_api_v1_rfps__rfp_id__files__file_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download File */
+        get: operations["download_file_api_v1_rfps__rfp_id__files__file_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Member */
+        put: operations["set_member_api_v1_rfps__rfp_id__members_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member */
+        delete: operations["remove_member_api_v1_rfps__rfp_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Record Outcome */
+        patch: operations["record_outcome_api_v1_rfps__rfp_id__outcome_patch"];
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Rfp */
+        post: operations["restore_rfp_api_v1_rfps__rfp_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition Rfp */
+        post: operations["transition_rfp_api_v1_rfps__rfp_id__transition_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -324,6 +565,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AssignableUser */
+        AssignableUser: {
+            /** Displayname */
+            displayName: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Role */
+            role: string;
+        };
         /** AuditEventOut */
         AuditEventOut: {
             /** Action */
@@ -363,6 +615,32 @@ export interface components {
             /** Oidcenabled */
             oidcEnabled: boolean;
         };
+        /** Body_add_files_api_v1_rfps__rfp_id__files_post */
+        Body_add_files_api_v1_rfps__rfp_id__files_post: {
+            /** Files */
+            files: string[];
+            /**
+             * Includeinextraction
+             * @default false
+             */
+            includeInExtraction: boolean;
+            /**
+             * Role
+             * @default tender_file
+             * @enum {string}
+             */
+            role: "tender_file" | "knowledge_base" | "reference_only";
+        };
+        /** Body_create_rfp_api_v1_rfps_post */
+        Body_create_rfp_api_v1_rfps_post: {
+            /**
+             * Data
+             * @description JSON-encoded RfpCreate
+             */
+            data: string;
+            /** Files */
+            files?: string[] | null;
+        };
         /** BusinessDomainOut */
         BusinessDomainOut: {
             /** Code */
@@ -376,6 +654,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DomainBrief */
+        DomainBrief: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** DomainRef */
         DomainRef: {
             /** Code */
@@ -385,10 +672,52 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** FileRejection */
+        FileRejection: {
+            /** Filename */
+            filename: string;
+            /** Reason */
+            reason: string;
+        };
+        /** FileUpdate */
+        FileUpdate: {
+            /** Includeinextraction */
+            includeInExtraction?: boolean | null;
+            /** Note */
+            note?: string | null;
+            /** Role */
+            role?: ("tender_file" | "knowledge_base" | "reference_only") | null;
+            /** Superseded */
+            superseded?: boolean | null;
+        };
+        /** FilesAddResult */
+        FilesAddResult: {
+            /** Files */
+            files: components["schemas"]["RfpFileOut"][];
+            /** Rejectedfiles */
+            rejectedFiles: components["schemas"]["FileRejection"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HomeCounts */
+        HomeCounts: {
+            /** Duethisweek */
+            dueThisWeek: number;
+            /** Inprogress */
+            inProgress: number;
+            /** New */
+            new: number;
+            /** Overdue */
+            overdue: number;
+            /** Readytoexport */
+            readyToExport: number;
+            /** Submitted */
+            submitted: number;
+            /** Total */
+            total: number;
         };
         /** JobOut */
         JobOut: {
@@ -462,10 +791,52 @@ export interface components {
             /** Sidebarcolor */
             sidebarColor: string;
         };
+        /** MemberAdd */
+        MemberAdd: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "contributor" | "reviewer";
+            /** Userid */
+            userId: string;
+        };
+        /** MemberOut */
+        MemberOut: {
+            /**
+             * Addedat
+             * Format: date-time
+             */
+            addedAt: string;
+            /** Role */
+            role: string;
+            user: components["schemas"]["UserBrief"];
+        };
+        /** OutcomeRequest */
+        OutcomeRequest: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "won" | "lost" | "no_decision";
+            /** Reason */
+            reason?: string | null;
+        };
         /** Page[AuditEventOut] */
         Page_AuditEventOut_: {
             /** Items */
             items: components["schemas"]["AuditEventOut"][];
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[RfpListItem] */
+        Page_RfpListItem_: {
+            /** Items */
+            items: components["schemas"]["RfpListItem"][];
             /** Page */
             page: number;
             /** Pagesize */
@@ -518,6 +889,167 @@ export interface components {
             permission: string;
             /** Role */
             role: string;
+        };
+        /** RfpCapabilities */
+        RfpCapabilities: {
+            /** Canarchive */
+            canArchive: boolean;
+            /** Canedit */
+            canEdit: boolean;
+            /** Canmanagefiles */
+            canManageFiles: boolean;
+            /** Canmanageteam */
+            canManageTeam: boolean;
+            /** Canrecordoutcome */
+            canRecordOutcome: boolean;
+            /** Cantransition */
+            canTransition: string[];
+        };
+        /** RfpCreateResult */
+        RfpCreateResult: {
+            /** Rejectedfiles */
+            rejectedFiles: components["schemas"]["FileRejection"][];
+            rfp: components["schemas"]["RfpDetail"];
+        };
+        /** RfpDetail */
+        RfpDetail: {
+            /** Archivedat */
+            archivedAt: string | null;
+            /** Brief */
+            brief: string | null;
+            capabilities: components["schemas"]["RfpCapabilities"];
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Createdbyname */
+            createdByName: string | null;
+            /** Customer */
+            customer: string | null;
+            domain: components["schemas"]["DomainBrief"];
+            /** Dueat */
+            dueAt: string | null;
+            /** Filecount */
+            fileCount: number;
+            /** Files */
+            files: components["schemas"]["RfpFileOut"][];
+            /** Id */
+            id: string;
+            /** Members */
+            members: components["schemas"]["MemberOut"][];
+            /** Outcome */
+            outcome: string | null;
+            /** Outcomereason */
+            outcomeReason: string | null;
+            owner: components["schemas"]["UserBrief"];
+            /** Referencenumber */
+            referenceNumber: string | null;
+            /** Status */
+            status: string;
+            /** Submittedat */
+            submittedAt: string | null;
+            /** Tendertype */
+            tenderType: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Version */
+            version: number;
+            /** Vertical */
+            vertical: string | null;
+        };
+        /** RfpFileOut */
+        RfpFileOut: {
+            /** Contenttype */
+            contentType: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Downloadable */
+            downloadable: boolean;
+            /** Filetype */
+            fileType: string;
+            /** Filename */
+            filename: string;
+            /** Id */
+            id: string;
+            /** Includeinextraction */
+            includeInExtraction: boolean;
+            /** Note */
+            note: string | null;
+            /** Role */
+            role: string;
+            /** Scanstatus */
+            scanStatus: string;
+            /** Sha256 */
+            sha256: string;
+            /** Sizebytes */
+            sizeBytes: number;
+            /** Supersededat */
+            supersededAt: string | null;
+            /** Uploadedbyname */
+            uploadedByName: string | null;
+        };
+        /** RfpListItem */
+        RfpListItem: {
+            /** Archivedat */
+            archivedAt: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Createdbyname */
+            createdByName: string | null;
+            /** Customer */
+            customer: string | null;
+            domain: components["schemas"]["DomainBrief"];
+            /** Dueat */
+            dueAt: string | null;
+            /** Filecount */
+            fileCount: number;
+            /** Id */
+            id: string;
+            /** Outcome */
+            outcome: string | null;
+            owner: components["schemas"]["UserBrief"];
+            /** Referencenumber */
+            referenceNumber: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** RfpUpdate */
+        RfpUpdate: {
+            /** Brief */
+            brief?: string | null;
+            /** Customer */
+            customer?: string | null;
+            /** Dueat */
+            dueAt?: string | null;
+            /** Ownerid */
+            ownerId?: string | null;
+            /** Referencenumber */
+            referenceNumber?: string | null;
+            /** Tendertype */
+            tenderType?: ("RFP" | "RFQ" | "RFI" | "Tender" | "EOI" | "Budgetary" | "Other") | null;
+            /** Title */
+            title?: string | null;
+            /** Vertical */
+            vertical?: string | null;
         };
         /** RoleOut */
         RoleOut: {
@@ -581,6 +1113,20 @@ export interface components {
             signupDomains?: string[] | null;
             /** Supportemail */
             supportEmail?: string | null;
+        };
+        /** TransitionRequest */
+        TransitionRequest: {
+            /** To */
+            to: string;
+        };
+        /** UserBrief */
+        UserBrief: {
+            /** Displayname */
+            displayName: string;
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
         };
         /** UserCreate */
         UserCreate: {
@@ -898,6 +1444,68 @@ export interface operations {
             };
         };
     };
+    activity_api_v1_home_activity_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counts_api_v1_home_counts_get: {
+        parameters: {
+            query?: {
+                domain?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_job_api_v1_jobs__job_id__get: {
         parameters: {
             query?: never;
@@ -969,6 +1577,508 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionMatrix"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rfps_api_v1_rfps_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: string[] | null;
+                domain?: string | null;
+                mine?: boolean;
+                archived?: boolean;
+                sort?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RfpListItem_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rfp_api_v1_rfps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_rfp_api_v1_rfps_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpCreateResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assignable_users_api_v1_rfps_assignable_users_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignableUser"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rfp_api_v1_rfps__rfp_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rfp_api_v1_rfps__rfp_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfpUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_rfp_api_v1_rfps__rfp_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_files_api_v1_rfps__rfp_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_files_api_v1_rfps__rfp_id__files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesAddResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_file_api_v1_rfps__rfp_id__files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_file_api_v1_rfps__rfp_id__files__file_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_file_api_v1_rfps__rfp_id__files__file_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_member_api_v1_rfps__rfp_id__members_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_api_v1_rfps__rfp_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_outcome_api_v1_rfps__rfp_id__outcome_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_rfp_api_v1_rfps__rfp_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_rfp_api_v1_rfps__rfp_id__transition_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpDetail"];
                 };
             };
             /** @description Validation Error */

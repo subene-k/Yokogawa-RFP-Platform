@@ -13,7 +13,7 @@ COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./
 RUN pip install --no-deps .
 
-RUN useradd --system --uid 10001 --home /app yrfp && chown -R yrfp /app
+RUN useradd --system --uid 10001 --home /app yrfp && mkdir -p /data/storage && chown -R yrfp /app /data
 USER yrfp
 EXPOSE 8000
 CMD ["uvicorn", "--factory", "yrfp.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

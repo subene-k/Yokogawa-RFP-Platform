@@ -62,3 +62,10 @@ describe('design system', () => {
     expect(initials('  ')).toBe('?')
   })
 })
+
+describe('cn', () => {
+  it('lets a later width override the base full width', async () => {
+    const { cn } = await import('@/lib/cn')
+    expect(cn('block w-full h-10', 'w-40')).toBe('block h-10 w-40')
+  })
+})

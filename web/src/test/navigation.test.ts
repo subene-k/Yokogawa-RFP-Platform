@@ -38,3 +38,14 @@ describe('navigation', () => {
     expect(routes.every((r) => r.startsWith('/'))).toBe(true)
   })
 })
+
+describe('safeRedirect', async () => {
+  const { safeRedirect } = await import('@/pages/LoginPage')
+  it('allows only same-app paths and never /login', () => {
+    expect(safeRedirect('/rfps?x=1')).toBe('/rfps?x=1')
+    expect(safeRedirect('//evil.example')).toBe('/')
+    expect(safeRedirect('https://evil.example')).toBe('/')
+    expect(safeRedirect('/login?redirect=/login')).toBe('/')
+    expect(safeRedirect(undefined)).toBe('/')
+  })
+})

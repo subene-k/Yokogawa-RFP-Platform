@@ -10,6 +10,7 @@ Development use only - never point this at staging or production.
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import sys
@@ -80,6 +81,28 @@ def main() -> int:
             headers={"If-Match": str(s["version"])},
         )
         check("tenant settings read/update", upd.status_code == 200)
+
+        # Phase 2: RFP management
+        pdf = bytes.fromhex("255044462d312e340a2525454f460a")  # minimal fictional PDF: "%PDF-1.4\n%%EOF\n"
+        before = c.get("/api/v1/home/counts").json()
+        created = c.post(
+            "/api/v1/rfps",
+            data={"data": json.dumps({"title": f"Smoke RFP {tag}", "businessDomain": "DES", "customer": "Fictional"})},
+            files=[("files", ("spec.pdf", pdf, "application/pdf"))],
+        )
+        check("create RFP with main document", created.status_code == 201, created.text[:200])
+        if created.status_code == 201:
+            rfp = created.json()["rfp"]
+            fid = rfp["files"][0]["id"]
+            check("main document stored", rfp["files"][0]["role"] == "main")
+            dl = c.get(f"/api/v1/rfps/{rfp['id']}/files/{fid}/download")
+            check("download main document", dl.status_code == 200 and dl.content == pdf)
+            after = c.get("/api/v1/home/counts").json()
+            check("home 'new' tile increments", after["new"] == before["new"] + 1)
+            found = c.get("/api/v1/rfps", params={"q": f"Smoke RFP {tag}"}).json()
+            check("RFP list search", found["total"] == 1)
+            arch = c.post(f"/api/v1/rfps/{rfp['id']}/archive")
+            check("archive RFP", arch.status_code == 200 and arch.json()["archivedAt"] is not None)
 
         job = c.post("/api/v1/system/diagnostic-job").json()
         check("diagnostic job via worker task", c.get(f"/api/v1/jobs/{job['id']}").json()["status"] == "succeeded")

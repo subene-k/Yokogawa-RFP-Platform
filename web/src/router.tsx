@@ -8,11 +8,14 @@ import { ManageUsersPage } from '@/pages/admin/ManageUsersPage'
 import { TenantSettingsPage } from '@/pages/admin/TenantSettingsPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
+import { RfpDetailPage } from '@/pages/rfps/RfpDetailPage'
+import { RfpListPage } from '@/pages/rfps/RfpListPage'
 import { ForbiddenPage, ModulePendingPage, NotFoundPage } from '@/pages/StatusPages'
 
 /** Pages implemented so far, keyed by route. Every other nav entry renders its "scheduled for phase N" page. */
 const IMPLEMENTED: Record<string, ComponentType> = {
   '/': HomePage,
+  '/rfps': RfpListPage,
   '/settings/users': ManageUsersPage,
   '/settings/tenant': TenantSettingsPage,
 }
@@ -43,7 +46,14 @@ const pageRoutes = allLeaves().map((item) =>
   createRoute({ getParentRoute: () => appRoute, path: item.to, component: () => <Guarded item={item} /> }),
 )
 
-const routeTree = rootRoute.addChildren([loginRoute, appRoute.addChildren(pageRoutes)])
+const rfpDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/rfps/$rfpId',
+  component: RfpDetailPage,
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
+})
+
+const routeTree = rootRoute.addChildren([loginRoute, appRoute.addChildren([...pageRoutes, rfpDetailRoute])])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 

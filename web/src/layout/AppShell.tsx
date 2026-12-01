@@ -8,10 +8,16 @@ import { Sidebar } from './Sidebar'
 /** Authenticated application frame: sidebar + header + routed page. */
 export function AppShell() {
   const { me, loading } = useAuth()
-  const href = useRouterState({ select: (s) => s.location.href })
+  const location = useRouterState({ select: (s) => s.location })
 
   if (loading) return <PageLoader label="Signing you in…" />
-  if (!me) return <Navigate to="/login" search={{ redirect: href === '/' ? undefined : href, error: undefined }} replace />
+  if (!me) {
+    // While the router transitions to /login this layout can render once more with the new location; never
+    // redirect again from there (that produced an ever-growing ?redirect= loop).
+    if (location.pathname.startsWith('/login')) return null
+    const target = location.href === '/' ? undefined : location.href
+    return <Navigate to="/login" search={{ redirect: target, error: undefined }} replace />
+  }
 
   return (
     <div className="flex h-full">

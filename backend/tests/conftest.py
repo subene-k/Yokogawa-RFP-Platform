@@ -53,6 +53,7 @@ from yrfp.auth import router as auth_router  # noqa: E402
 from yrfp.core.config import get_settings  # noqa: E402
 from yrfp.core.db import get_engine, session_factory  # noqa: E402
 from yrfp.core.security import hash_password  # noqa: E402
+from yrfp.files.storage import LocalStorage, set_storage  # noqa: E402
 from yrfp.main import create_app  # noqa: E402
 from yrfp.models import AppRole, BusinessDomain, DomainMembership, User  # noqa: E402
 from yrfp.seed import seed_reference_data  # noqa: E402
@@ -78,6 +79,9 @@ def _migrated() -> Iterator[None]:
 
 
 _TABLES = [
+    "rfp_files",
+    "rfp_members",
+    "rfps",
     "sessions",
     "domain_memberships",
     "users",
@@ -100,6 +104,14 @@ def _clean_db() -> Iterator[None]:
         conn.execute(text(f"TRUNCATE {', '.join(_TABLES)} CASCADE"))
         conn.execute(text("ALTER TABLE audit_events ENABLE TRIGGER USER"))
     auth_router._limiter = None  # reset login rate limiter between tests
+
+
+@pytest.fixture(autouse=True)
+def _storage(tmp_path: Path) -> Iterator[LocalStorage]:
+    storage = LocalStorage(tmp_path / "storage")
+    set_storage(storage)
+    yield storage
+    set_storage(None)
 
 
 @pytest.fixture

@@ -41,7 +41,6 @@ export function Sidebar() {
         'flex h-full shrink-0 flex-col bg-sidebar text-white transition-[width] duration-200',
         collapsed ? 'w-16' : 'w-60',
       )}
-      aria-label="Main navigation"
     >
       <div className="flex h-14 items-center gap-2 border-b border-white/10 px-4">
         <span className="text-lg font-extrabold tracking-wider">{collapsed ? 'Y' : 'YOKOGAWA'}</span>
@@ -52,7 +51,7 @@ export function Sidebar() {
         )}
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
+      <nav aria-label="Main navigation" className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
         {nav.map((entry) =>
           isGroup(entry) ? (
             <div key={entry.label} className="pt-1">
