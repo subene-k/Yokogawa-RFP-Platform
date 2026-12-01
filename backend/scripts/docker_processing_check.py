@@ -1,6 +1,7 @@
 """Phase 3 container check: run INSIDE the api container (it has Tesseract, LibreOffice and Pillow).
 
-    docker compose -f infra/docker/compose.yml exec -T -e YRFP_SEED_ADMIN_PASSWORD=... api python - < backend/scripts/docker_processing_check.py
+    docker compose -f infra/docker/compose.yml exec -T -e YRFP_SEED_ADMIN_PASSWORD=... api \
+        python - < backend/scripts/docker_processing_check.py
 
 Creates fictional documents, uploads them through the API and verifies: legacy .doc conversion, OCR of an
 image-only (scanned) PDF, ZIP unpacking, page storage and the summary flow. Development use only.
@@ -35,8 +36,8 @@ def build_documents(tmp: Path) -> dict[str, bytes]:
     src = tmp / "spec.docx"
     d.save(src)
     for fmt in ("pdf", "doc"):
-        subprocess.run(
-            ["soffice", "--headless", "--convert-to", fmt, "--outdir", str(tmp), str(src)],  # noqa: S603,S607
+        subprocess.run(  # noqa: S603 - fixed arguments, test-only script
+            ["soffice", "--headless", "--convert-to", fmt, "--outdir", str(tmp), str(src)],  # noqa: S607
             check=True,
             capture_output=True,
             timeout=180,
