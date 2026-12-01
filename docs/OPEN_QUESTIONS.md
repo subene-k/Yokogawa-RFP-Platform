@@ -80,3 +80,11 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 | H-01 | The Emplay reference credentials were pasted into the chat during discovery. Rotate that password. They were not stored in any file. |
 | H-02 | An empty stray file `D:\tmpq.py` was created by a discovery helper script, and the safety check blocked deleting it. Please delete it manually. |
 | H-03 | The Scopewright CI file is named `ci-wm.yys` and never runs. Inform the owner if that repository is still in use. |
+
+## 8. Raised in Phase 3
+
+| ID | Question | Proposed default | Owner | Refs |
+|---|---|---|---|---|
+| Q-40 | **Model per task:** keep Claude Opus 5.5 for every AI task, or use a cheaper model (for example Claude Haiku 5.5 or Sonnet 5.5) for light tasks such as file explainer notes? | Opus 5.5 everywhere until measured | Y / SA | D-025 |
+| Q-41 | **Data retention with Anthropic:** do Yokogawa's confidentiality rules require a Zero Data Retention agreement or a specific inference region (`inference_geo`) for tender text sent to the Anthropic API? | Standard Anthropic API terms; masking of e-mails/phones/IBANs in the gateway | Y-IT | D-021, D-026 |
+| Q-42 | **Names in documents:** is masking person names required (needs an NER model such as Presidio)? | Not masked in v1 | Y-IT | D-026 |
