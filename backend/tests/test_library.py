@@ -858,3 +858,17 @@ def test_daily_ai_budget_stops_billed_calls(
     d = as_admin.post(f"/api/v1/sections/{sid}/draft").json()
     assert "daily AI budget" in (d.get("detail") or d["section"].get("draftError") or "")
     assert len([r for r in gateway.requests if r["path"] == "/v1/complete"]) == before
+
+
+def test_keyword_tagging_uses_vocabulary_and_type_names_only() -> None:
+    """D-095: deterministic tagging for bulk loads (no AI call)."""
+    from types import SimpleNamespace
+
+    from yrfp.library.ingest import keyword_tags
+
+    vocab = {"industry": {"Oil & Gas": None, "Chemicals": None}, "contentType": {"Brochure": None, "Manual": None}}
+    types = [SimpleNamespace(code="DES-TMS", name="TMS"), SimpleNamespace(code="DES-BLENDING", name="Blending")]
+    text = "Terminal TMS brochure for oil & gas terminals. The TMS controls loading. Brochure."
+    data = keyword_tags(text, vocab, types)  # type: ignore[arg-type]
+    assert data == {"industry": "Oil & Gas", "contentType": "Brochure", "proposalTypes": ["DES-TMS"]}
+    assert keyword_tags("nothing relevant", vocab, types)["industry"] == "none"  # type: ignore[arg-type]

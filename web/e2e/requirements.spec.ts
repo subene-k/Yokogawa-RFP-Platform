@@ -13,7 +13,7 @@ const RUN = Date.now().toString(36)
 const REVIEWER_EMAIL = `e2e.reviewer.${RUN}@example.com`
 const REVIEWER_PASSWORD = `E2e-${RUN}-Review-9x!`
 
-// Checks the mock provider's deterministic answers ([MOCK ...] text, fixed verdicts): run with E2E_AI=mock against a
+// Checks the mock provider's deterministic answers (fixture texts, fixed verdicts): run with E2E_AI=mock against a
 // stack started with YRFP_GW_PROVIDER=mock. Skipped against a live-AI stack (also avoids billed calls).
 test.skip(process.env.E2E_AI !== 'mock', 'Needs the mock AI provider: set E2E_AI=mock and YRFP_GW_PROVIDER=mock')
 test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from infra/docker/.env)')
@@ -93,7 +93,7 @@ test('requirements are extracted, answered, reviewed and re-extracted', async ({
   await expect(table.getByText('Technical Requirements')).toBeVisible()
   await expect(table.getByText('Acknowledged').first()).toBeVisible() // informational heading
   await expect(page.getByText(/sections · \d+ requirements/)).toBeVisible()
-  await expect(page.getByText(/model mock\/claude-opus-5-5/)).toBeVisible() // heavy tier model, no billed call
+  await expect(page.getByText(/model mock\/claude-/)).toBeVisible() // tier model per profile (D-093), no billed call
 
   // Completeness check: the "required" sentence the extraction missed is offered; add it as a requirement.
   await page.getByRole('button', { name: 'Show them' }).click()

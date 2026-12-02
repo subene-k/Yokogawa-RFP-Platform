@@ -126,13 +126,14 @@ function UploadTemplateModal({ onClose, onUploaded }: { onClose: () => void; onU
   const [domain, setDomain] = useState(me?.domains[0]?.code ?? '')
   const [codes, setCodes] = useState<string[]>([])
   const [shared, setShared] = useState(false)
+  const [depth, setDepth] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const domainTypes = (types.data ?? []).filter((t) => t.domainCode === domain && t.isActive)
   const submit = () => {
     if (!file) return setError('Choose a .docx file.')
     setError(null)
     upload.mutate(
-      { file, name: name.trim() || file.name.replace(/\.docx$/i, ''), businessDomain: domain, proposalTypeCodes: codes, isShared: shared },
+      { file, name: name.trim() || file.name.replace(/\.docx$/i, ''), businessDomain: domain, proposalTypeCodes: codes, isShared: shared, depth },
       {
         onSuccess: (t) => {
           toast.success('Template analysed. Review the manifest and accept it.')
@@ -176,6 +177,15 @@ function UploadTemplateModal({ onClose, onUploaded }: { onClose: () => void; onU
             {domainTypes.length === 0 && <span className="text-muted">None for this domain.</span>}
           </div>
         </fieldset>
+        <Field label="Chapter depth" hint="Use 2 for proposals whose content sits in sub-chapters (e.g. Scope of Supply > Hardware), as in the TLS and AMB proposals.">
+          {(id) => (
+            <Select id={id} value={depth} onChange={(e) => setDepth(Number(e.target.value))}>
+              <option value={1}>1 — chapters</option>
+              <option value={2}>2 — chapters and sub-chapters</option>
+              <option value={3}>3 — down to sections</option>
+            </Select>
+          )}
+        </Field>
         {can('share_library_content') && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Shared between RSBM and DES
@@ -319,7 +329,7 @@ function ManifestModal({ templateId, onClose, onSwitch }: { templateId: string; 
                   return (
                     <li key={s.id} className={`rounded-md border border-border p-3 ${d.isExcluded ? 'opacity-60' : ''}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-medium text-ink">{s.ordinal}. {s.headingText} <span className="text-xs font-normal text-muted">({s.styleName ?? 'heading'}{s.subheadings.length ? ` · ${s.subheadings.length} sub-headings` : ''} · {s.bodyChars} characters)</span></div>
+                        <div className="font-medium text-ink" style={{ paddingLeft: `${(s.headingLevel - (m.sections[0]?.headingLevel ?? 1)) * 16}px` }}>{s.ordinal}. {s.headingText} <span className="text-xs font-normal text-muted">({s.styleName ?? 'heading'}{s.subheadings.length ? ` · ${s.subheadings.length} sub-headings` : ''} · {s.bodyChars} characters)</span></div>
                         <div className="flex flex-wrap items-center gap-3 text-sm">
                           <Select aria-label={`Fill mode for ${s.headingText}`} value={d.fillMode} disabled={!editable} onChange={(e) => set({ fillMode: e.target.value })} className="h-8 w-56">
                             {Object.entries(FILL_MODE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -385,6 +395,15 @@ function ManifestModal({ templateId, onClose, onSwitch }: { templateId: string; 
             </Tabs.Content>
             <Tabs.Content value="settings">
               <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Chapter depth (saving re-analyses, keeping edits)">
+                  {(id) => (
+                    <Select id={id} value={draft.settings.depth ?? 1} disabled={!editable} onChange={(e) => { setDraft({ ...draft, settings: { ...draft.settings, depth: Number(e.target.value) } }); setDirty(true) }}>
+                      <option value={1}>1 — chapters</option>
+                      <option value={2}>2 — chapters and sub-chapters</option>
+                      <option value={3}>3 — down to sections</option>
+                    </Select>
+                  )}
+                </Field>
                 <Field label="Chapter title (when appended at the end)">
                   {(id) => <Input id={id} value={draft.settings.chapterTitle ?? ''} maxLength={200} disabled={!editable} onChange={(e) => { setDraft({ ...draft, settings: { ...draft.settings, chapterTitle: e.target.value } }); setDirty(true) }} />}
                 </Field>

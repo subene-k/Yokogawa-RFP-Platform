@@ -48,7 +48,16 @@ from yrfp.export.schemas import (
 )
 from yrfp.files import scanner
 from yrfp.files.storage import Storage, new_key
-from yrfp.models import BusinessDomain, LibraryItem, LibraryItemProposalType, Rfp, RfpFile, Section, User
+from yrfp.models import (
+    BusinessDomain,
+    DomainMembership,
+    LibraryItem,
+    LibraryItemProposalType,
+    Rfp,
+    RfpFile,
+    Section,
+    User,
+)
 from yrfp.models.export import Export, ExportTemplate, TemplatePlaceholder, TemplateSection
 from yrfp.requirements.service import _ordered
 from yrfp.rfps import access
@@ -341,6 +350,14 @@ def _readiness(
         )
         approved_answers = [(s, responses[s.id]) for s in leaves if s.id in responses and _approved(s)]
         empty: list[str] = []
+        parents: dict[int, str] = {}
+        stack: list[TemplateSection] = []
+        for sec in sections:
+            while stack and stack[-1].heading_level >= sec.heading_level:
+                stack.pop()
+            if stack:
+                parents[sec.ordinal] = stack[-1].heading_text
+            stack.append(sec)
         for sec in sections:
             if sec.fill_mode != "synthesise" or sec.is_excluded:
                 continue
@@ -352,6 +369,7 @@ def _readiness(
                 {
                     "ordinal": sec.ordinal,
                     "heading": sec.heading_text,
+                    "parent": parents.get(sec.ordinal),
                     "guidance": sec.guidance,
                     "answers": [
                         {"ref": s.number or s.path, "name": s.name, "text": r.body_text}
@@ -362,9 +380,10 @@ def _readiness(
         checks.append(
             ReadinessCheck(
                 key="missing_template_sections",
-                label="Template chapters to be written from answers, with no approved answer of the mapped types",
+                label="Chapters to be written with no approved answer of their types (written from the content "
+                "library and past proposals only)",
                 count=len(empty),
-                blocking=bool(empty),
+                blocking=False,
                 items=[CheckItem(section_id="", path=str(i + 1), name=h) for i, h in enumerate(empty)],
             )
         )
@@ -611,15 +630,23 @@ def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiCl
     )
     synthesised: dict[int, list[str]] = {}
     synth_stats = []
+    domains = frozenset(
+        db.execute(select(DomainMembership.business_domain_id).where(DomainMembership.user_id == exp.created_by))
+        .scalars()
+        .all()
+    )
     for item in exp.snapshot.get("synthesis", []):
         answers = [export_ai.Answer(a["ref"], a["name"], a["text"]) for a in item.get("answers", [])]
+        library = _library_passages(db, ai, rfp, exp, domains, item)
         res = export_ai.synthesise(
             db,
             ai,
             rfp,
             heading=item["heading"],
+            parent=item.get("parent"),
             guidance=item.get("guidance") or "",
             answers=answers,
+            library=library,
             user_id=exp.created_by,
         )
         if res.paragraphs:
@@ -628,6 +655,7 @@ def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiCl
             {
                 "chapter": item["heading"],
                 "answers": len(answers),
+                "library": [f"{x.title}{f' p.{x.page}' if x.page else ''}" for x in library],
                 "status": "written" if res.paragraphs else "kept template text",
                 "reason": res.error,
                 "model": res.model,
@@ -662,6 +690,7 @@ def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiCl
             include_requirement_text=bool(opts.get("includeRequirementText", True)),
             include_compliance=bool(opts.get("includeCompliance")),
             update_fields=bool(opts.get("updateToc", True)),
+            depth=int(TemplateSettings.model_validate(t.settings or {}).depth),
             title=rfp.title,
             author=owner.display_name if owner else None,
         )
@@ -686,6 +715,29 @@ def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiCl
         exp.pdf_status = pdf_res.status
         if pdf_res.note:
             exp.stats = {**exp.stats, "pdfNote": pdf_res.note}
+
+
+def _library_passages(
+    db: Session, ai: AiClient, rfp: Rfp, exp: Export, domains: frozenset[uuid.UUID], item: dict[str, Any]
+) -> list[export_ai.Passage]:
+    """Approved library content for a chapter (the creator's domains of this RFP, its proposal types)."""
+    from yrfp.chat import retrieval as chat_retrieval
+
+    query = " ".join(x for x in (item.get("parent"), item["heading"], item.get("guidance"), rfp.title) if x)
+    try:
+        hits = chat_retrieval.library(
+            db,
+            ai,
+            rfp=rfp,
+            principal_domains=domains,
+            tenant_id=rfp.tenant_id,
+            user_id=exp.created_by,
+            query=query[:1000],
+            k=export_ai.MAX_PASSAGES,
+        )
+    except Exception:  # noqa: BLE001 - retrieval is best effort; the chapter is then written from answers only
+        return []
+    return [export_ai.Passage(title=h.title, page=h.page, text=h.text) for h in hits]
 
 
 def _fill_questionnaire(db: Session, storage: Storage, rfp: Rfp, exp: Export) -> None:

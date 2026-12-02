@@ -89,6 +89,7 @@ export interface TemplateUpload {
   businessDomain: string
   proposalTypeCodes: string[]
   isShared: boolean
+  depth: number
 }
 
 export function useUploadTemplate() {

@@ -2,6 +2,7 @@ import {
   BarChart3,
   BookOpen,
   ClipboardList,
+  Cpu,
   FileStack,
   FileText,
   Home,
@@ -75,6 +76,7 @@ export const NAVIGATION: NavEntry[] = [
       { label: 'Tenant Settings', to: '/settings/tenant', icon: SlidersHorizontal, permission: 'manage_settings' },
       { label: 'Tag Vocabulary', to: '/settings/tag-vocabulary', icon: Tags, permission: 'manage_settings' },
       { label: 'Audit Log', to: '/settings/audit', icon: ScrollText, permission: 'view_audit' },
+      { label: 'AI Usage', to: '/settings/ai-usage', icon: Cpu, permission: 'view_analytics' },
     ],
   },
 ]

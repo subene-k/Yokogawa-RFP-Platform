@@ -193,8 +193,11 @@ class Heading:
 class SectionRange:
     heading: Heading
     start: int  # body block index of the heading
-    end: int  # exclusive
+    end: int  # exclusive: where this unit's own content ends (next chapter unit)
     subheadings: list[Heading] = field(default_factory=list)
+    end_all: int = -1  # exclusive: end including deeper chapter units (for removal); -1 = same as end
+    parent: str | None = None  # heading text of the enclosing unit (depth > 1)
+    has_children: bool = False
 
 
 def headings(doc: DocxDocument, styles: StyleInfo) -> list[Heading]:
@@ -209,18 +212,25 @@ def headings(doc: DocxDocument, styles: StyleInfo) -> list[Heading]:
     return out
 
 
-def top_sections(doc: DocxDocument, styles: StyleInfo) -> list[SectionRange]:
+def top_sections(doc: DocxDocument, styles: StyleInfo, depth: int = 1) -> list[SectionRange]:
+    """Manifest units: headings down to ``depth`` levels below the top level (1 = chapters only, 2 = chapters and
+    sub-chapters). ``end`` stops at the next unit; ``end_all`` covers the unit's nested units too."""
     hs = headings(doc, styles)
     if not hs:
         return []
     top = min(h.level for h in hs)
-    tops = [h for h in hs if h.level == top]
+    units = [h for h in hs if h.level < top + max(1, depth)]
     n = len(body_blocks(doc))
     out = []
-    for k, h in enumerate(tops):
-        end = tops[k + 1].index if k + 1 < len(tops) else n
+    for k, h in enumerate(units):
+        end = units[k + 1].index if k + 1 < len(units) else n
+        end_all = next((x.index for x in units[k + 1 :] if x.level <= h.level), n)
         subs = [x for x in hs if h.index < x.index < end]
-        out.append(SectionRange(heading=h, start=h.index, end=end, subheadings=subs))
+        parent = next((x.text for x in reversed(units[:k]) if x.level < h.level), None)
+        children = any(x.level > h.level for x in units[k + 1 :] if x.index < end_all)
+        rng = SectionRange(heading=h, start=h.index, end=end, subheadings=subs, end_all=end_all, parent=parent)
+        rng.has_children = children
+        out.append(rng)
     return out
 
 

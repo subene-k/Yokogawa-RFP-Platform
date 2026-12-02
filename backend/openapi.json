@@ -8123,6 +8123,13 @@
             "title": "Chaptertitle",
             "type": "string"
           },
+          "depth": {
+            "default": 1,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Depth",
+            "type": "integer"
+          },
           "includeCompliance": {
             "default": false,
             "title": "Includecompliance",
@@ -8524,6 +8531,140 @@
           "rejected"
         ],
         "title": "UploadResult",
+        "type": "object"
+      },
+      "UsageOut": {
+        "properties": {
+          "byDay": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "title": "Byday",
+            "type": "array"
+          },
+          "byModel": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "title": "Bymodel",
+            "type": "array"
+          },
+          "byProvider": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "title": "Byprovider",
+            "type": "array"
+          },
+          "bySkill": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            },
+            "title": "Byskill",
+            "type": "array"
+          },
+          "dailyBudgetUsd": {
+            "title": "Dailybudgetusd",
+            "type": "number"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "localShare": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Localshare"
+          },
+          "recentErrors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Recenterrors",
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "todayCostUsd": {
+            "title": "Todaycostusd",
+            "type": "number"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/UsageRow"
+          }
+        },
+        "required": [
+          "days",
+          "since",
+          "totals",
+          "localShare",
+          "byProvider",
+          "bySkill",
+          "byModel",
+          "byDay",
+          "todayCostUsd",
+          "dailyBudgetUsd",
+          "recentErrors"
+        ],
+        "title": "UsageOut",
+        "type": "object"
+      },
+      "UsageRow": {
+        "properties": {
+          "avgLatencyMs": {
+            "title": "Avglatencyms",
+            "type": "integer"
+          },
+          "cacheReadTokens": {
+            "title": "Cachereadtokens",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "costUsd": {
+            "title": "Costusd",
+            "type": "number"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "inputTokens": {
+            "title": "Inputtokens",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "outputTokens": {
+            "title": "Outputtokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "calls",
+          "failed",
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "costUsd",
+          "avgLatencyMs"
+        ],
+        "title": "UsageRow",
         "type": "object"
       },
       "UserBrief": {
@@ -9146,6 +9287,52 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/usage": {
+      "get": {
+        "description": "Token utilisation (Admin / Manager: ``view_analytics``). Embedding calls are excluded (no tokens, local).",
+        "operationId": "usage_api_v1_ai_usage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Usage",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/assignments": {
       "get": {
         "operationId": "assignments_api_v1_assignments_get",

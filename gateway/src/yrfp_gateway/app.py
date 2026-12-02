@@ -12,21 +12,24 @@ Run with: uvicorn --factory yrfp_gateway.app:create_app --port 8100
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import time
 import uuid
+from collections import OrderedDict
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import Depends, FastAPI, Header
 from fastapi.responses import JSONResponse
-from pydantic import SecretStr, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from yrfp_gateway import policy
 from yrfp_gateway.embeddings import Embedder, EmbedError, LocalEmbedder, MockEmbedder
+from yrfp_gateway.local import HybridProvider, OllamaProvider
 from yrfp_gateway.models import SKILL_TIERS, Effort, Tier
 from yrfp_gateway.providers import (
     AnthropicProvider,
@@ -34,10 +37,15 @@ from yrfp_gateway.providers import (
     PreparedCall,
     Provider,
     ProviderError,
+    ProviderResult,
 )
 from yrfp_gateway.schemas import CompletionRequest, CompletionResponse, EmbedRequest, EmbedResponse, Usage
 
 log = structlog.get_logger("gateway")
+
+
+PRODUCTION_MODELS = {"heavy": "claude-opus-5-5", "standard": "claude-sonnet-5-5", "light": "claude-haiku-5-5"}
+DEV_MODELS = {"heavy": "claude-haiku-5-5", "standard": "claude-haiku-5-5", "light": "claude-haiku-5-5"}
 
 
 class GatewaySettings(BaseSettings):
@@ -45,26 +53,59 @@ class GatewaySettings(BaseSettings):
 
     env: Literal["dev", "test", "staging", "prod"] = "dev"
     service_token: SecretStr = SecretStr("")
-    provider: Literal["disabled", "mock", "anthropic"] = "disabled"
+    # hybrid (D-089): light / standard skills on the local model, heavy skills on Claude with local fallback.
+    provider: Literal["disabled", "mock", "anthropic", "local", "hybrid"] = "disabled"
     anthropic_api_key: SecretStr | None = None
+    local_url: str = "http://ollama:11434"
+    local_model: str = "qwen3:4b"
+    local_num_ctx: int = 8192
+    local_max_output: int = 4096
+    local_timeout_seconds: float = 900.0
+    local_tiers: list[str] = ["light", "standard"]
+    local_skills: list[str] = []  # extra skills forced local
+    cloud_skills: list[str] = []  # skills forced to Claude
+    fallback_to_local: bool = True
+    # Identical requests of deterministic skills are answered from a small in-memory cache (no tokens spent).
+    response_cache_size: int = 256
+    cacheable_skills: list[str] = [
+        "file-explainer",
+        "auto-tag",
+        "template-analysis",
+        "rfp-summary",
+        "extract-rfp-requirements",
+        "assess-compliance",
+        "derive-key-dates",
+        "classify-section",
+    ]
     # Model and effort per task tier (D-040, user decision resolving Q-40): cheaper models for simple tasks,
     # Claude Opus 5.5 for critical ones. See yrfp_gateway.models for which skill runs on which tier.
-    model_heavy: str = "claude-opus-5-5"
-    model_standard: str = "claude-sonnet-5-5"
-    model_light: str = "claude-haiku-5-5"
-    effort_heavy: Effort = "high"
+    # Model profile (D-093): "dev" = Claude Haiku 5.5 for every tier (cheap development and testing), "production" =
+    # the D-040 mapping. Default: dev in the dev / test environments, production in staging / prod. Each tier can still
+    # be set explicitly with YRFP_GW_MODEL_HEAVY / _STANDARD / _LIGHT.
+    model_profile: Literal["dev", "production"] | None = None
+    model_heavy: str | None = None
+    model_standard: str | None = None
+    model_light: str | None = None
+    # Token optimisation (D-090): adaptive thinking at "medium" for heavy skills; extraction keeps "high" (a missed
+    # requirement is expensive). Summaries at "high" spent ~9.5k output tokens, mostly thinking.
+    effort_heavy: Effort = "medium"
     effort_standard: Effort = "medium"
     effort_light: Effort = "low"
     # Per-skill overrides, e.g. YRFP_GW_SKILL_MODELS='{"chat": "claude-opus-5-5"}'
     skill_tiers: dict[str, Tier] = {}
     skill_models: dict[str, str] = {}
-    skill_efforts: dict[str, Effort] = {}
+    skill_efforts: dict[str, Effort] = {"extract-rfp-requirements": "high"}
     max_request_chars: int = 2_500_000
     # Embeddings (Phase 5, D-048): self-hosted bge-m3 behind the internal embedder service, or the dev/test mock.
     embed_provider: Literal["disabled", "mock", "local"] = "disabled"
     embedder_url: str = "http://embedder:8200"
     embed_max_chars: int = 8_000  # per text; longer chunks are cut (the backend chunks well below this)
     request_timeout_seconds: float = 600.0
+
+    @field_validator("model_profile", "model_heavy", "model_standard", "model_light", mode="before")
+    @classmethod
+    def _empty_is_default(cls, v: object) -> object:
+        return None if v == "" else v  # Compose passes unset variables as empty strings
 
     @model_validator(mode="after")
     def _check(self) -> GatewaySettings:
@@ -78,12 +119,15 @@ class GatewaySettings(BaseSettings):
             raise ValueError("YRFP_GW_ANTHROPIC_API_KEY must be set when YRFP_GW_PROVIDER=anthropic")
         return self
 
+    @property
+    def profile(self) -> str:
+        return self.model_profile or ("dev" if self.env in ("dev", "test") else "production")
+
     def model_for(self, tier: str) -> tuple[str, str]:
-        return {
-            "heavy": (self.model_heavy, self.effort_heavy),
-            "standard": (self.model_standard, self.effort_standard),
-            "light": (self.model_light, self.effort_light),
-        }[tier]
+        defaults = PRODUCTION_MODELS if self.profile == "production" else DEV_MODELS
+        chosen = {"heavy": self.model_heavy, "standard": self.model_standard, "light": self.model_light}[tier]
+        effort = {"heavy": self.effort_heavy, "standard": self.effort_standard, "light": self.effort_light}[tier]
+        return chosen or defaults[tier], effort
 
     def resolve(self, skill: str, requested_tier: str) -> tuple[str, str, str]:
         """(tier, model, effort) for a skill. Known skills always use their catalogue tier."""
@@ -112,7 +156,32 @@ def require_service_token(
         raise GatewayError(401, "unauthorised", "Valid service token required.")
 
 
+def build_local(settings: GatewaySettings) -> OllamaProvider:
+    return OllamaProvider(
+        settings.local_url,
+        settings.local_model,
+        num_ctx=settings.local_num_ctx,
+        max_output=settings.local_max_output,
+        timeout_seconds=settings.local_timeout_seconds,
+    )
+
+
 def build_provider(settings: GatewaySettings) -> Provider | None:
+    if settings.provider in ("local", "hybrid"):
+        key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
+        cloud = (
+            AnthropicProvider(key, timeout_seconds=settings.request_timeout_seconds)
+            if settings.provider == "hybrid" and key
+            else None
+        )
+        return HybridProvider(
+            build_local(settings),
+            cloud,
+            local_tiers=frozenset(settings.local_tiers),
+            local_skills=frozenset(settings.local_skills),
+            cloud_skills=frozenset(settings.cloud_skills),
+            fallback_to_local=settings.fallback_to_local,
+        )
     if settings.provider == "anthropic":
         assert settings.anthropic_api_key is not None
         return AnthropicProvider(
@@ -172,12 +241,20 @@ def prepare(
     return call, sorted(flags)
 
 
+def _cache_key(call: PreparedCall) -> str:
+    """Hash of everything that determines the answer (masked content; no clear-text personal data is kept)."""
+    content = [{k: v for k, v in c.items() if k != "cache_control"} for c in call.content]
+    raw = json.dumps([call.skill, call.model, call.system, content, call.json_schema, call.max_tokens], sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
 def create_app(
     settings: GatewaySettings | None = None, provider: Provider | None = None, embedder: Embedder | None = None
 ) -> FastAPI:
     settings = settings or get_gateway_settings()
     active = provider if provider is not None else build_provider(settings)
     active_embedder = embedder if embedder is not None else build_embedder(settings)
+    cache: OrderedDict[str, ProviderResult] = OrderedDict()
     app = FastAPI(title="YRFP AI Gateway", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
     app.dependency_overrides[get_gateway_settings] = lambda: settings
 
@@ -253,12 +330,33 @@ def create_app(
         redactor = policy.Redactor()
         call, flags = prepare(body, settings, redactor)
         start = time.perf_counter()
-        try:
-            result = active.complete(call)
-        except ProviderError as exc:
-            log.warning("ai_call_failed", skill=body.skill, code=exc.code, request_id=request_id)
-            raise GatewayError(exc.status, exc.code, exc.detail) from exc
+        key = _cache_key(call) if body.skill in settings.cacheable_skills and settings.response_cache_size else None
+        cached = cache.get(key) if key else None
+        if cached is not None:
+            cache.move_to_end(key)  # type: ignore[arg-type]
+            result = ProviderResult(
+                model=cached.model,
+                stop_reason=cached.stop_reason,
+                text=cached.text,
+                input_tokens=0,
+                output_tokens=0,
+                cache_read_tokens=0,
+                cache_write_tokens=0,
+                cost_usd=0.0,
+                provider="cache",
+            )
+        else:
+            try:
+                result = active.complete(call)
+            except ProviderError as exc:
+                log.warning("ai_call_failed", skill=body.skill, code=exc.code, request_id=request_id)
+                raise GatewayError(exc.status, exc.code, exc.detail) from exc
+            if key:
+                cache[key] = result
+                while len(cache) > settings.response_cache_size:
+                    cache.popitem(last=False)
         latency = int((time.perf_counter() - start) * 1000)
+        provider_name = result.provider or active.name
 
         text = result.text
         restore = body.restore_pii and body.skill in policy.RESTORE_ALLOWED
@@ -279,7 +377,7 @@ def create_app(
             skill=body.skill,
             tier=call.tier,
             domain=body.business_domain,
-            provider=active.name,
+            provider=provider_name,
             model=result.model,
             input_tokens=result.input_tokens,
             output_tokens=result.output_tokens,
@@ -292,7 +390,7 @@ def create_app(
         )
         return CompletionResponse(
             request_id=request_id,
-            provider=active.name,
+            provider=provider_name,
             model=result.model,
             tier=call.tier,
             stop_reason=result.stop_reason,

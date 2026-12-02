@@ -318,3 +318,11 @@ def test_retrieval_eval_recall_at_3(as_admin: TestClient, chat_gw: ChatGateway, 
         pages = [s.page for s in retrieval.rfp_pages(db, rid, question, k=3)]
         hits += page in pages
     assert hits / len(EVAL) >= 0.85, f"recall@3 = {hits}/{len(EVAL)}"
+
+
+def test_table_of_contents_pages_rank_below_content() -> None:
+    """A tender's contents page lists every heading; it must not crowd out the clause itself (found on a real
+    tender during Phase 9 testing)."""
+    toc = "TABLE OF CONTENTS\n" + "\n".join(f"4.{i} PCS I/O module spare capacity ........ {10 + i}" for i in range(9))
+    assert retrieval.is_toc_page(toc)
+    assert not retrieval.is_toc_page("4.6.2 I/O Module Spare\nThe PCS I/O modules shall have 30% installed spares.")

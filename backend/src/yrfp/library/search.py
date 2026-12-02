@@ -7,12 +7,13 @@ types) is applied in SQL. Python only re-orders rows SQL already allowed (D-004,
 
 from __future__ import annotations
 
+import math
 import re
 import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Float, exists, func, literal, or_, select
+from sqlalchemy import Float, case, exists, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from yrfp.models import LibraryChunk, LibraryItem, LibraryItemProposalType
@@ -101,10 +102,24 @@ def search(
     tsq = ts_query(query)
     if tsq:
         q = func.to_tsquery("simple", tsq)
+        # D-096: rank by the query words a passage contains, each weighted by its rarity among the passages the
+        # caller may see (inverse document frequency), then by frequency. ts_rank_cd alone favours long manual pages
+        # that repeat common words ("level", "safety") over the passage that matches the distinctive words.
+        terms = [t for t in tsq.split(" | ") if t][:30]
+        total = db.execute(select(func.count()).where(LibraryChunk.id.in_(allowed))).scalar_one() or 0
+        coverage: Any = literal(0.0)
+        for t in terms:
+            tq = func.to_tsquery("simple", t)
+            df = db.execute(
+                select(func.count()).where(LibraryChunk.id.in_(allowed), LibraryChunk.tsv.op("@@")(tq))
+            ).scalar_one()
+            if df:
+                weight = math.log((total + 1) / (df + 0.5))
+                coverage = coverage + case((LibraryChunk.tsv.op("@@")(tq), weight), else_=0.0)
         stmt = (
             select(LibraryChunk.id)
             .where(LibraryChunk.id.in_(allowed), LibraryChunk.tsv.op("@@")(q))
-            .order_by(func.ts_rank_cd(LibraryChunk.tsv, q).desc())
+            .order_by(coverage.desc(), func.ts_rank_cd(LibraryChunk.tsv, q).desc())
             .limit(CANDIDATES)
         )
         for rank, cid in enumerate(db.execute(stmt).scalars(), start=1):

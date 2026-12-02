@@ -41,6 +41,7 @@ os.environ.update(
         "YRFP_LOG_LEVEL": "WARNING",
         "YRFP_ALLOWED_ORIGINS": '["http://localhost:5173"]',
         "YRFP_EMBED_RETRY_SECONDS": "0",
+        "YRFP_LIBRARY_AUTOTAG": "ai",  # the AI tagger is what the library tests check; keyword mode has its own test
     }
 )
 

@@ -9,7 +9,7 @@ const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'dev.admin@example.com'
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? ''
 const RUN = Date.now().toString(36)
 
-// Checks the mock provider's deterministic answers ([MOCK ...] text, fixed verdicts): run with E2E_AI=mock against a
+// Checks the mock provider's deterministic answers (fixture texts, fixed verdicts): run with E2E_AI=mock against a
 // stack started with YRFP_GW_PROVIDER=mock. Skipped against a live-AI stack (also avoids billed calls).
 test.skip(process.env.E2E_AI !== 'mock', 'Needs the mock AI provider: set E2E_AI=mock and YRFP_GW_PROVIDER=mock')
 test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from infra/docker/.env)')

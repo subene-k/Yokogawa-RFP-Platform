@@ -147,9 +147,11 @@ def get_manifest(template_id: uuid.UUID, principal: CurrentPrincipal, db: DbSess
 
 
 @templates_router.put("/{template_id}/manifest", response_model=ManifestOut)
-def put_manifest(template_id: uuid.UUID, body: ManifestIn, principal: CurrentPrincipal, db: DbSession) -> ManifestOut:
+def put_manifest(
+    template_id: uuid.UUID, body: ManifestIn, principal: CurrentPrincipal, db: DbSession, settings: AppSettings
+) -> ManifestOut:
     """Save manifest edits; ``accept: true`` = Save & Accept (status ready; first accepted version becomes active)."""
-    tpl.update_manifest(db, principal, str(template_id), body)
+    tpl.update_manifest(db, principal, str(template_id), body, get_storage(settings))
     return tpl.manifest(db, principal, str(template_id))
 
 

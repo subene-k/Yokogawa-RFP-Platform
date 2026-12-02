@@ -137,3 +137,17 @@ flowchart LR
 | Chat | 30 questions per RFP | Answer correctness, citation validity, refusal when absent | ≥ 0.85 |
 
 Workshop decks request an 80/20 train/test split of past RFPs; actual folders are ~67/33 and lack win/loss tags — see `OPEN_QUESTIONS.md`.
+
+## 11. Local model, routing and token use (D-089, D-090, D-093)
+
+- **Where each task runs (gateway provider `hybrid`)**: light and standard skills on the local model (Qwen3 4B in the
+  `ollama` service); heavy skills on Claude with fallback to the local model when Claude cannot answer. Images and
+  prompts larger than the local context (16k tokens) go to Claude.
+- **Claude models**: profile `dev` (Claude Haiku 5.5 for every tier) in dev / test, `production` (D-040) in staging /
+  prod; each tier configurable by environment.
+- **Tests**: backend tests use an in-process fake gateway; browser tests that need AI use the mock provider with
+  realistic fictional fixtures. No test calls a paid API.
+- **Token savings**: local first; gateway response cache for deterministic tasks; Claude prompt caching of documents;
+  medium thinking effort for heavy tasks except extraction; tight output caps; local thinking off.
+- **Visibility**: Settings → AI Usage (tokens, cost, provider, task, model, day, budget).
+

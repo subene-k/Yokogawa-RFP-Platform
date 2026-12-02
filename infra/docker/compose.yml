@@ -153,6 +153,40 @@ services:
       # Phase 5 embeddings: "local" = self-hosted bge-m3 (embedder service below), "mock" for quick dev stacks.
       YRFP_GW_EMBED_PROVIDER: ${YRFP_GW_EMBED_PROVIDER:-local}
       YRFP_GW_EMBEDDER_URL: http://embedder:8200
+      # D-089 local model (ollama service below). hybrid = light/standard skills local, heavy skills on Claude with
+      # local fallback; local = everything local.
+      # D-093 Claude model profile: empty = dev profile (Claude Haiku for every tier) in dev, D-040 mapping in prod.
+      YRFP_GW_MODEL_PROFILE: ${YRFP_GW_MODEL_PROFILE:-}
+      YRFP_GW_MODEL_HEAVY: ${YRFP_GW_MODEL_HEAVY:-}
+      YRFP_GW_MODEL_STANDARD: ${YRFP_GW_MODEL_STANDARD:-}
+      YRFP_GW_MODEL_LIGHT: ${YRFP_GW_MODEL_LIGHT:-}
+      YRFP_GW_LOCAL_URL: http://ollama:11434
+      YRFP_GW_LOCAL_MODEL: ${YRFP_GW_LOCAL_MODEL:-qwen3:4b}
+      YRFP_GW_LOCAL_NUM_CTX: ${YRFP_GW_LOCAL_NUM_CTX:-8192}
+      # Per-skill routing overrides (JSON lists), e.g. YRFP_GW_CLOUD_SKILLS=["chat"] sends chat to Claude.
+      YRFP_GW_LOCAL_SKILLS: ${YRFP_GW_LOCAL_SKILLS:-[]}
+      YRFP_GW_CLOUD_SKILLS: ${YRFP_GW_CLOUD_SKILLS:-[]}
+
+  # D-089: local open-weight model runtime (Ollama, MIT). Model weights live in the ollama-models volume; pull once with
+  #   docker compose exec ollama ollama pull qwen3:4b
+  # Internal only (no published port); CPU inference. One model loaded, one request at a time.
+  ollama:
+    restart: unless-stopped
+    image: ollama/ollama:${YRFP_OLLAMA_TAG:-0.40.19}
+    # Memory cap: model 2.5 GB + 8k-token cache (q8) ~0.6 GB; keeps the rest of the stack responsive.
+    mem_limit: 4g
+    cpus: "8"  # D-089: share the CPU with the embedder (bulk library indexing) so chat stays usable
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0
+    volumes: [ollama-models:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      retries: 20
 
   embedder:
     restart: unless-stopped
@@ -161,6 +195,7 @@ services:
       # Same internal service token as the gateway; only the gateway calls the embedder.
       YRFP_EMBED_TOKEN: ${YRFP_GATEWAY_SERVICE_TOKEN:?set YRFP_GATEWAY_SERVICE_TOKEN}
       YRFP_EMBED_MODEL: BAAI/bge-m3
+    cpus: "4"  # D-089: leave CPU for the local language model while bulk indexing runs
     volumes: [models:/models]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health')"]
@@ -182,6 +217,7 @@ services:
 
 volumes:
   models:
+  ollama-models:
   pgdata:
   redisdata:
   filestore:

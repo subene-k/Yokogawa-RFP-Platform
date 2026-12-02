@@ -32,7 +32,7 @@ from yrfp.requirements import service as req
 from yrfp.rfps import access
 from yrfp.rfps import proposal_types as ptypes
 
-HISTORY_TURNS = 6
+HISTORY_TURNS = 4
 HISTORY_CHARS = 1500
 NOT_FOUND = (
     "I could not find this in the RFP documents, its requirements or the approved library for this RFP's domain. "
@@ -359,7 +359,7 @@ def _answer(
                 instruction=f"QUESTION:\n{question}\n\nAnswer the question using only the sources above.",
                 documents=_docs(sources, history),
                 json_schema=CHAT_SCHEMA,
-                max_tokens=4000,
+                max_tokens=1500,
                 restore_pii=True,
                 tenant_id=rfp.tenant_id,
                 rfp_id=rfp.id,

@@ -14,6 +14,7 @@ from typing import Any, Protocol
 
 import anthropic
 
+from yrfp_gateway import mock_fixtures as fx
 from yrfp_gateway.models import supports_server_fallback
 from yrfp_gateway.pricing import cost_usd
 
@@ -42,6 +43,7 @@ class ProviderResult:
     cache_read_tokens: int
     cache_write_tokens: int
     cost_usd: float
+    provider: str = ""  # which provider actually answered (hybrid routing); empty = the configured one
 
 
 class ProviderError(Exception):
@@ -159,7 +161,7 @@ def _placeholder(schema: dict[str, Any]) -> Any:
     if t == "array":
         return []
     if t == "string":
-        return "[MOCK]"
+        return "Sample text (test mode)."
     if t in ("integer", "number"):
         return 0
     if t == "boolean":
@@ -280,24 +282,30 @@ def _instruction(content: list[dict[str, Any]]) -> str:
 
 
 def mock_draft(content: list[dict[str, Any]]) -> dict[str, Any]:
-    """Stand-in for drafting: one cited paragraph per supplied passage (up to 3) and one closing paragraph without a
-    source, so the platform's unsupported-claim flag can be seen. No passages -> a stated gap, never invented text."""
-    passages = [(m.group(1), " ".join(m.group(2).split())) for m in _PASSAGE.finditer(_doc(content, "LIB"))]
+    """Stand-in for drafting: a realistic sample answer chosen by the requirement's topic (mock_fixtures); the first
+    paragraph cites the first supplied passage, the last one has no source so the unsupported-claim flag can be seen.
+    No passages -> a stated gap, never invented text."""
+    passages = [m.group(1) for m in _PASSAGE.finditer(_doc(content, "LIB"))]
     if not passages:
         return {
             "paragraphs": [
-                {"text": "[MOCK] No approved library content covers this requirement yet.", "citations": []}
+                {
+                    "text": "No approved library content covers this requirement yet; the answer must be written by "
+                    "the section owner.",
+                    "citations": [],
+                }
             ],
             "gaps": ["No approved library content was found for this requirement."],
             "confidence": 10,
         }
+    sample = fx.draft_for(_instruction(content))
+    texts = [" ".join(m.group(2).split()) for m in _PASSAGE.finditer(_doc(content, "LIB"))]
+    # One cited paragraph per supplied passage (up to 3): the topic sample first, then the passages' own wording.
     paras = [
-        {"text": f"[MOCK draft] {text.split('. ')[0].rstrip('.')}.", "citations": [label]}
-        for label, text in passages[:3]
+        {"text": sample[i] if i < len(sample) else fx.first_sentence(texts[i], 300), "citations": [label]}
+        for i, label in enumerate(passages[:3])
     ]
-    paras.append(
-        {"text": "[MOCK draft] Yokogawa will confirm the remaining details during clarification.", "citations": []}
-    )
+    paras.append({"text": "Details will be confirmed during the clarification phase.", "citations": []})
     return {"paragraphs": paras, "gaps": [], "confidence": 70}
 
 
@@ -305,20 +313,22 @@ _SOURCE = re.compile(r"\[\[([PQL]\d+)\]\][^\n]*\n(.*?)(?=\n\n\[\[[PQL]\d+\]\]|\Z
 
 
 def mock_chat(content: list[dict[str, Any]]) -> dict[str, Any]:
-    """Stand-in for RFP chat: one cited paragraph per source kind (tender page, requirement, library), first sentence
-    only, plus an uncited closing line so the "No sources" flag can be seen. No sources -> found false."""
+    """Stand-in for RFP chat: one cited paragraph per source kind (tender page, requirement, library) with the
+    source's first sentence, plus an uncited closing line so the "No sources" flag can be seen."""
     paras: list[dict[str, Any]] = []
+    lead = {"RFP": "The tender states: ", "REQ": "The related requirement reads: ", "LIB": "Our standard offer: "}
     for doc in ("RFP", "REQ", "LIB"):
         m = _SOURCE.search(_doc(content, doc))
         if m:
-            first = " ".join(m.group(2).split()).split(". ")[0].rstrip(".")[:300]
-            paras.append({"text": f"[MOCK chat] {first}.", "citations": [m.group(1)]})
+            paras.append({"text": lead[doc] + fx.first_sentence(m.group(2), 300), "citations": [m.group(1)]})
     if not paras:
         return {
-            "paragraphs": [{"text": "[MOCK chat] The sources do not answer this.", "citations": []}],
+            "paragraphs": [
+                {"text": "The tender documents and the library do not answer this question.", "citations": []}
+            ],
             "found": False,
         }
-    paras.append({"text": "[MOCK chat] Check the cited pages before relying on this.", "citations": []})
+    paras.append({"text": "Please check the cited pages before relying on this answer.", "citations": []})
     return {"paragraphs": paras, "found": True}
 
 
@@ -330,33 +340,42 @@ def mock_template_guidance(content: list[dict[str, Any]]) -> dict[str, Any]:
     """Stand-in for template analysis: one guidance line per chapter, from its title."""
     return {
         "sections": [
-            {"ordinal": int(m.group(1)), "guidance": f"[MOCK guidance] Describe {m.group(2).strip().lower()}."}
+            {
+                "ordinal": int(m.group(1)),
+                "guidance": f"Describe the {m.group(2).strip().lower()} for this customer, using the approved answers "
+                "and Yokogawa standard content.",
+            }
             for m in _OUTLINE_LINE.finditer(_doc(content, "TEMPLATE"))
         ]
     }
 
 
 def mock_synthesis(content: list[dict[str, Any]]) -> dict[str, Any]:
-    """Stand-in for chapter synthesis: one paragraph naming the answers used, then their first sentences."""
-    blocks = _ANSWER_BLOCK.findall(_doc(content, "ANSWERS"))
-    paras = [f"[MOCK synthesis] This chapter summarises {len(blocks)} approved answer(s)."]
-    for _, name, text in blocks[:5]:
-        first = " ".join(text.split()).split(". ")[0].rstrip(".")[:200]
-        paras.append(f"- {name.strip()}: {first}.")
+    """Stand-in for chapter writing: an opening sentence for the chapter's topic, then the first sentence of each
+    approved answer and library passage used (up to 5)."""
+    chapter = _instruction(content).split("CHAPTER:", 1)[-1].splitlines()[0].strip()
+    paras = [fx.chapter_intro(chapter)]
+    for _, name, text in _ANSWER_BLOCK.findall(_doc(content, "ANSWERS"))[:4]:
+        paras.append(f"- {name.split(' ', 1)[-1].strip()}: {fx.first_sentence(text, 200)}")
+    for _, _, text in _LIB_BLOCK.findall(_doc(content, "LIBRARY"))[:1]:
+        paras.append(fx.first_sentence(text, 260))
     return {"paragraphs": paras}
 
 
 def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
-    """Stand-in for refinement: keeps the current paragraphs and their citations and marks the instruction."""
-    instruction = _instruction(content).split("INSTRUCTION:", 1)[-1].strip().splitlines()[0][:80]
+    """Stand-in for refinement: keeps the citations; "concise / shorter / brief" keeps the first sentence of each
+    paragraph, other instructions keep the text unchanged."""
+    instruction = _instruction(content).split("INSTRUCTION:", 1)[-1].strip().splitlines()[0][:80].lower()
+    shorten = any(w in instruction for w in ("concise", "short", "brief", "summar"))
     paras = [
-        {"text": " ".join(m.group(2).split()), "citations": [c.strip() for c in m.group(1).split(",") if c.strip()]}
+        {
+            "text": fx.first_sentence(m.group(2), 400) if shorten else " ".join(m.group(2).split()),
+            "citations": [c.strip() for c in m.group(1).split(",") if c.strip()],
+        }
         for m in _ANSWER_PARA.finditer(_doc(content, "ANSWER"))
     ]
-    if paras:
-        paras[0]["text"] = f"[MOCK refined: {instruction}] {paras[0]['text']}"
     return {
-        "paragraphs": paras or [{"text": f"[MOCK refined: {instruction}]", "citations": []}],
+        "paragraphs": paras or [{"text": "Yokogawa complies with this requirement.", "citations": []}],
         "gaps": [],
         "confidence": 70,
     }
@@ -365,6 +384,13 @@ def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
 _TYPE_HINTS = {"DES-BLENDING": ("blend",), "DES-TMS": ("terminal", "tms", "loading"), "RSBM": ("dcs", "sis", "centum")}
 
 
+_REASONS = {
+    "missing": "No answer has been written for this requirement.",
+    "requires_manual_check": "Formal constraint that can only be checked in the final document.",
+    "non_compliant": "The answer states a deviation from the requirement.",
+    "fully_compliant": "The answer addresses the requirement completely.",
+}
+_LIB_BLOCK = re.compile(r"\[\[(L\d+)\]\] ([^\n]*)\n([^\n]*)")
 _REQ_BLOCK = re.compile(r"\[\[(R\d+)\]\][^\n]*\n(.*?)(?=\n\[\[R\d+\]\]|\Z)", re.DOTALL)
 
 
@@ -390,10 +416,10 @@ def mock_compliance(content: list[dict[str, Any]], schema: dict[str, Any]) -> di
                 "ref": ref,
                 "status": status,
                 "risk": risk,
-                "reason": f"[MOCK] {status.replace('_', ' ')}.",
-                "suggestedFix": "" if status == "fully_compliant" else "[MOCK] Clarify the answer.",
+                "reason": _REASONS[status],
+                "suggestedFix": "" if status == "fully_compliant" else "State clearly how the requirement is met.",
                 "code": code,
-                "remark": "" if status == "fully_compliant" else "[MOCK] See clarification.",
+                "remark": "" if status == "fully_compliant" else "Subject to clarification.",
             }
         )
     return {"items": items}
@@ -414,7 +440,7 @@ def mock_tags(content: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str
 
 
 class MockProvider:
-    """Deterministic test double. Output is clearly labelled [MOCK] and never presented as real analysis.
+    """Deterministic test double (dev / test only) with realistic, fictional sample output (mock_fixtures).
 
     The reported model is ``mock/<model the gateway would have used>``, so testers can check the per-skill model
     mapping (D-040) without any billed call.
@@ -444,7 +470,7 @@ class MockProvider:
             text = json.dumps(_placeholder(call.json_schema))
         else:
             instruction = next((c["text"] for c in reversed(call.content) if c.get("type") == "text"), "")
-            text = f"[MOCK:{call.skill}] {instruction[:200]}"
+            text = f"Sample answer (test mode) to: {instruction[:200]}"
         chars = sum(len(c.get("text", "")) for c in call.content)
         return ProviderResult(
             model=f"mock/{call.model}",

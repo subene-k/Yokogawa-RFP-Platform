@@ -60,6 +60,7 @@ class RenderInput:
     include_requirement_text: bool = True
     include_compliance: bool = False
     update_fields: bool = True
+    depth: int = 1  # manifest depth the template was analysed with
     title: str | None = None
     author: str | None = None
 
@@ -165,7 +166,7 @@ def _strip_boilerplate(doc: Any, texts: set[str]) -> int:
 def render(inp: RenderInput) -> RenderResult:
     doc = dt.load(inp.template)
     styles_info = dt.style_info(doc)
-    ranges = dt.top_sections(doc, styles_info)
+    ranges = dt.top_sections(doc, styles_info, inp.depth)
     by_ordinal = {s.ordinal: s for s in inp.sections}
     for k, rng in enumerate(ranges, start=1):
         sec = by_ordinal.get(k)
@@ -175,7 +176,7 @@ def render(inp: RenderInput) -> RenderResult:
             )
     blocks = dt.body_blocks(doc)
     # Element references before anything moves: heading element and block list per chapter.
-    chapter_els = {k: (blocks[r.start], blocks[r.start : r.end]) for k, r in enumerate(ranges, start=1)}
+    chapter_els = {k: (blocks[r.start], blocks[r.start : r.end_all]) for k, r in enumerate(ranges, start=1)}
     levels = {k: r.heading.level for k, r in enumerate(ranges, start=1)}
 
     # Strip before filling placeholders: instruction texts are matched as they are written in the template.
@@ -197,6 +198,8 @@ def render(inp: RenderInput) -> RenderResult:
         if sec is None or sec.is_excluded or k not in chapter_els or not paras:
             continue
         heading_el = chapter_els[k][0]
+        if heading_el.getparent() is None:  # inside an excluded parent chapter
+            continue
         new = []
         for text in paras:
             new.extend(_text_paragraphs(text, inp.styles))

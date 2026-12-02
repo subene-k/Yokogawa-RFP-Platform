@@ -50,7 +50,7 @@ const onErr = (toast: ReturnType<typeof useToast>) => (e: unknown) =>
 /** Emplay Requirements tab: the RFP's section tree with status, assignees and target dates. */
 export function RequirementsTab({ rfp }: { rfp: RfpDetail }) {
   const [filters, setFilters] = useState<SectionFilters>({ preset: 'all', type: '', status: '', q: '' })
-  const sections = useSections(rfp.id, filters)
+  const sections = useSections(rfp.id, filters, rfp.files.length > 0 && (rfp.status === 'new' || rfp.status === 'extracting'))
 
   return (
     <SourceViewerProvider rfpId={rfp.id}>

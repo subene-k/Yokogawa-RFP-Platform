@@ -99,3 +99,25 @@ Please test (section 9) and approve Phase 9 so it can be frozen. Questions: **Q-
 Q-55. Also: top up the AI credit (Q-54), and approve or decline the library search fix (§8.2).
 
 Phase 10 will not start until you approve.
+
+## 12. Addendum after review (2 Dec 2026): local AI, token use, proposal structure, realistic test data
+
+Your feedback: AI drafts failed because the Claude credit ran out; generate as much as possible locally, use Claude
+only for complex work; optimise and show token use; follow the structure of the training proposals (TLS-20-14-016
+BAPCO, AMB-15-13-018 Taneco); Q-57 — chapters from answers, training documents and the library; no "[MOCK]" text;
+a mock provider for tests and Haiku as the development model.
+
+| Change | Decision |
+|---|---|
+| Local model **Qwen3 4B** (Apache-2.0) in a new internal `ollama` service; gateway mode `hybrid`: light / standard tasks local, heavy tasks on Claude with local fallback | D-089 |
+| **AI Usage** page (Settings): tokens, cost, local / Claude / cache split, per task, model and day, budget; gateway response cache; medium thinking effort for heavy tasks; smaller output caps and chat context | D-090 |
+| Templates built from the real proposals (`backend/scripts/make_templates_from_training.py`, output git-ignored); chapter depth 2 (sub-chapters written separately) | D-091 |
+| Chapters written from approved answers **and** the content library / training proposals, never copying another customer's details | D-092 |
+| Mock provider with realistic fictional fixtures; Claude **Haiku in dev / test** by default, production mapping in staging / prod, per tier by environment | D-093 |
+| Test data with mock text archived | D-094 |
+| Library auto-tagging by keyword match (free, instant) by default; AI tagging optional | D-095 |
+
+**Measured local performance (this laptop, Docker, CPU only):** the model reads about 26 tokens/s and writes about
+9 tokens/s. A chat answer with compact context takes about 1–3 minutes; a template chapter about 1 minute; a full
+tender extraction would take far too long locally, so it stays on Claude (when credit is available). The first test
+showed the background library indexing flooding the local model with tagging requests — tagging is now keyword-based.

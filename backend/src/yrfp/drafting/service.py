@@ -399,7 +399,7 @@ def draft_section(
             instruction=task,
             documents=docs,
             json_schema=DRAFT_SCHEMA,
-            max_tokens=16000,
+            max_tokens=6000,
             restore_pii=True,
             tenant_id=rfp.tenant_id,
             rfp_id=rfp.id,

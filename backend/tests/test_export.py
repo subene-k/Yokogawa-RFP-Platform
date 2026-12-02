@@ -537,14 +537,11 @@ def test_readiness_blocks_and_override_is_permissioned_and_audited(
     _answer_and_approve(as_admin, b, "Five-day operator course for twelve operators at site.")
     rep = _readiness(as_admin, rid, templateId=tid)
     assert {c["key"]: c["count"] for c in rep["checks"]}["unapproved"] == 0
-    blocking = [c["key"] for c in rep["checks"] if c["blocking"]]
-    # Chapters mapped to types without answers (e.g. Scope of Supply) still block until mapped or made optional.
-    man = as_admin.get(f"/api/v1/export-templates/{tid}/manifest").json()
-    edits = [{"id": s["id"], "isOptional": True} for s in man["sections"] if s["fillMode"] == "synthesise"]
-    _accept(as_admin, tid, sections=edits)
-    rep = _readiness(as_admin, rid, templateId=tid)
+    # Chapters mapped to types without answers (e.g. Scope of Supply) are listed but do not block: they are written
+    # from the content library and past proposals (Q-57).
+    checks = {c["key"]: c for c in rep["checks"]}
+    assert checks["missing_template_sections"]["count"] >= 1 and not checks["missing_template_sections"]["blocking"]
     assert rep["ready"], [c for c in rep["checks"] if c["blocking"]]
-    assert "missing_template_sections" in blocking
     r = as_admin.post(f"/api/v1/rfps/{rid}/exports", json={"templateId": tid, "includePdf": False})
     assert r.status_code == 202, r.text
     exp2 = as_admin.get(f"/api/v1/exports/{r.json()['id']}").json()
@@ -674,7 +671,8 @@ def test_publish_regenerate_delete(as_admin: TestClient, export_gw: ExportGatewa
     regen = as_admin.post(f"/api/v1/exports/{eid}/regenerate", json={"override": {"reason": "Same as before."}})
     assert regen.status_code == 202, regen.text
     assert regen.json()["versionNo"] == 2
-    assert as_admin.post(f"/api/v1/exports/{eid}/regenerate", json={}).status_code == 409  # still blocked
+    _section(as_admin, rid, "Spare parts", "Two years of spares.")  # a new unanswered requirement blocks again
+    assert as_admin.post(f"/api/v1/exports/{eid}/regenerate", json={}).status_code == 409
     assert as_admin.delete(f"/api/v1/exports/{eid}").status_code == 204
     assert [e["versionNo"] for e in as_admin.get(f"/api/v1/rfps/{rid}/exports").json()] == [2]
     assert as_admin.get(f"/api/v1/exports/{eid}").status_code == 404
@@ -696,3 +694,139 @@ def test_ai_off_keeps_template_text(as_admin: TestClient, monkeypatch) -> None: 
     exp = as_admin.get(f"/api/v1/exports/{r.json()['id']}").json()
     assert exp["status"] == "ready"
     assert {s["status"] for s in exp["stats"]["synthesis"]} == {"kept template text"}
+
+
+# ---------------------------------------------------------------------------------------------- D-091 / D-092
+
+
+def _past_proposal() -> bytes:
+    """A fictional past proposal shaped like a TLS proposal: cover with a revision table, chapters with content."""
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph("Terminal Management System for Harbourline Terminal Upgrade Project", style="Title")
+    doc.add_paragraph("Customer Name: Harbourline Terminal   Yokogawa Ref: TLS-99-01-001")
+    t = doc.add_table(rows=3, cols=4)
+    for i, h in enumerate(("A1", "1 Oct 2025", "Revised Proposal", "Jane Example")):
+        t.rows[0].cells[i].text = h
+    for i, h in enumerate(("A0", "1 Sep 2025", "Initial Issue", "John Example")):
+        t.rows[1].cells[i].text = h
+    for i, h in enumerate(("REV No.", "DATE", "Document Status", "Prepared By")):
+        t.rows[2].cells[i].text = h
+    doc.add_paragraph("Executive Summary", style="Heading 1")
+    doc.add_paragraph("Introduction", style="Heading 2")
+    doc.add_paragraph("Harbourline Terminal asked Yokogawa for eight loading bays.")
+    doc.add_paragraph("Scope of Supply", style="Heading 1")
+    doc.add_paragraph("Hardware", style="Heading 2")
+    doc.add_paragraph("Two servers and eight batch controllers for Harbourline Terminal.")
+    doc.add_paragraph("Training", style="Heading 2")
+    doc.add_paragraph("Five days of operator training.")
+    doc.add_paragraph("Responsibility Matrix (Internal Use Only)", style="Heading 2")
+    doc.add_paragraph("Internal split between affiliates.")
+    doc.add_paragraph("Commercial", style="Heading 1")
+    doc.add_paragraph("Price summary: USD 1,000,000.")
+    doc.add_paragraph("TMS Solution Overview", style="Heading 1")
+    doc.add_paragraph("Order Management", style="Heading 2")
+    doc.add_paragraph("The order management module validates every loading order.")
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+
+def test_template_from_past_proposal_keeps_structure_and_removes_project_content() -> None:
+    from yrfp.export import skeleton
+
+    out, stats = skeleton.from_docx(
+        _past_proposal(),
+        replacements={
+            "Terminal Management System for Harbourline Terminal Upgrade Project": "<<Tender Title>>",
+            "Harbourline Terminal": "<<Customer>>",
+            "TLS-99-01-001": "<<Yokogawa Ref>>",
+        },
+        keep_chapters=["TMS Solution Overview"],
+    )
+    assert stats["dropped"] == ["Responsibility Matrix (Internal Use Only)", "Commercial"]
+    assert stats["kept"] == ["TMS Solution Overview"] and stats["revisionTables"] == 1
+    doc = dt.load(out)
+    full = "\n".join(dt.para_text(p) for _, r in dt.all_story_roots(doc) for p in dt.paragraphs(r))
+    gone_texts = ("Harbourline", "eight loading bays", "USD 1,000,000", "Internal split", "Jane Example", "John E")
+    for gone in gone_texts:
+        assert gone not in full, gone
+    assert "The order management module validates every loading order." in full  # standard chapter kept
+    assert "[Write the 'Hardware' section for <<Customer>>.]" in full
+    assert "<<Tender Title>>" in full and "<<Prepared By>>" in full and "<<Revision>>" in full
+    assert len(doc.tables[0].rows) == 2  # header + one placeholder row
+    # Depth 2: chapters and sub-chapters are manifest units; leaf units with an instruction are written from answers.
+    a = analyse(out, depth=2)
+    units = {(s.heading_level, s.heading_text): s.fill_mode for s in a.sections}
+    assert units[(1, "Scope of Supply")] == "keep" and units[(2, "Hardware")] == "synthesise"
+    assert units[(2, "Training")] == "synthesise" and (2, "Order Management") in units
+    hardware = next(s for s in a.sections if s.heading_text == "Hardware")
+    assert "scope" in hardware.requirement_types  # mapped from the parent chapter
+
+
+def test_depth_two_render_writes_sub_chapters_and_excludes_with_children() -> None:
+    from yrfp.export import skeleton
+
+    out, _ = skeleton.from_docx(_past_proposal(), replacements={"Harbourline Terminal": "<<Customer>>"})
+    a = analyse(out, depth=2)
+    ordinal = {s.heading_text: s.ordinal for s in a.sections}
+    inp = RenderInput(
+        template=out,
+        sections=[
+            ManifestSection(s.ordinal, s.heading_text, s.fill_mode, s.heading_text == "Executive Summary")
+            for s in a.sections
+        ],
+        placeholders={
+            "<<Customer>>": "Fictional Port",
+            "<<Tender Title>>": "T",
+            "<<Yokogawa Ref>>": "R",
+            "<<Revision>>": "A",
+            "<<Date>>": "D",
+            "<<Prepared By>>": "P",
+            "<<Checked By>>": "C",
+            "<<Approved By>>": "Ap",
+        },
+        boilerplate=[b["text"] for b in a.boilerplate],
+        styles=a.styles,
+        requirements=REQS,
+        synthesised={ordinal["Hardware"]: ["Two redundant servers are supplied."]},
+        depth=2,
+    )
+    doc = dt.load(render(inp).data)
+    heads = [h.text for h in dt.headings(doc, dt.style_info(doc))]
+    assert "Executive Summary" not in heads and "Introduction" not in heads  # excluded with its sub-chapter
+    texts = [p.text for p in doc.paragraphs]
+    i = texts.index("Hardware")
+    assert texts[i + 1] == "Two redundant servers are supplied."
+    assert not any(t.startswith("[Write") for t in texts)
+
+
+def test_parse_toc_of_a_pdf_proposal() -> None:
+    from yrfp.export.skeleton import parse_toc
+
+    toc = parse_toc(
+        "1 EXECUTIVE SUMMARY ......................... 5\n2.1 BLEND RATIO CONTROL AND MONITORING ...... 12\n"
+        "7.2.1 Introduction to Yokogawa Centum VP .......... 51\nnot a toc line\n"
+    )
+    assert toc == [(1, "Executive Summary"), (2, "Blend Ratio Control and Monitoring"),
+                   (3, "Introduction to Yokogawa Centum VP")]  # fmt: skip
+
+
+def test_chapters_use_library_passages_without_answers(
+    as_admin: TestClient, export_gw: ExportGateway, seeded: Seeded
+) -> None:
+    from tests.test_library import TMS_DOC, upload
+
+    upload(as_admin, [("TMS brochure.pdf", TMS_DOC)], approve=True, proposalTypes=["DES-TMS"])
+    tid = _ready_template(as_admin)
+    rid = _rfp(as_admin)
+    r = as_admin.post(f"/api/v1/rfps/{rid}/exports", json={"templateId": tid, "includePdf": False})
+    assert r.status_code == 202, r.text  # no requirements at all: nothing blocks
+    exp = as_admin.get(f"/api/v1/exports/{r.json()['id']}").json()
+    synth = {s["chapter"]: s for s in exp["stats"]["synthesis"]}
+    assert synth["Executive Summary"]["status"] == "written" and synth["Executive Summary"]["answers"] == 0
+    assert any("TMS brochure" in x for x in synth["Executive Summary"]["library"])
+    calls = [c for c in export_gw.requests if c.get("skill") == "export-synthesise"]
+    labels = {d["label"] for d in calls[0]["documents"]}
+    assert labels == {"LIBRARY"} and "OTHER customers" in calls[0]["system"]

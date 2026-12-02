@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     # AI (all model calls go through the gateway)
     ai_enabled: bool = False
     ai_timeout_seconds: float = 900.0
+    # D-095: library auto-tagging. "keyword" = deterministic vocabulary match (free, instant, for bulk loads);
+    # "ai" = the auto-tag skill (light tier: local model in hybrid mode).
+    library_autotag: Literal["keyword", "ai"] = "keyword"
     # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap. Protects against runaway bills with the
     # live provider (bulk library tagging, bulk drafting).
     ai_daily_budget_usd: float = 20.0

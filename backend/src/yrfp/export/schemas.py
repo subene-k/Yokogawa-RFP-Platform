@@ -40,6 +40,7 @@ class TemplateIn(ApiModel):
     business_domain: str = Field(min_length=1, max_length=16, description="Domain code (RSBM or DES)")
     proposal_type_codes: list[str] = Field(default_factory=list, max_length=20)
     is_shared: bool = False
+    depth: int = Field(default=1, ge=1, le=3, description="Manifest depth: 1 = chapters, 2 = + sub-chapters")
 
 
 class TemplatePatch(ApiModel):
@@ -115,6 +116,7 @@ class TemplateSettings(ApiModel):
     include_requirement_text: bool = True
     include_compliance: bool = False
     update_toc: bool = True
+    depth: int = Field(default=1, ge=1, le=3)  # 1 = chapters only, 2 = chapters and sub-chapters
 
 
 class ManifestOut(ApiModel):

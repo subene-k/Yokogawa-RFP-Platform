@@ -144,5 +144,5 @@ test('chapter written from approved answers (mock AI)', async ({ page }) => {
   await expect(v1).toContainText('ready', { timeout: 120_000 })
   await expect(v1).toContainText('Executive Summary (written)')
   await v1.getByRole('button', { name: 'Preview' }).click()
-  await expect(page.getByRole('dialog', { name: 'Preview — v1' })).toContainText('[MOCK synthesis]')
+  await expect(page.getByRole('dialog', { name: 'Preview — v1' })).toContainText('Yokogawa is pleased to submit this proposal')
 })

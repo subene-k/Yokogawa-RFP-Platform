@@ -204,7 +204,7 @@ def tag_schema(vocab: dict[str, dict[str, uuid.UUID]], type_codes: list[str]) ->
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
-def auto_tag(db: Session, ai: AiClient, item: LibraryItem, user_id: uuid.UUID | None) -> int:
+def auto_tag(db: Session, ai: AiClient, item: LibraryItem, user_id: uuid.UUID | None, mode: str = "ai") -> int:
     """AI picks one value per dimension from the vocabulary only (anything else is discarded) and suggests proposal
     types of the item's domain. Human tags are never replaced. Returns the number of tags added."""
     vocab = vocabulary(db, item.tenant_id, item.business_domain_id)
@@ -225,6 +225,9 @@ def auto_tag(db: Session, ai: AiClient, item: LibraryItem, user_id: uuid.UUID | 
     )[:12_000]
     if not sample.strip() or not vocab:
         return 0
+    if mode == "keyword":
+        data = keyword_tags(f"{item.name}\n{sample}", vocab, types)
+        return _apply_tags(db, item, vocab, types, data)
     domain = db.get(BusinessDomain, item.business_domain_id)
     type_lines = "; ".join(f"{t.code} = {t.name}: {t.description or ''}" for t in types)
     result = ai.complete(
@@ -238,7 +241,7 @@ def auto_tag(db: Session, ai: AiClient, item: LibraryItem, user_id: uuid.UUID | 
                 'or "none" if none fits. proposalTypes: the proposal types this content is specific to '
                 f"(empty if it applies to all). Proposal types: {type_lines or 'none'}."
             ),
-            documents=[AiDocument(label="D1", title=item.name, text=sample)],
+            documents=[AiDocument(label="D1", title=item.name, text=sample[:4000])],  # D-090: small sample
             json_schema=tag_schema(vocab, [t.code for t in types]),
             max_tokens=2000,
             tenant_id=item.tenant_id,
@@ -247,7 +250,37 @@ def auto_tag(db: Session, ai: AiClient, item: LibraryItem, user_id: uuid.UUID | 
             business_domain_code=domain.code if domain else None,
         ),
     )
-    data = result.data or {}
+    return _apply_tags(db, item, vocab, types, result.data or {})
+
+
+def keyword_tags(text: str, vocab: dict[str, dict[str, uuid.UUID]], types: list[ProposalType]) -> dict[str, Any]:
+    """Deterministic tagging (D-095): per dimension the vocabulary value named most often in the text (whole words),
+    else "none"; proposal types whose distinctive name words appear. Free and instant, for bulk library loads."""
+    low = text.lower()
+
+    def count(term: str) -> int:
+        return len(re.findall(rf"(?<![a-z0-9]){re.escape(term.lower())}(?![a-z0-9])", low))
+
+    data: dict[str, Any] = {}
+    for key, values in vocab.items():
+        scored = sorted(((count(v), v) for v in values if v.lower() != "none"), reverse=True)
+        data[key] = scored[0][1] if scored and scored[0][0] > 0 else "none"
+    picked = []
+    for t in types:
+        words = [w for w in re.findall(r"[A-Za-z]{3,}", f"{t.name} {t.code}") if w.upper() not in ("DES", "RSBM")]
+        if words and any(count(w) >= 2 for w in words):
+            picked.append(t.code)
+    data["proposalTypes"] = picked
+    return data
+
+
+def _apply_tags(
+    db: Session,
+    item: LibraryItem,
+    vocab: dict[str, dict[str, uuid.UUID]],
+    types: list[ProposalType],
+    data: dict[str, Any],
+) -> int:
     human = set(
         db.execute(
             select(TagDimension.key)
@@ -349,7 +382,7 @@ def index_item(
     db.flush()
     if retag:
         try:
-            auto_tag(db, ai, item, user_id)
+            auto_tag(db, ai, item, user_id, settings.library_autotag)
         except (AiError, AiUnavailable) as exc:
             log.warning("auto_tag_failed", item=str(item.id), code=getattr(exc, "code", "unavailable"))
     audit.record(

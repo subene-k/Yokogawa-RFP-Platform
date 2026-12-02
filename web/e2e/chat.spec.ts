@@ -93,7 +93,7 @@ test('free question gets a cited answer and opens the source page (mock AI)', as
   await page.getByLabel('Your question').press('Enter')
   const answer = page.getByTestId('chat-answer').last()
   await expect(answer).toHaveAttribute('data-status', 'ok', { timeout: 60_000 })
-  await expect(answer).toContainText('[MOCK chat]')
+  await expect(answer).toContainText('The tender states:')
   await expect(answer).toContainText('No sources — verify')
   await answer.getByRole('button', { name: /Source: tender.pdf, page 1/ }).click()
   await expect(page.getByRole('dialog', { name: /tender.pdf — page 1/ })).toContainText('SIL 2')

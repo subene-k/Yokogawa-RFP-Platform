@@ -43,8 +43,8 @@ SYNTH_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-MAX_ANSWERS = 40
-MAX_ANSWER_CHARS = 1500
+MAX_ANSWERS = 15
+MAX_ANSWER_CHARS = 900
 
 
 def suggest_guidance(db: Session, ai: AiClient, template: ExportTemplate, user_id: uuid.UUID | None) -> int:
@@ -111,6 +111,19 @@ class SynthOutcome:
     error: str | None = None
 
 
+@dataclass
+class Passage:
+    """An approved content-library passage (Yokogawa past proposals, training packs, product documents)."""
+
+    title: str
+    page: int | None
+    text: str
+
+
+MAX_PASSAGES = 4
+MAX_PASSAGE_CHARS = 1500
+
+
 def synthesise(
     db: Session,
     ai: AiClient,
@@ -120,13 +133,31 @@ def synthesise(
     guidance: str,
     answers: list[Answer],
     user_id: uuid.UUID | None,
+    parent: str | None = None,
+    library: list[Passage] | None = None,
 ) -> SynthOutcome:
-    if not answers:
-        return SynthOutcome([], error="no_answers")
+    """Write one chapter from the RFP's approved answers (A labels) and approved library passages (L labels):
+    answers are the facts of this bid; library passages give Yokogawa's standard descriptions and the structure of
+    past proposals, never another customer's names, quantities or prices (Q-57, D-092)."""
+    library = (library or [])[:MAX_PASSAGES]
+    if not answers and not library:
+        return SynthOutcome([], error="no_sources")
     ts = db.get(TenantSettings, rfp.tenant_id)
     company = (ts.responding_company if ts else "") or "Yokogawa"
     domain = db.get(BusinessDomain, rfp.business_domain_id)
-    blocks = [f"[[A{i}]] {a.ref} {a.name}\n{a.text[:MAX_ANSWER_CHARS]}" for i, a in enumerate(answers[:MAX_ANSWERS], 1)]
+    docs: list[AiDocument] = []
+    if answers:
+        blocks = [
+            f"[[A{i}]] {a.ref} {a.name}\n{a.text[:MAX_ANSWER_CHARS]}" for i, a in enumerate(answers[:MAX_ANSWERS], 1)
+        ]
+        docs.append(AiDocument(label="ANSWERS", title="Approved answers for this tender", text="\n\n".join(blocks)))
+    if library:
+        blocks = [
+            f"[[L{i}]] {x.title}{f', p.{x.page}' if x.page else ''}\n{' '.join(x.text.split())[:MAX_PASSAGE_CHARS]}"
+            for i, x in enumerate(library, 1)
+        ]
+        docs.append(AiDocument(label="LIBRARY", title="Approved Yokogawa content", text="\n\n".join(blocks)))
+    chapter = f"{parent} > {heading}" if parent else heading
     try:
         result = ai.complete(
             db,
@@ -138,17 +169,22 @@ def synthesise(
                         f'You write one chapter of {company}\'s proposal for the tender "{rfp.title}"'
                         + (f" issued by {rfp.customer}." if rfp.customer else "."),
                         "Rules:",
-                        "- Use only facts stated in the approved answers supplied (A1, A2, ...). Do not add products, "
-                        "quantities, dates, certifications, guarantees or prices that are not in them.",
-                        "- Write for the customer: clear, factual, no marketing superlatives, no internal notes, no "
-                        "answer labels.",
+                        "- Facts about this bid (scope, quantities, dates, compliance) come only from the approved "
+                        "answers (A1, A2, ...).",
+                        "- Library passages (L1, L2, ...) are Yokogawa's standard texts and past proposals for OTHER "
+                        "customers: reuse their wording for Yokogawa products, services and methods, but never copy "
+                        "another customer's name, site, quantities, dates or prices.",
+                        "- Do not invent products, certifications, guarantees or prices. If the sources say little, "
+                        "write a short chapter.",
+                        "- Write for the customer: clear and factual, no marketing superlatives, no internal notes, no "
+                        "source labels.",
                         "- 1 to 6 paragraphs; a line starting with '- ' becomes a bullet point.",
                     ]
                 ),
-                instruction=f"CHAPTER: {heading}\nGUIDANCE: {guidance}\nWrite the chapter text.",
-                documents=[AiDocument(label="ANSWERS", title="Approved answers", text="\n\n".join(blocks))],
+                instruction=f"CHAPTER: {chapter}\nGUIDANCE: {guidance}\nWrite the chapter text.",
+                documents=docs,
                 json_schema=SYNTH_SCHEMA,
-                max_tokens=4000,
+                max_tokens=2000,
                 restore_pii=True,
                 tenant_id=rfp.tenant_id,
                 rfp_id=rfp.id,

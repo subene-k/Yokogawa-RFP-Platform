@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from yrfp.ai.usage import router as ai_usage_router
 from yrfp.audit.router import router as audit_router
 from yrfp.auth.router import router as auth_router
 from yrfp.chat.router import router as chat_router
@@ -84,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         compliance_router,
         collab_router,
         chat_router,
+        ai_usage_router,
         export_templates_router,
         export_rfp_router,
         export_router,

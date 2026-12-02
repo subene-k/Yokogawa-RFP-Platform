@@ -9,6 +9,7 @@ import { ManageUsersPage } from '@/pages/admin/ManageUsersPage'
 import { TenantSettingsPage } from '@/pages/admin/TenantSettingsPage'
 import { AssignmentsPage } from '@/pages/collab/AssignmentsPage'
 import { AuditLogPage } from '@/pages/collab/AuditLogPage'
+import { AiUsagePage } from '@/pages/admin/AiUsagePage'
 import { ExportTemplatesPage } from '@/pages/export/ExportTemplatesPage'
 import { HomePage } from '@/pages/HomePage'
 import { ContentLibraryPage } from '@/pages/library/ContentLibraryPage'
@@ -29,6 +30,7 @@ const IMPLEMENTED: Record<string, ComponentType> = {
   '/assignments': AssignmentsPage,
   '/settings/audit': AuditLogPage,
   '/settings/export-templates': ExportTemplatesPage,
+  '/settings/ai-usage': AiUsagePage,
 }
 
 /** Client-side guard for UX only; the API enforces the same permission on every request. */

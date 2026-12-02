@@ -38,7 +38,10 @@ BODY: dict[str, Any] = {
 
 
 def _settings(**kw: Any) -> GatewaySettings:
-    return GatewaySettings(**{"env": "test", "service_token": TOKEN, "provider": "mock", **kw})
+    # The D-040 tier mapping is checked with the production profile; the dev default (Haiku) has its own test.
+    return GatewaySettings(
+        **{"env": "test", "service_token": TOKEN, "provider": "mock", "model_profile": "production", **kw}
+    )
 
 
 def _client(**kw: Any) -> TestClient:
@@ -77,8 +80,13 @@ def test_settings_validation() -> None:
         GatewaySettings(env="dev", service_token="short")
     with pytest.raises(ValidationError, match="ANTHROPIC_API_KEY"):
         GatewaySettings(env="dev", service_token=TOKEN, provider="anthropic")
-    s = GatewaySettings(env="dev", service_token=TOKEN)
-    assert s.model_for("heavy") == ("claude-opus-5-5", "high")
+    dev = GatewaySettings(env="dev", service_token=TOKEN)  # dev / test default: Claude Haiku for every tier (D-093)
+    assert [dev.model_for(t)[0] for t in ("heavy", "standard", "light")] == ["claude-haiku-5-5"] * 3
+    assert GatewaySettings(env="prod", service_token=TOKEN).profile == "production"
+    pinned = GatewaySettings(env="dev", service_token=TOKEN, model_heavy="claude-opus-5-5")
+    assert pinned.model_for("heavy")[0] == "claude-opus-5-5" and pinned.model_for("light")[0] == "claude-haiku-5-5"
+    s = GatewaySettings(env="dev", service_token=TOKEN, model_profile="production")
+    assert s.model_for("heavy") == ("claude-opus-5-5", "medium")
     assert s.model_for("standard") == ("claude-sonnet-5-5", "medium")
     assert s.model_for("light") == ("claude-haiku-5-5", "low")
 
@@ -91,7 +99,7 @@ def test_mock_returns_schema_valid_labelled_json() -> None:
     assert r.status_code == 200
     body = r.json()
     assert body["provider"] == "mock" and body["data"] == {
-        "summary": "[MOCK]",
+        "summary": "Sample text (test mode).",
         "contact": None,
         "level": "mandatory",
         "items": [],
@@ -143,7 +151,7 @@ def test_prepare_wraps_documents_masks_and_caches() -> None:
     assert doc["cache_control"] == {"type": "ephemeral"}
     assert call.content[-1]["text"] == "Summarise the tender."
     assert call.system.startswith("Security rules") and flags
-    assert (call.model, call.effort) == ("claude-opus-5-5", "high")
+    assert (call.model, call.effort) == ("claude-opus-5-5", "medium")
 
 
 def test_pii_restored_only_for_allowed_skills() -> None:
@@ -276,8 +284,8 @@ def test_pricing() -> None:
     ("skill", "asked", "tier", "model", "effort"),
     [
         ("extract-rfp-requirements", "light", "heavy", "claude-opus-5-5", "high"),  # caller cannot downgrade
-        ("rfp-summary", "standard", "heavy", "claude-opus-5-5", "high"),
-        ("assess-compliance", "standard", "heavy", "claude-opus-5-5", "high"),
+        ("rfp-summary", "standard", "heavy", "claude-opus-5-5", "medium"),
+        ("assess-compliance", "standard", "heavy", "claude-opus-5-5", "medium"),
         ("chat", "heavy", "standard", "claude-sonnet-5-5", "medium"),  # caller cannot upgrade
         ("file-explainer", "heavy", "light", "claude-haiku-5-5", "low"),
         ("auto-tag", "standard", "light", "claude-haiku-5-5", "low"),
@@ -453,10 +461,12 @@ def test_mock_draft_cites_supplied_passages_and_states_gaps() -> None:
         "[[L1]] SIL brochure, p.2\nOverfill protection is certified to SIL 2. Extra.\n"
         "[[L2]] Profile, p.1\nYokogawa has 60 years."
     )
-    body = {**BODY, "skill": "rfp-generator", "documents": [{"label": "LIB", "text": lib}], "jsonSchema": DRAFT_SCHEMA}
+    body = {**BODY, "skill": "rfp-generator", "documents": [{"label": "LIB", "text": lib}], "jsonSchema": DRAFT_SCHEMA,
+            "instruction": "REQUIREMENT: The overfill protection shall be SIL 2 per IEC 61511."}  # fmt: skip
     d = _client().post("/v1/complete", json=body, headers=AUTH).json()["data"]
     assert [p["citations"] for p in d["paragraphs"]] == [["L1"], ["L2"], []]
-    assert "certified to SIL 2" in d["paragraphs"][0]["text"]
+    # A realistic sample answer for the requirement's topic (mock_fixtures), no "[MOCK]" marker.
+    assert "IEC 61508" in d["paragraphs"][0]["text"] and "MOCK" not in json.dumps(d)
     empty = {**body, "documents": [{"label": "LIB", "text": "(none)"}]}
     d2 = _client().post("/v1/complete", json=empty, headers=AUTH).json()["data"]
     assert d2["gaps"] and d2["paragraphs"][0]["citations"] == []
@@ -472,7 +482,7 @@ def test_mock_refine_keeps_citations_and_mock_tags_use_vocabulary_only() -> None
         "jsonSchema": DRAFT_SCHEMA,
     }
     d = _client().post("/v1/complete", json=body, headers=AUTH).json()["data"]
-    assert d["paragraphs"][0]["citations"] == ["L1", "L2"] and "make it shorter" in d["paragraphs"][0]["text"]
+    assert d["paragraphs"][0]["citations"] == ["L1", "L2"] and d["paragraphs"][0]["text"] == "We supply five bays."
     schema = {
         "type": "object",
         "properties": {
@@ -575,6 +585,6 @@ def test_phase9_export_skills_tiers_restore_and_mocks() -> None:
         [doc("ANSWERS", "[[A1]] 1.1 Redundancy\nDual controllers. More.\n\n[[A2]] 2 Training\nFive days.")]
     )
     assert (
-        synth["paragraphs"][0].startswith("[MOCK synthesis]")
-        and "- 1.1 Redundancy: Dual controllers." in synth["paragraphs"]
+        synth["paragraphs"][0].startswith("This chapter describes")
+        and "- Redundancy: Dual controllers." in synth["paragraphs"]
     )

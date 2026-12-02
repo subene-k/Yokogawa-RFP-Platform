@@ -11,6 +11,7 @@ test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from back
 
 
 test('uploaded tender is processed and summarised', async ({ page }) => {
+  test.setTimeout(360_000)
   await page.goto('/login')
   await page.getByLabel('Email address').fill(ADMIN_EMAIL)
   await page.getByLabel('Password').fill(ADMIN_PASSWORD)
@@ -27,8 +28,12 @@ test('uploaded tender is processed and summarised', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Upload & create' }).click()
   await expect(page.getByRole('heading', { level: 1, name: `E2E Summary ${RUN}` })).toBeVisible()
 
-  // Summary tab: either the AI summary (AI enabled) or the clear "AI is not enabled" state - never fake content.
-  const summaryOrDisabled = page.getByRole('heading', { name: /Solicitation|AI is not enabled/ }).first()
+  // Summary tab: the AI summary, the summary still being generated (the local model on a CPU takes minutes, D-089)
+  // or the clear "AI is not enabled" state - never fake content.
+  const summaryOrDisabled = page
+    .getByRole('heading', { name: /Solicitation|AI is not enabled/ })
+    .or(page.getByText(/Generating the AI summary…|Processing…|Reading tender documents…/))
+    .first()
   await expect(summaryOrDisabled).toBeVisible({ timeout: 45_000 })
   if (await page.getByRole('heading', { name: 'Solicitation' }).isVisible()) {
     await expect(page.getByText(/AI-generated/)).toBeVisible()
@@ -36,7 +41,8 @@ test('uploaded tender is processed and summarised', async ({ page }) => {
 
   // Assets tab: processed, with page count; AI explainer can be confirmed when present.
   await page.getByRole('tab', { name: 'Assets' }).click()
-  await expect(page.getByText('Processed').first()).toBeVisible({ timeout: 45_000 })
+  // File explainers run on the local model (about 1-2 minutes on a CPU, D-089).
+  await expect(page.getByText('Processed').first()).toBeVisible({ timeout: 240_000 })
   await expect(page.getByText(/1 page/).first()).toBeVisible()
   const confirm = page.getByRole('button', { name: 'Confirm' })
   if (await confirm.count()) {

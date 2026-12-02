@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage
+         * @description Token utilisation (Admin / Manager: ``view_analytics``). Embedding calls are excluded (no tokens, local).
+         */
+        get: operations["usage_api_v1_ai_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assignments": {
         parameters: {
             query?: never;
@@ -4930,6 +4950,11 @@ export interface components {
              */
             chapterTitle: string;
             /**
+             * Depth
+             * @default 1
+             */
+            depth: number;
+            /**
              * Includecompliance
              * @default false
              */
@@ -5057,6 +5082,54 @@ export interface components {
             rejected: {
                 [key: string]: string;
             }[];
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Byday */
+            byDay: components["schemas"]["UsageRow"][];
+            /** Bymodel */
+            byModel: components["schemas"]["UsageRow"][];
+            /** Byprovider */
+            byProvider: components["schemas"]["UsageRow"][];
+            /** Byskill */
+            bySkill: components["schemas"]["UsageRow"][];
+            /** Dailybudgetusd */
+            dailyBudgetUsd: number;
+            /** Days */
+            days: number;
+            /** Localshare */
+            localShare: number | null;
+            /** Recenterrors */
+            recentErrors: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Todaycostusd */
+            todayCostUsd: number;
+            totals: components["schemas"]["UsageRow"];
+        };
+        /** UsageRow */
+        UsageRow: {
+            /** Avglatencyms */
+            avgLatencyMs: number;
+            /** Cachereadtokens */
+            cacheReadTokens: number;
+            /** Calls */
+            calls: number;
+            /** Costusd */
+            costUsd: number;
+            /** Failed */
+            failed: number;
+            /** Inputtokens */
+            inputTokens: number;
+            /** Key */
+            key: string;
+            /** Outputtokens */
+            outputTokens: number;
         };
         /** UserBrief */
         UserBrief: {
@@ -5266,6 +5339,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    usage_api_v1_ai_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     assignments_api_v1_assignments_get: {
         parameters: {
             query?: {

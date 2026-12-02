@@ -235,7 +235,7 @@ def _apply_analysis(db: Session, t: ExportTemplate, data: bytes, previous: Expor
         old_strip = {b["text"]: bool(b.get("strip", True)) for b in (previous.boilerplate or [])}
         t.settings = dict(previous.settings or {})
     try:
-        result = an.analyse(data)
+        result = an.analyse(data, int((t.settings or {}).get("depth") or 1))
     except an.TemplateUnsupported as exc:
         t.status, t.analysis_error = "unsupported", str(exc)
         t.analysed_at = _now()
@@ -324,7 +324,7 @@ def upload(
         sha256=sha,
         storage_key=key,
         status="needs_review",
-        settings=TemplateSettings().model_dump(by_alias=True),
+        settings=TemplateSettings(depth=meta.depth).model_dump(by_alias=True),
         created_by=principal.user_id,
     )
     db.add(t)
@@ -484,7 +484,9 @@ def manifest(db: Session, principal: Principal, template_id: str) -> ManifestOut
     )
 
 
-def update_manifest(db: Session, principal: Principal, template_id: str, body: ManifestIn) -> ExportTemplate:
+def update_manifest(
+    db: Session, principal: Principal, template_id: str, body: ManifestIn, storage: Storage | None = None
+) -> ExportTemplate:
     require_manager(principal)
     t = get_template(db, principal, template_id)
     _require_domain(principal, t)
@@ -538,7 +540,13 @@ def update_manifest(db: Session, principal: Principal, template_id: str, body: M
             new.append(item)
         t.boilerplate = new
     if body.settings is not None:
+        old_depth = int((t.settings or {}).get("depth") or 1)
         t.settings = body.settings.model_dump(by_alias=True)
+        if body.settings.depth != old_depth and storage is not None:
+            # Different chapter depth = different manifest units: analyse again, keeping edits by heading.
+            db.flush()
+            _apply_analysis(db, t, read_file(storage, t), t)
+            body = body.model_copy(update={"accept": False})
     if body.accept:
         t.status = "ready"
         t.accepted_at, t.accepted_by = _now(), principal.user_id

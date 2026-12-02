@@ -26,9 +26,9 @@ _BINDING_RULES: list[tuple[re.Pattern[str], str]] = [
                 r"|reference\s*(no|number)", re.I), "rfp.reference_number"),
     (re.compile(r"prepared\s*by|author|bid\s*manager|issued\s*by", re.I), "actor.name"),
     (re.compile(r"deadline|due\s*date|closing\s*date|submission\s*date", re.I), "rfp.due_date"),
-    (re.compile(r"\bdate\b|issue\s*date|today", re.I), "today"),
+    (re.compile(r"date|today", re.I), "today"),
     (re.compile(r"customer|client|buyer|purchaser|end\s*user|company\s*name|owner\s*company", re.I), "rfp.customer"),
-    (re.compile(r"tender\s*title|project\s*(title|name)|rfp\s*title|\btitle\b|\bproject\b|tender", re.I), "rfp.title"),
+    (re.compile(r"tender\s*title|project\s*(title|name)|rfp\s*title|title|\bproject\b|tender", re.I), "rfp.title"),
     (re.compile(r"proposal\s*manager|rfp\s*owner|\bowner\b", re.I), "rfp.owner"),
     (re.compile(r"industry|vertical|sector", re.I), "rfp.vertical"),
     (re.compile(r"domain|business\s*unit", re.I), "rfp.domain"),
@@ -141,7 +141,7 @@ def _style_has_numbering(doc: Any, style_id: str) -> bool:
     return False
 
 
-def analyse(data: bytes) -> Analysis:
+def analyse(data: bytes, depth: int = 1) -> Analysis:
     try:
         doc = dt.load(data)
     except Exception as exc:  # python-docx raises several types for broken packages
@@ -160,7 +160,7 @@ def analyse(data: bytes) -> Analysis:
             "Mail-merge fields (MERGEFIELD) are not filled; use text placeholders such as <<Customer>> instead."
         )
 
-    ranges = dt.top_sections(doc, styles)
+    ranges = dt.top_sections(doc, styles, depth)
     if not ranges:
         result.warnings.append(
             "No headings were found. The response chapter will be added at the end of the document. Use Word "
@@ -174,13 +174,17 @@ def analyse(data: bytes) -> Analysis:
         texts = dt.range_text(doc, rng)
         heading = rng.heading.text[:500]
         chars = sum(len(t) for t in texts)
-        types = requirement_types(heading)
+        context = f"{rng.parent or ''} {heading}"
+        types = requirement_types(context)
         optional = False
+        only_instructions = bool(texts) and all(re.fullmatch(r"\[.*\]", t) for t in texts)
         if not response_seen and _RESPONSES.search(heading):
             mode, response_seen = "responses", True
-        elif _COMMERCIAL.search(heading):
+        elif _COMMERCIAL.search(context):
             mode, optional = "keep", True
-        elif chars < 400 and (types or _SUMMARY.search(heading)):
+        elif rng.has_children and not texts:
+            mode = "keep"  # nothing of its own to write: its sub-chapters carry the content
+        elif only_instructions or (chars < 400 and (types or _SUMMARY.search(heading))):
             mode = "synthesise"
         else:
             mode = "keep"

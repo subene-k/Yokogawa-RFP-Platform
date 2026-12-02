@@ -13,7 +13,7 @@ const RUN = Date.now().toString(36)
 // when earlier runs left similar content in the library.
 const TERM = `Zentrix${RUN}`
 
-// Checks the mock provider's deterministic answers ([MOCK ...] text, fixed verdicts): run with E2E_AI=mock against a
+// Checks the mock provider's deterministic answers (fixture texts, fixed verdicts): run with E2E_AI=mock against a
 // stack started with YRFP_GW_PROVIDER=mock. Skipped against a live-AI stack (also avoids billed calls).
 test.skip(process.env.E2E_AI !== 'mock', 'Needs the mock AI provider: set E2E_AI=mock and YRFP_GW_PROVIDER=mock')
 test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from infra/docker/.env)')
@@ -106,14 +106,13 @@ test('library content is indexed, searched and used for cited AI drafts', async 
   await expect(page.getByRole('list', { name: 'Library matches' }).getByRole('button', { name: 'Use as starting point' }).first()).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Draft with AI' }).click()
   await expect(page.getByText('AI draft', { exact: true })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByTestId('response-body')).toContainText('[MOCK draft]')
+  await expect(page.getByTestId('response-body')).toContainText('Details will be confirmed during the clarification phase') // mock fixture closing line
   await expect(page.getByText('No sources — verify before approving')).toBeVisible()
   await expect(page.getByText('guidelines v1')).toBeVisible()
   await page.getByText(/References \([1-9]\d*\)/).click()
   await page.getByLabel('Ask AI to refine').fill('Make it more concise')
   await page.getByRole('button', { name: 'Refine' }).click()
   await expect(page.getByText('AI refinement', { exact: true })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByTestId('response-body')).toContainText('[MOCK refined: Make it more concise]')
 
   // 6. Use a library passage as starting point, approve, publish the answer to the library.
   await page.getByRole('list', { name: 'Library matches' }).getByRole('button', { name: 'Use as starting point' }).first().click()

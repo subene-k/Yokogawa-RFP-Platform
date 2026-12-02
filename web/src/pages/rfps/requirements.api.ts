@@ -33,7 +33,7 @@ export const reqKeys = {
 export const extractionBusy = (e: ExtractionOut | undefined) => !!e && (e.status === 'pending' || e.status === 'running')
 
 /** Requirement tree (flat, document order) with stats and extraction status. Polls while extraction runs. */
-export function useSections(rfpId: string, filters?: SectionFilters) {
+export function useSections(rfpId: string, filters?: SectionFilters, awaitingExtraction = false) {
   const qc = useQueryClient()
   return useQuery({
     queryKey: reqKeys.list(rfpId, filters),
@@ -52,7 +52,13 @@ export function useSections(rfpId: string, filters?: SectionFilters) {
       return data
     },
     placeholderData: keepPreviousData,
-    refetchInterval: (q) => (extractionBusy(q.state.data?.extraction) ? 2500 : false),
+    refetchInterval: (q) => {
+      if (extractionBusy(q.state.data?.extraction)) return 2500
+      // Automatic extraction starts once the tender files are processed: keep checking for a few minutes so the
+      // tree appears without a reload (the page may open before the extraction run exists).
+      const notStarted = !q.state.data?.extraction || q.state.data.extraction.status == null
+      return awaitingExtraction && notStarted && q.state.dataUpdateCount < 100 ? 3000 : false
+    },
   })
 }
 
