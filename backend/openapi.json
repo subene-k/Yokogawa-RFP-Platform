@@ -85,6 +85,24 @@
         "title": "AncestorOut",
         "type": "object"
       },
+      "AssessIn": {
+        "properties": {
+          "overrideReason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overridereason"
+          }
+        },
+        "title": "AssessIn",
+        "type": "object"
+      },
       "AssignIn": {
         "properties": {
           "role": {
@@ -383,6 +401,32 @@
         "title": "Body_upload_api_v1_library_items_post",
         "type": "object"
       },
+      "Body_upload_file_api_v1_sections__section_id__evidence_files_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_file_api_v1_sections__section_id__evidence_files_post",
+        "type": "object"
+      },
       "BulkAssignIn": {
         "properties": {
           "role": {
@@ -493,6 +537,24 @@
           "isMember"
         ],
         "title": "BusinessDomainOut",
+        "type": "object"
+      },
+      "CanonicalOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "CanonicalOut",
         "type": "object"
       },
       "Citation": {
@@ -643,6 +705,467 @@
         "title": "CommentOut",
         "type": "object"
       },
+      "ComplianceOut": {
+        "properties": {
+          "aiEnabled": {
+            "title": "Aienabled",
+            "type": "boolean"
+          },
+          "canChangeVocabulary": {
+            "title": "Canchangevocabulary",
+            "type": "boolean"
+          },
+          "canOverride": {
+            "title": "Canoverride",
+            "type": "boolean"
+          },
+          "canRun": {
+            "title": "Canrun",
+            "type": "boolean"
+          },
+          "canonical": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalOut"
+            },
+            "title": "Canonical",
+            "type": "array"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/GateOut"
+          },
+          "rfpId": {
+            "title": "Rfpid",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ComplianceRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ComplianceStats"
+          },
+          "vocabularies": {
+            "items": {
+              "$ref": "#/components/schemas/VocabularyOut"
+            },
+            "title": "Vocabularies",
+            "type": "array"
+          },
+          "vocabulary": {
+            "$ref": "#/components/schemas/VocabularyOut"
+          }
+        },
+        "required": [
+          "rfpId",
+          "vocabulary",
+          "vocabularies",
+          "canonical",
+          "gate",
+          "canRun",
+          "canOverride",
+          "canChangeVocabulary",
+          "aiEnabled",
+          "run",
+          "stats",
+          "rows"
+        ],
+        "title": "ComplianceOut",
+        "type": "object"
+      },
+      "ComplianceRowOut": {
+        "properties": {
+          "canonical": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/RowCapabilities"
+          },
+          "changedSinceVerification": {
+            "title": "Changedsinceverification",
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "codeLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codelabel"
+          },
+          "codeSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codesource"
+          },
+          "evidenceCount": {
+            "title": "Evidencecount",
+            "type": "integer"
+          },
+          "evidenceRequired": {
+            "title": "Evidencerequired",
+            "type": "boolean"
+          },
+          "hasResponse": {
+            "title": "Hasresponse",
+            "type": "boolean"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "requiredLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requiredlevel"
+          },
+          "requirementText": {
+            "title": "Requirementtext",
+            "type": "string"
+          },
+          "responseExcerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responseexcerpt"
+          },
+          "responseVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responseversion"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          },
+          "sectionType": {
+            "title": "Sectiontype",
+            "type": "string"
+          },
+          "setAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setat"
+          },
+          "setBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "boolean"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verification": {
+            "enum": [
+              "pending_verification",
+              "verified",
+              "rejected"
+            ],
+            "title": "Verification",
+            "type": "string"
+          },
+          "verificationComment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verificationcomment"
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifiedat"
+          },
+          "verifiedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sectionId",
+          "path",
+          "number",
+          "name",
+          "requirementText",
+          "requiredLevel",
+          "sectionType",
+          "hasResponse",
+          "responseVersion",
+          "responseExcerpt",
+          "verdict",
+          "skipped",
+          "code",
+          "codeLabel",
+          "canonical",
+          "remark",
+          "impact",
+          "codeSource",
+          "setBy",
+          "setAt",
+          "verification",
+          "verifiedBy",
+          "verifiedAt",
+          "verificationComment",
+          "changedSinceVerification",
+          "evidenceRequired",
+          "evidenceCount",
+          "capabilities"
+        ],
+        "title": "ComplianceRowOut",
+        "type": "object"
+      },
+      "ComplianceStats": {
+        "properties": {
+          "assessable": {
+            "title": "Assessable",
+            "type": "integer"
+          },
+          "assessed": {
+            "title": "Assessed",
+            "type": "integer"
+          },
+          "codes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Codes",
+            "type": "object"
+          },
+          "fully": {
+            "title": "Fully",
+            "type": "integer"
+          },
+          "highRisk": {
+            "title": "Highrisk",
+            "type": "integer"
+          },
+          "manual": {
+            "title": "Manual",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "missingEvidence": {
+            "title": "Missingevidence",
+            "type": "integer"
+          },
+          "nonCompliant": {
+            "title": "Noncompliant",
+            "type": "integer"
+          },
+          "notApplicable": {
+            "title": "Notapplicable",
+            "type": "integer"
+          },
+          "notAssessed": {
+            "title": "Notassessed",
+            "type": "integer"
+          },
+          "partially": {
+            "title": "Partially",
+            "type": "integer"
+          },
+          "pendingVerification": {
+            "title": "Pendingverification",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "integer"
+          },
+          "withCode": {
+            "title": "Withcode",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "assessed",
+          "assessable",
+          "score",
+          "fully",
+          "partially",
+          "nonCompliant",
+          "missing",
+          "manual",
+          "notApplicable",
+          "notAssessed",
+          "skipped",
+          "highRisk",
+          "stale",
+          "withCode",
+          "verified",
+          "pendingVerification",
+          "rejected",
+          "missingEvidence",
+          "codes"
+        ],
+        "title": "ComplianceStats",
+        "type": "object"
+      },
       "DimensionOut": {
         "properties": {
           "key": {
@@ -758,6 +1281,244 @@
           "updatedAt"
         ],
         "title": "DraftRunOut",
+        "type": "object"
+      },
+      "EvidenceLinkIn": {
+        "properties": {
+          "libraryItemId": {
+            "title": "Libraryitemid",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "libraryItemId"
+        ],
+        "title": "EvidenceLinkIn",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "addedAt": {
+            "format": "date-time",
+            "title": "Addedat",
+            "type": "string"
+          },
+          "addedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "library_item",
+              "file"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "libraryItemId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Libraryitemid"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "sizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sizebytes"
+          },
+          "unavailable": {
+            "title": "Unavailable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "libraryItemId",
+          "name",
+          "approval",
+          "unavailable",
+          "filename",
+          "sizeBytes",
+          "note",
+          "addedBy",
+          "addedAt"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "EvidenceRequiredIn": {
+        "properties": {
+          "required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required"
+          }
+        },
+        "required": [
+          "required"
+        ],
+        "title": "EvidenceRequiredIn",
+        "type": "object"
+      },
+      "EvidenceSummary": {
+        "properties": {
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "required": {
+            "title": "Required",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSummaryRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "totalLinks": {
+            "title": "Totallinks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalLinks",
+          "required",
+          "missing",
+          "rows"
+        ],
+        "title": "EvidenceSummary",
+        "type": "object"
+      },
+      "EvidenceSummaryRow": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "requiredLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requiredlevel"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "path",
+          "name",
+          "requiredLevel",
+          "required",
+          "count",
+          "items"
+        ],
+        "title": "EvidenceSummaryRow",
         "type": "object"
       },
       "ExtractIn": {
@@ -1077,6 +1838,24 @@
           "count"
         ],
         "title": "FolderOut",
+        "type": "object"
+      },
+      "GateOut": {
+        "properties": {
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "unanswered": {
+            "title": "Unanswered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ready",
+          "unanswered"
+        ],
+        "title": "GateOut",
         "type": "object"
       },
       "GuidelineIn": {
@@ -3882,6 +4661,177 @@
         "title": "RoleOut",
         "type": "object"
       },
+      "RowCapabilities": {
+        "properties": {
+          "canAssess": {
+            "title": "Canassess",
+            "type": "boolean"
+          },
+          "canEdit": {
+            "title": "Canedit",
+            "type": "boolean"
+          },
+          "canSkip": {
+            "title": "Canskip",
+            "type": "boolean"
+          },
+          "canVerify": {
+            "title": "Canverify",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canEdit",
+          "canVerify",
+          "canSkip",
+          "canAssess"
+        ],
+        "title": "RowCapabilities",
+        "type": "object"
+      },
+      "RowPatch": {
+        "properties": {
+          "acceptSuggestion": {
+            "default": false,
+            "title": "Acceptsuggestion",
+            "type": "boolean"
+          },
+          "clearCode": {
+            "default": false,
+            "title": "Clearcode",
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skipped"
+          }
+        },
+        "title": "RowPatch",
+        "type": "object"
+      },
+      "RunOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "overrideReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overridereason"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "title": "Startedat",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "scope",
+          "total",
+          "done",
+          "failed",
+          "overrideReason",
+          "error",
+          "startedAt",
+          "finishedAt"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
       "SearchHit": {
         "properties": {
           "chunkId": {
@@ -4037,6 +4987,32 @@
         "title": "SectionCapabilities",
         "type": "object"
       },
+      "SectionComplianceOut": {
+        "properties": {
+          "aiEnabled": {
+            "title": "Aienabled",
+            "type": "boolean"
+          },
+          "row": {
+            "$ref": "#/components/schemas/ComplianceRowOut"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "vocabulary": {
+            "$ref": "#/components/schemas/VocabularyOut"
+          }
+        },
+        "required": [
+          "row",
+          "vocabulary",
+          "aiEnabled",
+          "running"
+        ],
+        "title": "SectionComplianceOut",
+        "type": "object"
+      },
       "SectionCreate": {
         "properties": {
           "name": {
@@ -4188,6 +5164,42 @@
           "rfpTitle"
         ],
         "title": "SectionDetail",
+        "type": "object"
+      },
+      "SectionEvidenceOut": {
+        "properties": {
+          "canEdit": {
+            "title": "Canedit",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "requiredAuto": {
+            "title": "Requiredauto",
+            "type": "boolean"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "required",
+          "requiredAuto",
+          "canEdit",
+          "items"
+        ],
+        "title": "SectionEvidenceOut",
         "type": "object"
       },
       "SectionItem": {
@@ -5391,6 +6403,128 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VerdictOut": {
+        "properties": {
+          "aiStatus": {
+            "enum": [
+              "fully_compliant",
+              "partially_compliant",
+              "non_compliant",
+              "missing",
+              "requires_manual_check",
+              "not_applicable"
+            ],
+            "title": "Aistatus",
+            "type": "string"
+          },
+          "assessedAt": {
+            "format": "date-time",
+            "title": "Assessedat",
+            "type": "string"
+          },
+          "downgraded": {
+            "title": "Downgraded",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "risk": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Risk",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "suggestedCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestedcode"
+          },
+          "suggestedFix": {
+            "title": "Suggestedfix",
+            "type": "string"
+          },
+          "suggestedRemark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestedremark"
+          }
+        },
+        "required": [
+          "aiStatus",
+          "risk",
+          "reason",
+          "suggestedFix",
+          "suggestedCode",
+          "suggestedRemark",
+          "downgraded",
+          "model",
+          "assessedAt",
+          "stale"
+        ],
+        "title": "VerdictOut",
+        "type": "object"
+      },
+      "VerifyIn": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "decision": {
+            "enum": [
+              "verified",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "VerifyIn",
+        "type": "object"
+      },
       "VersionOut": {
         "properties": {
           "createdAt": {
@@ -5418,6 +6552,232 @@
           "current"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "VocabularyChoiceIn": {
+        "properties": {
+          "vocabularyId": {
+            "title": "Vocabularyid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vocabularyId"
+        ],
+        "title": "VocabularyChoiceIn",
+        "type": "object"
+      },
+      "VocabularyCode": {
+        "properties": {
+          "canonical": {
+            "title": "Canonical",
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "canonical"
+        ],
+        "title": "VocabularyCode",
+        "type": "object"
+      },
+      "VocabularyIn": {
+        "properties": {
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/VocabularyCode"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Codes",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "isDefault": {
+            "default": false,
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "codes"
+        ],
+        "title": "VocabularyIn",
+        "type": "object"
+      },
+      "VocabularyOut": {
+        "properties": {
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/VocabularyCode"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domainCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domaincode"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "isSystem": {
+            "title": "Issystem",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "domainCode",
+          "codes",
+          "isDefault",
+          "isActive",
+          "isSystem"
+        ],
+        "title": "VocabularyOut",
+        "type": "object"
+      },
+      "VocabularyPatch": {
+        "properties": {
+          "codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VocabularyCode"
+                },
+                "maxItems": 40,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codes"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isactive"
+          },
+          "isDefault": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isdefault"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "VocabularyPatch",
         "type": "object"
       }
     }
@@ -5708,6 +7068,145 @@
         ]
       }
     },
+    "/api/v1/compliance/vocabularies": {
+      "get": {
+        "operationId": "vocabularies_api_v1_compliance_vocabularies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Includeinactive",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VocabularyOut"
+                  },
+                  "title": "Response Vocabularies Api V1 Compliance Vocabularies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vocabularies",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "post": {
+        "operationId": "create_vocabulary_api_v1_compliance_vocabularies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VocabularyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Vocabulary",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/vocabularies/{vocab_id}": {
+      "patch": {
+        "operationId": "update_vocabulary_api_v1_compliance_vocabularies__vocab_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vocab_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Vocab Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VocabularyPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Vocabulary",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/domains": {
       "get": {
         "operationId": "list_domains_api_v1_domains_get",
@@ -5730,6 +7229,47 @@
         "summary": "List Domains",
         "tags": [
           "domains"
+        ]
+      }
+    },
+    "/api/v1/evidence/{evidence_id}/download": {
+      "get": {
+        "operationId": "download_evidence_api_v1_evidence__evidence_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Evidence Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Evidence",
+        "tags": [
+          "compliance"
         ]
       }
     },
@@ -7733,6 +9273,274 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/compliance": {
+      "get": {
+        "operationId": "compliance_api_v1_rfps__rfp_id__compliance_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compliance",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/compliance/assess": {
+      "post": {
+        "operationId": "assess_all_api_v1_rfps__rfp_id__compliance_assess_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assess All",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/compliance/export": {
+      "get": {
+        "operationId": "export_matrix_api_v1_rfps__rfp_id__compliance_export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "docx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "vocabulary",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vocabulary"
+            }
+          },
+          {
+            "description": "Add the internal review sheet (XLSX only)",
+            "in": "query",
+            "name": "internal",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Add the internal review sheet (XLSX only)",
+              "title": "Internal",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Matrix",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/compliance/vocabulary": {
+      "put": {
+        "operationId": "choose_vocabulary_api_v1_rfps__rfp_id__compliance_vocabulary_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VocabularyChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Vocabulary",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/evidence": {
+      "get": {
+        "operationId": "evidence_summary_api_v1_rfps__rfp_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evidence Summary",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/extract": {
       "post": {
         "description": "(Re-)extract requirements. Re-extraction upserts by clause, so answers are kept and nothing is duplicated.",
@@ -9642,6 +11450,196 @@
         ]
       }
     },
+    "/api/v1/sections/{section_id}/compliance": {
+      "get": {
+        "operationId": "section_compliance_api_v1_sections__section_id__compliance_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionComplianceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Section Compliance",
+        "tags": [
+          "compliance"
+        ]
+      },
+      "patch": {
+        "operationId": "update_row_api_v1_sections__section_id__compliance_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RowPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceRowOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Row",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/compliance/assess": {
+      "post": {
+        "operationId": "assess_one_api_v1_sections__section_id__compliance_assess_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assess One",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/compliance/verify": {
+      "post": {
+        "operationId": "verify_api_v1_sections__section_id__compliance_verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceRowOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/sections/{section_id}/confirm": {
       "post": {
         "operationId": "confirm_api_v1_sections__section_id__confirm_post",
@@ -9726,6 +11724,261 @@
         "summary": "Draft",
         "tags": [
           "drafting"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/evidence": {
+      "get": {
+        "operationId": "section_evidence_api_v1_sections__section_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionEvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Section Evidence",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/evidence-required": {
+      "put": {
+        "operationId": "evidence_required_api_v1_sections__section_id__evidence_required_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceRequiredIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionEvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evidence Required",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/evidence/files": {
+      "post": {
+        "operationId": "upload_file_api_v1_sections__section_id__evidence_files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_file_api_v1_sections__section_id__evidence_files_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionEvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload File",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/evidence/library": {
+      "post": {
+        "operationId": "link_library_api_v1_sections__section_id__evidence_library_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionEvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Library",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/evidence/{evidence_id}": {
+      "delete": {
+        "operationId": "remove_evidence_api_v1_sections__section_id__evidence__evidence_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evidence_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Evidence Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionEvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Evidence",
+        "tags": [
+          "compliance"
         ]
       }
     },

@@ -145,3 +145,19 @@ def schedule_bulk_draft(
     )
     db.commit()
     return _enqueue(db, job, "bulk_draft")
+
+
+COMPLIANCE_ASSESS = "compliance_assess"
+
+
+def schedule_compliance(db: Session, *, tenant_id: uuid.UUID, run_id: uuid.UUID, user_id: uuid.UUID) -> Job:
+    """Phase 6: AI compliance assessment of a run's requirements (default queue, like drafting)."""
+    job, _ = jobs.create_job(
+        db,
+        tenant_id=tenant_id,
+        type=COMPLIANCE_ASSESS,
+        created_by=user_id,
+        payload={"run_id": str(run_id)},
+    )
+    db.commit()
+    return _enqueue(db, job, "assess_compliance")

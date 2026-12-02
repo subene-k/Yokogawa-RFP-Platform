@@ -7,6 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from yrfp.audit.router import router as audit_router
 from yrfp.auth.router import router as auth_router
+from yrfp.compliance.router import rfp_router as compliance_rfp_router
+from yrfp.compliance.router import router as compliance_router
+from yrfp.compliance.router import section_router as compliance_section_router
 from yrfp.core.config import Settings, get_settings
 from yrfp.core.errors import install_error_handlers
 from yrfp.core.logging import configure_logging
@@ -71,6 +74,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         drafting_section_router,
         drafting_rfp_router,
         library_router,
+        compliance_rfp_router,
+        compliance_section_router,
+        compliance_router,
         proposal_types_router,
         rfps_router,
     ):

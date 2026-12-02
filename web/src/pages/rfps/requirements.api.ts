@@ -62,6 +62,8 @@ function useInvalidate(rfpId: string) {
     void qc.invalidateQueries({ queryKey: reqKeys.all(rfpId) })
     void qc.invalidateQueries({ queryKey: ['section'] })
     void qc.invalidateQueries({ queryKey: rfpKeys.detail(rfpId) })
+    // Answers, sections and assignments feed the compliance matrix and evidence overview (Phase 6).
+    void qc.invalidateQueries({ queryKey: ['compliance', rfpId] })
   }
 }
 
@@ -207,6 +209,7 @@ export function useSectionAction(rfpId: string, sid: string) {
       void qc.invalidateQueries({ queryKey: ['library'] })
       void qc.invalidateQueries({ queryKey: reqKeys.all(rfpId) })
       void qc.invalidateQueries({ queryKey: rfpKeys.detail(rfpId) })
+      void qc.invalidateQueries({ queryKey: ['compliance', rfpId] })
     },
   })
 }

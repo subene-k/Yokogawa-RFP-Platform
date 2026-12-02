@@ -18,6 +18,7 @@ import { formatDateTime } from '@/lib/cn'
 import { formatDate, OUTCOME_LABEL } from '@/lib/rfp'
 import { NotFoundPage } from '@/pages/StatusPages'
 import { AssetsTab } from './AssetsTab'
+import { ComplianceTab } from './ComplianceTab'
 import { RequirementsTab } from './RequirementsTab'
 import { RfpSettingsTab } from './RfpSettingsTab'
 import { SummaryTab } from './SummaryTab'
@@ -32,7 +33,7 @@ export const RFP_TABS = [
   { key: 'summary', label: 'Summary' },
   { key: 'requirements', label: 'Requirements' },
   { key: 'assets', label: 'Assets' },
-  { key: 'compliance', label: 'Compliance', phase: 6 },
+  { key: 'compliance', label: 'Compliance' },
   { key: 'export', label: 'Export', phase: 9 },
   { key: 'chat', label: 'Chat', phase: 8 },
   { key: 'settings', label: 'Settings' },
@@ -76,6 +77,9 @@ export function RfpDetailPage() {
         </Tabs.Content>
         <Tabs.Content value="assets">
           <AssetsTab rfp={r} />
+        </Tabs.Content>
+        <Tabs.Content value="compliance">
+          <ComplianceTab rfp={r} />
         </Tabs.Content>
         {RFP_TABS.filter((t) => 'phase' in t).map((t) => (
           <Tabs.Content key={t.key} value={t.key}>

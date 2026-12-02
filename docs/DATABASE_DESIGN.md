@@ -96,6 +96,8 @@ erDiagram
 
 ### 3.4 Compliance
 
+*Implemented in Phase 6 (migration `0007_compliance`, additive). Differences: the customer-facing statement and the skip flag live in `compliance_rows` (one per requirement: code, vocabulary, remark, impact, code source, set by / at, verification, verified by / at, verified response id, comment); `compliance_verdicts` keep history (latest per section is current; `response_id` = assessed answer, stale when it differs; `downgraded` marks the evidence rule); `compliance_runs` hold section ids / done / failed / override reason; `rfp_compliance` stores the RFP's vocabulary; vocabularies have `is_default` (one per domain), `is_active`, `is_system`. Evidence: `section_evidence` (library item or stored file, note, soft removal) instead of `response_attachments`; `sections.evidence_required` (null = automatic).*
+
 | Table | Key columns | Notes |
 |---|---|---|
 | `compliance_runs` | id, rfp_id, status, started_by, started_at, finished_at, totals jsonb | Stats computed in code from verdicts |

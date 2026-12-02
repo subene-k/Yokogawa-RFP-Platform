@@ -243,6 +243,7 @@ export function useBulkDraft(rfpId: string) {
       const run = await apiFetch<DraftRun | null>(`/rfps/${rfpId}/bulk-draft/latest`, { signal })
       // Refresh the grid as sections get drafted, and once more when the run ends.
       void qc.invalidateQueries({ queryKey: ['requirements', rfpId] })
+      void qc.invalidateQueries({ queryKey: ['compliance', rfpId] })
       return run
     },
     refetchInterval: (q) => (q.state.data?.status === 'running' ? 2500 : false),
@@ -259,6 +260,7 @@ export function useBulkDraftAction(rfpId: string) {
     onSuccess: (run) => {
       qc.setQueryData(['rfps', 'bulk-draft', rfpId], run)
       void qc.invalidateQueries({ queryKey: ['requirements', rfpId] })
+      void qc.invalidateQueries({ queryKey: ['compliance', rfpId] })
     },
   })
 }

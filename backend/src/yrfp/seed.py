@@ -20,10 +20,19 @@ from sqlalchemy.orm import Session
 from yrfp.core.config import get_settings
 from yrfp.core.db import session_factory
 from yrfp.core.security import MIN_PASSWORD_LENGTH, hash_password
-from yrfp.iam.catalog import DOMAINS, PERMISSIONS, PROPOSAL_TYPES, ROLE_ADMIN, ROLES, TAG_VOCABULARY
+from yrfp.iam.catalog import (
+    COMPLIANCE_VOCABULARIES,
+    DOMAINS,
+    PERMISSIONS,
+    PROPOSAL_TYPES,
+    ROLE_ADMIN,
+    ROLES,
+    TAG_VOCABULARY,
+)
 from yrfp.models import (
     AppRole,
     BusinessDomain,
+    ComplianceVocabulary,
     DomainMembership,
     Permission,
     ProposalType,
@@ -114,6 +123,38 @@ def seed_reference_data(db: Session, tenant_slug: str, tenant_name: str = "Yokog
                 is None
             ):
                 db.add(TagValue(dimension_id=dim.id, business_domain_id=domain_id, value=value, sort_order=j))
+
+    # Phase 6: house compliance vocabularies (added once; admins' later edits are kept).
+    for name, domain_code, desc, codes in COMPLIANCE_VOCABULARIES:
+        vdomain = domain_ids.get(domain_code)
+        if vdomain is None:
+            continue
+        exists_v = db.execute(
+            select(ComplianceVocabulary).where(
+                ComplianceVocabulary.tenant_id == tenant.id, ComplianceVocabulary.name == name
+            )
+        ).scalar_one_or_none()
+        if exists_v is None:
+            has_default = db.execute(
+                select(ComplianceVocabulary.id).where(
+                    ComplianceVocabulary.tenant_id == tenant.id,
+                    ComplianceVocabulary.business_domain_id == vdomain,
+                    ComplianceVocabulary.is_default.is_(True),
+                    ComplianceVocabulary.is_active.is_(True),
+                )
+            ).first()
+            db.add(
+                ComplianceVocabulary(
+                    tenant_id=tenant.id,
+                    business_domain_id=vdomain,
+                    name=name,
+                    description=desc,
+                    codes=[{"code": c, "label": lbl, "canonical": can} for c, lbl, can in codes],
+                    is_default=has_default is None,
+                    is_system=True,
+                )
+            )
+            db.flush()
 
     roles: dict[str, AppRole] = {}
     for i, (key, label) in enumerate(ROLES):

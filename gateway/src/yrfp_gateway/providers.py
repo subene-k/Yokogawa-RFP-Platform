@@ -299,6 +299,40 @@ def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
 _TYPE_HINTS = {"DES-BLENDING": ("blend",), "DES-TMS": ("terminal", "tms", "loading"), "RSBM": ("dcs", "sis", "centum")}
 
 
+_REQ_BLOCK = re.compile(r"\[\[(R\d+)\]\][^\n]*\n(.*?)(?=\n\[\[R\d+\]\]|\Z)", re.DOTALL)
+
+
+def mock_compliance(content: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]:
+    """Stand-in for the compliance assessment: answered -> fully compliant with the first (comply) code; formal
+    constraints such as page limits -> manual check; "deviat" in the answer -> non-compliant with the last code."""
+    item = schema.get("properties", {}).get("items", {}).get("items", {})
+    codes = item.get("properties", {}).get("code", {}).get("enum", []) or [""]
+    items = []
+    for ref, body in _REQ_BLOCK.findall(_doc(content, "REQ")):
+        req = body.split("Answer:", 1)[0].lower()
+        answer = body.split("Answer:", 1)[-1].split("Linked evidence:", 1)[0].strip().lower()
+        if not answer or answer == "(no answer)":
+            status, risk, code = "missing", "high", codes[0]
+        elif "page limit" in req or ("pages" in req and "maximum" in req):
+            status, risk, code = "requires_manual_check", "medium", codes[0]
+        elif "deviat" in answer:
+            status, risk, code = "non_compliant", "high", codes[-1]
+        else:
+            status, risk, code = "fully_compliant", "low", codes[0]
+        items.append(
+            {
+                "ref": ref,
+                "status": status,
+                "risk": risk,
+                "reason": f"[MOCK] {status.replace('_', ' ')}.",
+                "suggestedFix": "" if status == "fully_compliant" else "[MOCK] Clarify the answer.",
+                "code": code,
+                "remark": "" if status == "fully_compliant" else "[MOCK] See clarification.",
+            }
+        )
+    return {"items": items}
+
+
 def mock_tags(content: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]:
     """Stand-in for auto-tagging: picks a vocabulary value only if it appears in the text, else "none"."""
     text = " ".join(str(c.get("text", "")) for c in content).lower()
@@ -330,6 +364,8 @@ class MockProvider:
             text = json.dumps(mock_draft(call.content))
         elif call.skill == "rfp-refine-response" and "paragraphs" in props:
             text = json.dumps(mock_refine(call.content))
+        elif call.skill == "assess-compliance" and "items" in props and call.json_schema is not None:
+            text = json.dumps(mock_compliance(call.content, call.json_schema))
         elif call.skill == "auto-tag" and call.json_schema is not None:
             text = json.dumps(mock_tags(call.content, call.json_schema))
         elif call.json_schema is not None:

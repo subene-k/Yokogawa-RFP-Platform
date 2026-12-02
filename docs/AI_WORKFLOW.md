@@ -99,6 +99,8 @@ flowchart LR
 
 ## 7. Compliance assessment (`assess-compliance`)
 
+*Implemented in Phase 6 (`backend/src/yrfp/compliance/`): two layers D-059, score and code rules D-060, vocabularies D-061, export D-062. Heavy tier (Opus 5.5) per D-040, batches of 6 requirements, small schema (D-038). Not yet: retrieval of extra evidence during assessment (the model sees the answer, linked evidence names and the citation count), the DES TMS-01 "no deviations" eval case, deviation-list generation into the customer's own template.*
+
 - Gate: every requirement leaf has at least one response (Emplay rule); Admin override audited.
 - Per section, the model compares requirement vs current response (+ cited evidence) and returns `status` (fully / partially / non-compliant / missing / requires_manual_check / not_applicable), `risk` (high/medium/low), `reason`, `suggested_fix`.
 - Structural constraints (page limits, formats) → `requires_manual_check`.

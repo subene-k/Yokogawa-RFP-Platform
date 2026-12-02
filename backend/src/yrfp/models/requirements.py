@@ -139,6 +139,8 @@ class Section(TimestampMixin, Base):
     changed_by_extraction_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     previous_text: Mapped[str | None] = mapped_column(Text)
     draft_error: Mapped[str | None] = mapped_column(Text)  # Phase 5: last AI drafting failure, shown on the section
+    # Phase 6: None = automatic (upload-format or evidence-type requirements need evidence); True/False = set by a user
+    evidence_required: Mapped[bool | None] = mapped_column(Boolean)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))

@@ -482,3 +482,29 @@ def test_local_embedder_passes_purpose() -> None:
     emb.embed(["q"], "query")
     emb.embed(["d"])
     assert seen == ["query", "document"]
+
+
+def test_mock_compliance_follows_the_schema() -> None:
+    from yrfp_gateway.providers import mock_compliance
+
+    schema = {
+        "properties": {
+            "items": {"items": {"properties": {"code": {"enum": ["C", "CC", "V"]}}}},
+        }
+    }
+    blocks = [
+        ("R1", "Provide SIL 2.", "We provide SIL 2."),
+        ("R2", "Max 20 pages, page limit applies.", "Noted."),
+        ("R3", "Use brand X.", "We propose a deviation."),
+    ]
+    doc = "\n\n".join(
+        f"[[{ref}]] Clause - x | Mandatory\nRequirement: {req}\nAnswer: {ans}\nLinked evidence: none."
+        for ref, req, ans in blocks
+    )
+    content = [{"type": "text", "text": f'<document label="REQ" title="t">\n{doc}\n</document>'}]
+    out = mock_compliance(content, schema)["items"]
+    assert [(i["ref"], i["status"], i["code"]) for i in out] == [
+        ("R1", "fully_compliant", "C"),
+        ("R2", "requires_manual_check", "C"),
+        ("R3", "non_compliant", "V"),
+    ]

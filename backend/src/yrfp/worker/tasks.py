@@ -331,3 +331,35 @@ def bulk_draft(self: object, job_id: str) -> None:
             jobs.mark_failed(db, job, type(exc).__name__)
     finally:
         db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.assess_compliance", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def assess_compliance(self: object, job_id: str) -> None:
+    """Phase 6: AI compliance assessment (advisory) of one run, in batches; failures are isolated per batch."""
+    from yrfp.compliance import assess
+    from yrfp.core.db import utcnow
+    from yrfp.models import ComplianceRun
+
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        run_id = uuid.UUID(job.payload["run_id"])
+        assess.run_assessment(db, get_ai_client(settings), run_id)
+        job = db.get(Job, uuid.UUID(job_id))
+        assert job is not None
+        jobs.mark_succeeded(db, job, {"run": str(run_id)})
+    except Exception as exc:  # noqa: BLE001 - recorded on the job and the run
+        log.warning("compliance_assess_failed", job_id=job_id, error_type=type(exc).__name__)
+        db.rollback()
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            run = db.get(ComplianceRun, uuid.UUID(job.payload["run_id"]))
+            if run is not None and run.status == "running":
+                run.status, run.error, run.finished_at = "failed", type(exc).__name__, utcnow()
+            jobs.mark_failed(db, job, type(exc).__name__)
+    finally:
+        db.close()

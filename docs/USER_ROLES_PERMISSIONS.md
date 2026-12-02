@@ -244,6 +244,19 @@ Matrix guardrails: `users.manage`, `domains.manage`, `settings.manage`, `library
 | Bulk draft, RFP response guidelines | RFP owner or `manage_rfps` |
 | Publish an approved answer to the library | RFP manager or `manage_library` (lands as a draft item) |
 
+## 4.6 As implemented in Phase 6 (evidence and compliance)
+
+| Action | Who (server-side) |
+|---|---|
+| See compliance and evidence | Anyone who can see the RFP |
+| Run the AI assessment, re-assess a row, skip / unskip, change the RFP's vocabulary | `run_compliance` (Admin, Manager, Approver) or the RFP owner |
+| Run the full assessment before every requirement has an answer | `override_export_validation` (Admin), reason required, audited |
+| Set the compliance statement (code, remark, impact; accept AI suggestion) | `edit_sections` + RFP manager or section owner / contributor |
+| Verify / reject a statement | `verify_compliance` (Manager, Team Member, Approver) + RFP manager, `approve_rfp` or section owner / reviewer; never the person who set the code |
+| Link / upload / remove evidence, set "evidence required" | Same as writing an answer |
+| Compliance vocabularies | `manage_settings` |
+| Export the matrix | Anyone who can see the RFP (audited) |
+
 ## 5. Enforcement rules
 
 1. **Backend is the only authority.** UI hiding is cosmetic. Every API route declares its permission key; a startup test fails if any business route lacks one.

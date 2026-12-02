@@ -34,6 +34,7 @@ import {
 } from './requirements.api'
 import { useLibraryMatches } from '@/pages/library/library.api'
 import { useAssignableUsers, useRfp } from './rfps.api'
+import { EvidenceCard, SectionComplianceCard } from './SectionCompliance'
 
 /** Emplay section detail: outline, requirement text from the RFP, response versions, review, assignees. */
 export function SectionDetailPage() {
@@ -124,7 +125,11 @@ function SectionView({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
           <CommentsCard rfpId={rfpId} d={d} />
           {d.reviews.length > 0 && <ReviewHistory d={d} />}
         </div>
-        <AssigneesCard rfpId={rfpId} d={d} />
+        <div className="space-y-4">
+          <AssigneesCard rfpId={rfpId} d={d} />
+          {s.nodeKind === 'leaf' && s.nodeRole === 'requirement' && <SectionComplianceCard rfpId={rfpId} sectionId={s.id} />}
+          {s.nodeKind === 'leaf' && <EvidenceCard rfpId={rfpId} sectionId={s.id} />}
+        </div>
       </div>
 
       {editing && <EditDetailsModal rfpId={rfpId} s={s} onClose={() => setEditing(false)} />}

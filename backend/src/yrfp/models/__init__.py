@@ -1,6 +1,14 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
 from yrfp.models.audit import AuditEvent
+from yrfp.models.compliance import (
+    ComplianceRow,
+    ComplianceRun,
+    ComplianceVerdict,
+    ComplianceVocabulary,
+    RfpCompliance,
+    SectionEvidence,
+)
 from yrfp.models.documents import AiCall, DocumentPage, RfpSummary
 from yrfp.models.iam import AppRole, DomainMembership, Permission, RolePermission, User, UserSession
 from yrfp.models.jobs import Job
@@ -35,6 +43,10 @@ __all__ = [
     "AppRole",
     "AuditEvent",
     "BusinessDomain",
+    "ComplianceRow",
+    "ComplianceRun",
+    "ComplianceVerdict",
+    "ComplianceVocabulary",
     "DocumentPage",
     "DomainGuideline",
     "DomainMembership",
@@ -53,6 +65,7 @@ __all__ = [
     "ResponseCitation",
     "ReviewAction",
     "Rfp",
+    "RfpCompliance",
     "RfpFile",
     "RfpGuideline",
     "RfpMember",
@@ -62,6 +75,7 @@ __all__ = [
     "Section",
     "SectionAssignee",
     "SectionComment",
+    "SectionEvidence",
     "SectionResponse",
     "TagDimension",
     "TagValue",

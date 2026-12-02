@@ -116,3 +116,17 @@ export interface Page<T> {
   page: number
   pageSize: number
 }
+
+// ---- Phase 6: evidence and compliance
+export type ComplianceOverview = S['ComplianceOut']
+export type ComplianceRow = S['ComplianceRowOut']
+export type ComplianceStats = S['ComplianceStats']
+export type ComplianceRun = S['RunOut']
+export type ComplianceVocabulary = S['VocabularyOut']
+export type ComplianceVocabularyIn = S['VocabularyIn']
+export type ComplianceVocabularyPatch = S['VocabularyPatch']
+export type ComplianceRowPatch = S['RowPatch']
+export type Evidence = S['EvidenceOut']
+export type SectionEvidence = S['SectionEvidenceOut']
+export type EvidenceSummary = S['EvidenceSummary']
+export type SectionCompliance = S['SectionComplianceOut']

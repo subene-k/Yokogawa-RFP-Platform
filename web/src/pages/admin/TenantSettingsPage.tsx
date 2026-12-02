@@ -12,6 +12,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { ErrorState, InlineError } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
+import { ComplianceVocabulariesCard } from './ComplianceVocabulariesCard'
 import { DomainGuidelinesCard } from './LibrarySettingsCards'
 import { ProposalTypesCard } from './ProposalTypesCard'
 
@@ -199,6 +200,7 @@ function TenantSettingsForm({ initial }: { initial: TenantSettings }) {
     <div className="mt-6">
       <ProposalTypesCard />
       <DomainGuidelinesCard />
+      <ComplianceVocabulariesCard />
     </div>
     </>
   )

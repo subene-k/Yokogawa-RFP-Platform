@@ -1,4 +1,5 @@
 import { AlertTriangle, Bot, Check, CornerDownRight, Download, FileText, Lock, Pencil, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -9,11 +10,13 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
-import { EmptyState } from '@/components/ui/States'
+import { Spinner } from '@/components/ui/Spinner'
+import { EmptyState, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { formatBytes, formatDate, FILE_ROLE, SCAN_STATUS } from '@/lib/rfp'
 import { downloadUrl, useFiles } from './rfps.api'
 import { useReprocess, useSuggestExplainer } from './summary.api'
+import { useEvidenceSummary } from './compliance.api'
 
 const PARSE_STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: 'Queued', tone: 'neutral' },
@@ -26,7 +29,7 @@ const PARSE_STATUS: Record<string, { label: string; tone: Tone }> = {
 type FileAction = (fileId: string, patch: Record<string, unknown>) => void
 
 /** Emplay "Assets": the RFP's own tender files - the locked main document plus tender / knowledge-base /
- * reference files, with processing status and AI explainer notes. (Evidence linking arrives in Phase 6.) */
+ * reference files, with processing status and AI explainer notes. Evidence per requirement is listed at the bottom (Phase 6). */
 export function AssetsTab({ rfp }: { rfp: RfpDetail }) {
   const toast = useToast()
   const files = useFiles(rfp.id)
@@ -161,7 +164,52 @@ export function AssetsTab({ rfp }: { rfp: RfpDetail }) {
           <p className="text-sm text-muted">This cannot be undone from the user interface.</p>
         </Modal>
       )}
+
+      <EvidencePanel rfpId={rfp.id} />
     </div>
+  )
+}
+
+/** Evidence per requirement (Phase 6): linked library items and uploaded files, and what is still missing. */
+function EvidencePanel({ rfpId }: { rfpId: string }) {
+  const summary = useEvidenceSummary(rfpId)
+  return (
+    <Card>
+      <CardHeader
+        title="Evidence"
+        description="Datasheets, certificates and library content linked to requirements. Add evidence from each requirement's page."
+        actions={summary.data && summary.data.missing > 0 ? <Badge tone="warning">{summary.data.missing} missing</Badge> : undefined}
+      />
+      <CardBody>
+        {summary.isPending ? (
+          <Spinner className="text-brand" />
+        ) : summary.isError ? (
+          <ErrorState error={summary.error} />
+        ) : summary.data.rows.length === 0 ? (
+          <EmptyState title="No evidence yet" description="Requirements that ask for documents (upload format or evidence type) appear here automatically." />
+        ) : (
+          <table className="w-full text-left text-sm" aria-label="Evidence by requirement">
+            <thead className="border-b border-border text-xs tracking-wide text-slate-600 uppercase">
+              <tr><th className="px-2 py-2">§</th><th className="px-2 py-2">Requirement</th><th className="px-2 py-2">Evidence</th></tr>
+            </thead>
+            <tbody>
+              {summary.data.rows.map((r) => (
+                <tr key={r.sectionId} className="border-b border-border align-top">
+                  <td className="px-2 py-2 font-mono text-xs">{r.path}</td>
+                  <td className="px-2 py-2">
+                    <Link to="/rfps/$rfpId/sections/$sectionId" params={{ rfpId, sectionId: r.sectionId }} className="font-medium text-primary hover:underline">{r.name}</Link>
+                    {r.required && <Badge className="ml-2" tone={r.count ? 'neutral' : 'warning'}>{r.count ? 'Required' : 'Required · missing'}</Badge>}
+                  </td>
+                  <td className="px-2 py-2 text-xs">
+                    {r.items.length ? r.items.map((e) => e.name).join(', ') : <span className="text-muted">None</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </CardBody>
+    </Card>
   )
 }
 

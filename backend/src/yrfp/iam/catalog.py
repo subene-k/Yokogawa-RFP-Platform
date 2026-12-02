@@ -74,6 +74,22 @@ PERMISSIONS: list[PermissionDef] = [
     ),
     PermissionDef("view_audit", "View Audit Log", "admin", frozenset({A}), yokogawa=True),
     PermissionDef(
+        "run_compliance",
+        "Run Compliance Assessment",
+        "rfp",
+        frozenset({A, M, P}),
+        "Run the AI compliance assessment and skip rows (RFP owners can always do this on their own RFPs)",
+        yokogawa=True,
+    ),
+    PermissionDef(
+        "verify_compliance",
+        "Verify Compliance Statements",
+        "rfp",
+        frozenset({M, T, P}),
+        "Verify customer-facing compliance codes as a reviewer (never a row you set yourself)",
+        yokogawa=True,
+    ),
+    PermissionDef(
         "view_all_rfps",
         "View All RFPs in My Domains",
         "rfp",
@@ -194,4 +210,37 @@ TAG_VOCABULARY: list[tuple[str, str, list[tuple[str, str | None]]]] = [
     ),
     ("outcome", "Outcome", [("Won", None), ("Lost", None), ("No decision", None)]),
     ("region", "Region", [("Middle East", None), ("Asia Pacific", None), ("Europe", None), ("Americas", None)]),
+]
+
+
+# Compliance vocabularies (Phase 6, BR-060): Yokogawa house Table of Compliance per domain. Each code maps to one
+# internal canonical status. Admins add customer vocabularies (e.g. MODEC "In Compliance / Noted / Deviation ...").
+# "Noted" counts as "comply with clarification" until Yokogawa decides otherwise (Q-18).
+COMPLIANCE_VOCABULARIES: list[tuple[str, str, str, list[tuple[str, str, str]]]] = [
+    (
+        "YEA Table of Compliance (DES)",
+        "DES",
+        "Yokogawa house codes used in DES tables of compliance.",
+        [
+            ("C", "Comply", "comply"),
+            ("CC", "Comply with Comments", "comply_with_clarification"),
+            ("N", "Noted & Understood", "comply_with_clarification"),
+            ("E", "Enhancement", "enhancement"),
+            ("A", "Alternate", "alternative"),
+            ("V", "Variation", "deviation"),
+            ("na", "Not Applicable", "not_applicable"),
+        ],
+    ),
+    (
+        "YEA Table of Compliance (RSBM)",
+        "RSBM",
+        "Yokogawa house codes used in RSBM tables of compliance.",
+        [
+            ("C", "Comply", "comply"),
+            ("N", "Noted", "comply_with_clarification"),
+            ("E", "Enhancement", "enhancement"),
+            ("A", "Alternate", "alternative"),
+            ("V", "Variation", "deviation"),
+        ],
+    ),
 ]

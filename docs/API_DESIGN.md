@@ -95,6 +95,8 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | GET/POST/DELETE | `/responses/{rid}/attachments[/{aid}]` | Evidence files / link library item **[Y]** |
 
 ### 2.7 Compliance
+
+*Implemented in Phase 6:* `GET /rfps/{id}/compliance` (rows, stats, gate, run, vocabularies), `POST /rfps/{id}/compliance/assess {overrideReason?}` (202), `PUT /rfps/{id}/compliance/vocabulary`, `GET /rfps/{id}/compliance/export?format=xlsx|docx&vocabulary=&internal=` (header `X-Unverified-Rows`), `GET|PATCH /sections/{sid}/compliance` (code, remark, impact, skipped, acceptSuggestion, clearCode), `POST /sections/{sid}/compliance/verify {decision, comment}`, `POST /sections/{sid}/compliance/assess`, `GET /compliance/vocabularies`, `POST /compliance/vocabularies`, `PATCH /compliance/vocabularies/{id}`. Evidence: `GET /rfps/{id}/evidence`, `GET /sections/{sid}/evidence`, `POST /sections/{sid}/evidence/library {libraryItemId, note}`, `POST /sections/{sid}/evidence/files` (multipart), `DELETE /sections/{sid}/evidence/{eid}`, `PUT /sections/{sid}/evidence-required {required: true|false|null}`, `GET /evidence/{eid}/download`.
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/rfps/{id}/compliance:assess` | Run AI assessment (job; gated: all requirements drafted, unless Admin override) |
