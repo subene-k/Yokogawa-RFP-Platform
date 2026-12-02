@@ -307,7 +307,9 @@ def test_email_preferences_opt_out_keeps_in_app(
     assert all(x.email_status == "skipped" for x in _notes(db, team["ana"]))
     assert not FakeSMTP.sent
     ev = db.execute(select(AuditEvent).where(AuditEvent.action == "notification_preferences.update")).scalars().all()
-    assert len(ev) == 2 and {"emailEnabled": False, "emailKindsOff": [], "remindersEnabled": True} in [e.after for e in ev]
+    assert len(ev) == 2 and {"emailEnabled": False, "emailKindsOff": [], "remindersEnabled": True} in [
+        e.after for e in ev
+    ]
 
 
 # ---------------------------------------------------------------------------------------------- reminders (Q-52)

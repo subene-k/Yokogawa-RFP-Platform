@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from yrfp.audit.router import router as audit_router
 from yrfp.auth.router import router as auth_router
+from yrfp.chat.router import router as chat_router
 from yrfp.collab.router import router as collab_router
 from yrfp.compliance.router import rfp_router as compliance_rfp_router
 from yrfp.compliance.router import router as compliance_router
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         compliance_section_router,
         compliance_router,
         collab_router,
+        chat_router,
         proposal_types_router,
         rfps_router,
     ):

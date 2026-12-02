@@ -119,3 +119,10 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 | Q-51 | ~~E-mail preferences~~ **Resolved 2 Dec 2026: yes** — per-user opt-out per kind and for reminders (no digest). | — | — | D-071 |
 | Q-52 | ~~Due-date reminders~~ **Resolved 2 Dec 2026: yes** — daily scheduler, due soon (2 days) and overdue. | — | — | D-072 |
 | Q-53 | ~~Production mail relay~~ **Resolved 2 Dec 2026: Mandrill** (HTTP API). Still needed at deployment: API key, verified sender domain (SPF/DKIM) and sender address. | — | Y-IT | D-073 |
+
+## 13. Raised in Phase 8
+
+| ID | Question | Proposed default | Owner | Refs |
+|---|---|---|---|---|
+| Q-54 | **Chat answer quality on real tenders:** the CI evaluation checks retrieval only (fictional tender, recall@3). Should we run the 30-question answer evaluation (AI_WORKFLOW §10) on two real DES tenders with live AI (cost about $1–2), with you marking answers right / wrong? | Yes, on two tenders you pick | Y | D-075 |
+| Q-55 | **Chat privacy:** threads are private; nobody (not even Admin) can read others' chats unless `view_all_chat_threads` is switched on. Keep this default? | Keep | Y | D-077 |

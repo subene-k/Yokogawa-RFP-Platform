@@ -280,6 +280,27 @@ def mock_draft(content: list[dict[str, Any]]) -> dict[str, Any]:
     return {"paragraphs": paras, "gaps": [], "confidence": 70}
 
 
+_SOURCE = re.compile(r"\[\[([PQL]\d+)\]\][^\n]*\n(.*?)(?=\n\n\[\[[PQL]\d+\]\]|\Z)", re.DOTALL)
+
+
+def mock_chat(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for RFP chat: one cited paragraph per source kind (tender page, requirement, library), first sentence
+    only, plus an uncited closing line so the "No sources" flag can be seen. No sources -> found false."""
+    paras: list[dict[str, Any]] = []
+    for doc in ("RFP", "REQ", "LIB"):
+        m = _SOURCE.search(_doc(content, doc))
+        if m:
+            first = " ".join(m.group(2).split()).split(". ")[0].rstrip(".")[:300]
+            paras.append({"text": f"[MOCK chat] {first}.", "citations": [m.group(1)]})
+    if not paras:
+        return {
+            "paragraphs": [{"text": "[MOCK chat] The sources do not answer this.", "citations": []}],
+            "found": False,
+        }
+    paras.append({"text": "[MOCK chat] Check the cited pages before relying on this.", "citations": []})
+    return {"paragraphs": paras, "found": True}
+
+
 def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
     """Stand-in for refinement: keeps the current paragraphs and their citations and marks the instruction."""
     instruction = _instruction(content).split("INSTRUCTION:", 1)[-1].strip().splitlines()[0][:80]
@@ -362,6 +383,8 @@ class MockProvider:
             text = json.dumps(mock_extraction(call.content))
         elif call.skill == "rfp-generator" and "paragraphs" in props:
             text = json.dumps(mock_draft(call.content))
+        elif call.skill == "chat" and "paragraphs" in props:
+            text = json.dumps(mock_chat(call.content))
         elif call.skill == "rfp-refine-response" and "paragraphs" in props:
             text = json.dumps(mock_refine(call.content))
         elif call.skill == "assess-compliance" and "items" in props and call.json_schema is not None:

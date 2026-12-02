@@ -87,6 +87,8 @@ _TABLES = [
     "compliance_rows",
     "rfp_compliance",
     "compliance_vocabularies",
+    "chat_messages",
+    "chat_threads",
     "notifications",
     "notification_preferences",
     "due_reminders",

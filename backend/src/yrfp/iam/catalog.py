@@ -90,6 +90,22 @@ PERMISSIONS: list[PermissionDef] = [
         yokogawa=True,
     ),
     PermissionDef(
+        "use_chat",
+        "Chat on RFP",
+        "rfp",
+        frozenset({A, M, T, P}),
+        "Ask questions about RFPs you can open (answers from the tender and your domains' approved library)",
+        yokogawa=True,
+    ),
+    PermissionDef(
+        "view_all_chat_threads",
+        "View Others' Chat Threads",
+        "rfp",
+        frozenset(),
+        "Read (not write in) other users' chats on RFPs you can open; off by default for privacy",
+        yokogawa=True,
+    ),
+    PermissionDef(
         "view_all_rfps",
         "View All RFPs in My Domains",
         "rfp",

@@ -114,6 +114,7 @@ flowchart LR
 - Retrieval: hybrid over `document_pages` (RFP) and `library_chunks` (domain), then answer with citations; if not found, say so.
 - Tools (deterministic queries the model can request): list unanswered requirements, list mandatory requirements, list missing evidence, compliance gaps, key dates — answered from the database, not from model memory.
 - Threads per user per RFP; history retained; access re-checked per message.
+- *Implemented in Phase 8 (D-075–D-078):* labels `P` (tender pages, full text), `Q` (requirements), `L` (library, hybrid); no sources → "not found" without an AI call; invalid citations dropped, unsourced paragraphs flagged; quick actions unanswered / mandatory / gaps & missing evidence / key dates answered from the database; `chat` skill on Sonnet 5.5; answers returned whole (no streaming).
 
 ## 9. Export template analysis and rendering
 

@@ -140,3 +140,9 @@ export type Notifications = S['NotificationsOut']
 export type NotificationPreferences = S['NotificationPreferencesOut']
 export type NotificationPreferencesIn = S['NotificationPreferences']
 export type AuditEvent = S['AuditEventOut']
+
+// ---- Phase 8: chat
+export type ChatInfo = S['ChatInfoOut']
+export type ChatThread = S['ThreadOut']
+export type ChatMessage = S['MessageOut']
+export type ChatAsk = S['AskOut']

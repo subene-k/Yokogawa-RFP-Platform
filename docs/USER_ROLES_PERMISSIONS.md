@@ -202,8 +202,8 @@ Notes: Admin approval defaults to **N** (separation of configuration and content
 | Bulk ingest folder (`library.ingest`) | Y | N | N | N | Y (own domains) |
 | Mark/unmark SHARED (`library.share`) | Y | N | N | N | N |
 | Flush domain corpus (`library.flush`) | Y (typed confirmation) | N | N | N | N |
-| Chat on RFP (`chat.use`) | Y | A | A | Y | - |
-| View others' chat threads (`chat.view_all`) | cfg N | N | N | N | - |
+| Chat on RFP (`chat.use`) *(implemented as `use_chat`, all roles, on RFPs they can open — D-077)* | Y | A | A | Y | - |
+| View others' chat threads (`chat.view_all`) *(implemented as `view_all_chat_threads`, off by default, read only)* | cfg N | N | N | N | - |
 | View analytics, own domains (`analytics.view`) | Y | Y | N | Y | - |
 | View AI cost/usage (`analytics.cost`) | Y | cfg Y | N | N | - |
 | Manage eval criteria per domain (`eval.manage`) | Y | N | N | N | - |

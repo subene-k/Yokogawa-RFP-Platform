@@ -132,8 +132,8 @@ erDiagram
 
 | Table | Key columns |
 |---|---|
-| `chat_threads` | id, rfp_id, user_id, title, created_at |
-| `chat_messages` | id, thread_id, role (`user`,`assistant`), content, citations jsonb, ai_call_id |
+| `chat_threads` | id, rfp_id, user_id, title, created_at *(Phase 8, migration `0010`: + tenant_id, updated_at, deleted_at)* |
+| `chat_messages` | id, thread_id, role (`user`,`assistant`), content, citations jsonb, ai_call_id *(implemented: status ok/not_found/failed, tool, paragraphs, citations, unsupported, items (tool rows), dropped_citations, model, error, created_by — metering stays in `ai_calls`)*. Migration `0010` also adds `document_pages.tsv` (generated, GIN). |
 | `eval_criteria` | id, tenant_id, business_domain_id nullable, name, description, weight, allowed_min, allowed_max, color, sort_order |
 | `eval_pillars` | id, criteria_id, name, weight, sort_order |
 | `jobs` | id, type, status, progress, payload jsonb, result jsonb, error, idempotency_key UNIQUE, rfp_id, created_by, started_at, finished_at |

@@ -119,9 +119,11 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 ### 2.9 Chat
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST | `/rfps/{id}/chat/threads` | List / create |
+| GET/POST | `/rfps/{id}/chat/threads` | List (own; `?everyone=true` with `view_all_chat_threads`) / create |
+| PATCH/DELETE | `/chat/threads/{tid}` | Rename / delete (owner only) *(Phase 8)* |
 | GET | `/chat/threads/{tid}/messages` | History |
-| POST | `/chat/threads/{tid}/messages` | Ask (streams answer via SSE, with citations) |
+| POST | `/chat/threads/{tid}/messages` | Ask `{question, tool?}` → `{question, answer, thread}`; answer has paragraphs, citations (`P` page / `Q` requirement / `L` library), unsupported paragraphs, tool rows. *Implemented without streaming (D-078).* |
+| GET | `/chat/info` | `canChat`, `canViewAll`, `aiEnabled`, tools *(Phase 8)* |
 
 ### 2.10 Content library
 

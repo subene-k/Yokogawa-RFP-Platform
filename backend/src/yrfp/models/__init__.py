@@ -1,6 +1,7 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
 from yrfp.models.audit import AuditEvent
+from yrfp.models.chat import ChatMessage, ChatThread
 from yrfp.models.collab import DueReminder, Notification, NotificationPreference
 from yrfp.models.compliance import (
     ComplianceRow,
@@ -44,6 +45,8 @@ __all__ = [
     "AppRole",
     "AuditEvent",
     "BusinessDomain",
+    "ChatMessage",
+    "ChatThread",
     "ComplianceRow",
     "ComplianceRun",
     "ComplianceVerdict",

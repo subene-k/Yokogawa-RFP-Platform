@@ -2,6 +2,15 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-02 — Phase 8 decisions
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-078 | **Answers are returned whole, not streamed** (API_DESIGN said SSE). A chat answer is one request (Sonnet, typically 5–20 s) with a "Searching the tender and library…" indicator. | Simpler and testable; the answer must be verified (citations) before it is shown anyway. | Streaming can be added later without changing the stored messages. |
+| D-077 | **Chat permissions**: `use_chat` (all four roles; chat only on RFPs you can open) and `view_all_chat_threads` (**off for every role by default**, Admin can switch it on): read others' threads, never write in them. Threads are private to their owner otherwise; deleting a thread hides it (kept for audit). | USER_ROLES §4.3 (`chat.use`, `chat.view_all` "cfg N"). | Manage Users → permission matrix. |
+| D-076 | **Chat may show the tender's contact details** (gateway restores masked e-mails / phone numbers for the `chat` skill), as the summary does: the user can already open the tender. Prices / CVs are not treated differently from drafting. | "Who is the contact for clarifications?" is a common question. | Personal data still leaves only masked; restored only in the answer. |
+| D-075 | **RFP chat, grounded or flagged** (AI_WORKFLOW §8). Sources, all SQL-scoped: this RFP's current files' pages (`P`, full text; new GIN index on `document_pages`), this RFP's requirements (`Q`), approved library of the RFP's domains the user belongs to + SHARED, by proposal type (`L`, hybrid as drafting). No source found → "not found" answer **without** an AI call. The model may cite only given labels; others are dropped and counted; paragraphs without a valid source are flagged "No sources — verify". Last 6 messages are sent as history; a short follow-up is searched together with the previous question. **Deterministic quick actions** (no AI): unanswered requirements, mandatory requirements, gaps & missing evidence (mandatory unanswered, evidence missing, deviation codes, AI non/partial compliance, answers with unsourced paragraphs or stated gaps), key dates (from the summary). Plain list questions ("list the mandatory requirements") use them too. Model: `chat` skill, standard tier (Sonnet 5.5, D-040). | Roadmap Phase 8. | Retrieval eval in CI (recall@3 ≥ 0.85 on a fictional tender); answer quality to be checked on real tenders (Q-54). |
+
 ## 2026-12-02 — Phase 7 decisions
 
 | # | Decision | Context / rationale | Consequence |

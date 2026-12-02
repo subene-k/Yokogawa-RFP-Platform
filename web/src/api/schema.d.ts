@@ -197,6 +197,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Info */
+        get: operations["chat_info_api_v1_chat_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Thread */
+        delete: operations["delete_thread_api_v1_chat_threads__thread_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Thread */
+        patch: operations["rename_thread_api_v1_chat_threads__thread_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/chat/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Messages */
+        get: operations["list_messages_api_v1_chat_threads__thread_id__messages_get"];
+        put?: never;
+        /**
+         * Ask
+         * @description Answers synchronously (no streaming in v1, D-075): a quick action or a cited AI answer.
+         */
+        post: operations["ask_api_v1_chat_threads__thread_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/vocabularies": {
         parameters: {
             query?: never;
@@ -858,6 +914,24 @@ export interface paths {
         put?: never;
         /** Control Bulk Draft */
         post: operations["control_bulk_draft_api_v1_rfps__rfp_id__bulk_draft__run_id___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/chat/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Threads */
+        get: operations["list_threads_api_v1_rfps__rfp_id__chat_threads_get"];
+        put?: never;
+        /** Create Thread */
+        post: operations["create_thread_api_v1_rfps__rfp_id__chat_threads_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1993,6 +2067,19 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** AskIn */
+        AskIn: {
+            /** Question */
+            question: string;
+            /** Tool */
+            tool?: ("unanswered" | "mandatory" | "gaps" | "key_dates") | null;
+        };
+        /** AskOut */
+        AskOut: {
+            answer: components["schemas"]["MessageOut"];
+            question: components["schemas"]["MessageOut"];
+            thread: components["schemas"]["ThreadOut"];
+        };
         /** AssessIn */
         AssessIn: {
             /** Overridereason */
@@ -2224,6 +2311,17 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** ChatInfoOut */
+        ChatInfoOut: {
+            /** Aienabled */
+            aiEnabled: boolean;
+            /** Canchat */
+            canChat: boolean;
+            /** Canviewall */
+            canViewAll: boolean;
+            /** Tools */
+            tools: ("unanswered" | "mandatory" | "gaps" | "key_dates")[];
         };
         /** Citation */
         Citation: {
@@ -2959,6 +3057,48 @@ export interface components {
             /** Role */
             role: string;
             user: components["schemas"]["UserBrief"];
+        };
+        /** MessageOut */
+        MessageOut: {
+            /** Citations */
+            citations: {
+                [key: string]: unknown;
+            }[];
+            /** Content */
+            content: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Droppedcitations */
+            droppedCitations: number;
+            /** Error */
+            error: string | null;
+            /** Id */
+            id: string;
+            /** Items */
+            items: {
+                [key: string]: unknown;
+            }[];
+            /** Model */
+            model: string | null;
+            /** Paragraphs */
+            paragraphs: string[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_found" | "failed";
+            /** Tool */
+            tool: string | null;
+            /** Unsupported */
+            unsupported: number[];
         };
         /** NotificationOut */
         NotificationOut: {
@@ -4034,6 +4174,40 @@ export interface components {
             /** Supportemail */
             supportEmail?: string | null;
         };
+        /** ThreadIn */
+        ThreadIn: {
+            /** Title */
+            title?: string | null;
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Id */
+            id: string;
+            /** Messagecount */
+            messageCount: number;
+            /** Mine */
+            mine: boolean;
+            owner: components["schemas"]["UserBrief"] | null;
+            /** Rfpid */
+            rfpId: string;
+            /** Title */
+            title: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** ThreadPatch */
+        ThreadPatch: {
+            /** Title */
+            title: string;
+        };
         /** TransitionRequest */
         TransitionRequest: {
             /** To */
@@ -4567,6 +4741,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    chat_info_api_v1_chat_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatInfoOut"];
+                };
+            };
+        };
+    };
+    delete_thread_api_v1_chat_threads__thread_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_thread_api_v1_chat_threads__thread_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_api_v1_chat_threads__thread_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_chat_threads__thread_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6045,6 +6369,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_threads_api_v1_rfps__rfp_id__chat_threads_get: {
+        parameters: {
+            query?: {
+                everyone?: boolean;
+            };
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_thread_api_v1_rfps__rfp_id__chat_threads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
                 };
             };
             /** @description Validation Error */

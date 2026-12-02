@@ -508,3 +508,23 @@ def test_mock_compliance_follows_the_schema() -> None:
         ("R2", "requires_manual_check", "C"),
         ("R3", "non_compliant", "V"),
     ]
+
+
+def test_mock_chat_cites_one_source_per_kind() -> None:
+    from yrfp_gateway.providers import mock_chat
+
+    def doc(label: str, text: str) -> dict[str, Any]:
+        return {"type": "text", "text": f'<document label="{label}" title="x">\n{text}</document>'}
+
+    content = [
+        doc(
+            "RFP", "[[P1]] tender.pdf, p.3\nOverfill protection shall be SIL 2. More text.\n\n[[P2]] tender.pdf, p.4\nX"
+        ),
+        doc("LIB", "[[L1]] brochure.pdf\nOur system is certified SIL 2."),
+        {"type": "text", "text": "QUESTION: SIL?"},
+    ]
+    out = mock_chat(content)
+    assert out["found"] is True
+    assert [p["citations"] for p in out["paragraphs"]] == [["P1"], ["L1"], []]
+    assert "Overfill protection shall be SIL 2" in out["paragraphs"][0]["text"]
+    assert mock_chat([{"type": "text", "text": "QUESTION: ?"}])["found"] is False
