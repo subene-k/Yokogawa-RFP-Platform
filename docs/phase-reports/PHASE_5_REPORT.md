@@ -92,7 +92,7 @@ Gateway: `POST /v1/embed`. Details: `API_DESIGN.md` §2.10.
 | Web unit tests, `tsc`, ESLint, build, `npm audit` | **41 passed**; clean; 0 vulnerabilities |
 | **Docker stack** (rebuilt; real bge-m3; mock AI) | Migration 0006 applied to existing data. **Smoke 24/24**, Phase 3 container check **5/5**, new **library container check 7/7 with the real bge-m3 model**: all items indexed with `bge-m3`, **retrieval recall@5 = 1.00 (10/10)** on a fictional Q→passage set, **0 RSBM or Blending passages** in library matches or drafts for a TMS RFP, the SIL 2 passage found, AI draft saved with citations |
 | **Browser E2E** against http://localhost:8080 | **13/13**, twice in a row (11 earlier + grid performance + new library/drafting flow: upload → indexed with bge-m3 → approved → semantic search → RFP guidelines → AI draft with references, unsupported flag and guideline version → refine → use a library match → approve → publish → Draft all pending). One flaky step (an earlier run's similar brochure outranked this run's) was fixed by giving each run unique content and archiving it afterwards |
-| Live Anthropic calls | **None** in Phase 5 (D-039). The drafting and auto-tag schemas still need one live check (Q-46) |
+| Live Anthropic calls | **One approved check (Q-46, D-054)**, fictional content, real prompts and schemas: draft on Opus 5.5 accepted (6 s, US$0.014; 3 paragraphs, citations L1/L2 only, 0 dropped, the uncovered training paragraph flagged unsupported and listed as a gap); auto-tag on Haiku 5.5 accepted (1.6 s, US$0.0002; only vocabulary values, DES-TMS). The stack stays on the mock provider |
 
 What the backend tests prove (fictional data):
 - upload indexes, embeds (1024-d) and tags; off-vocabulary AI tags are discarded; duplicates and unsupported types are skipped; ZIP members keep their folders and unsafe paths are refused;
@@ -110,7 +110,7 @@ What the backend tests prove (fictional data):
 
 ## 8. Known issues and gaps
 
-1. **Drafting and auto-tag schemas are not checked against the live API** (mock only, D-039). One live draft and one live tag call on fictional content would confirm them (Q-46). Draft quality is therefore unmeasured; the roadmap's human rubric needs real (approved) library content and live calls.
+1. **Draft quality is only spot-checked.** One live draft and one live tag call on fictional content passed (D-054); refinement was not called live (same schema). The roadmap's human rubric needs real (approved) library content and more live calls.
 2. The retrieval evaluation is small: 10 fictional queries (recall@5 = 1.00 with bge-m3). The plan calls for 50+ question → passage pairs per domain from real material (Q-47).
 3. No separate reranker; ranking is full-text + vector with reciprocal-rank fusion.
 4. Answers are plain text (tables as Markdown). A rich-text editor is not included.
@@ -156,7 +156,7 @@ docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up -d --
 ## 11. Approval
 
 Please test (section 9) and approve Phase 5 so it can be frozen. Open questions for you:
-- **Q-46:** may I make one live drafting call and one live tagging call on fictional content to check the new schemas?
+- *Q-46 done:* one live draft and one live tag call passed (D-054, US$0.014 in total).
 - **Q-45:** should Managers keep library curation rights?
 - **Q-47:** which real library content should be loaded first for each domain?
 

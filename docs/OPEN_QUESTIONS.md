@@ -101,5 +101,5 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 | ID | Question | Proposed default | Owner | Refs |
 |---|---|---|---|---|
 | Q-45 | **Library curation rights:** should Managers keep `manage_library` (approve and curate library content in their domains), or should it be Admin + a dedicated "Library Curator" capability only (Phase 0 proposal)? | Managers keep it (current matrix); Admins can switch it off in Manage Users | Y | D-051, USER_ROLES §4.3 |
-| Q-46 | **Live drafting check:** the drafting and auto-tag schemas have not been checked against the live Anthropic API (mock only, D-039). Allow one live draft + one live auto-tag call on fictional content? | Mock only until you confirm | Y / SA | D-038, D-039 |
+| Q-46 | **Live drafting check:** the drafting and auto-tag schemas have not been checked against the live Anthropic API (mock only, D-039). Allow one live draft + one live auto-tag call on fictional content? | *Resolved 2 Dec 2026: one live draft + one live tag call passed (D-054).* | Y / SA | D-038, D-039 |
 | Q-47 | **Real library content:** which document sets (GS, brochures, certificates, past proposals) should be loaded first for each domain, and who curates them? | Start with a small approved set per proposal type | Y-R / Y-D | M12 |
