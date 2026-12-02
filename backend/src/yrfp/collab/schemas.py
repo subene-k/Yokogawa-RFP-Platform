@@ -112,3 +112,16 @@ class AuditEventOut(ApiModel):
     before: dict[str, Any] | None
     after: dict[str, Any] | None
     request_id: str | None
+
+
+class NotificationPreferences(ApiModel):
+    """Per-user e-mail choices (D-071). In-app notifications are always kept."""
+
+    email_enabled: bool = True
+    email_kinds_off: list[str] = Field(default_factory=list, max_length=20)
+    reminders_enabled: bool = True
+
+
+class NotificationPreferencesOut(NotificationPreferences):
+    kinds: list[str]
+    email_configured: bool

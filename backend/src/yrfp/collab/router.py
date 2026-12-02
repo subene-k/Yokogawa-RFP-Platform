@@ -12,6 +12,8 @@ from yrfp.collab import service
 from yrfp.collab.schemas import (
     AssignmentsOut,
     MarkReadIn,
+    NotificationPreferences,
+    NotificationPreferencesOut,
     NotificationsOut,
     ReassignIn,
     ReassignOut,
@@ -79,3 +81,15 @@ class MarkedOut(ApiModel):
 @router.post("/notifications/read", response_model=MarkedOut)
 def mark_read(body: MarkReadIn, principal: CurrentPrincipal, db: DbSession) -> MarkedOut:
     return MarkedOut(marked=service.mark_read(db, principal, body.ids, body.all))
+
+
+@router.get("/notifications/preferences", response_model=NotificationPreferencesOut)
+def get_preferences(principal: CurrentPrincipal, db: DbSession) -> NotificationPreferencesOut:
+    return service.get_preferences(db, principal)
+
+
+@router.put("/notifications/preferences", response_model=NotificationPreferencesOut)
+def set_preferences(
+    body: NotificationPreferences, principal: CurrentPrincipal, db: DbSession
+) -> NotificationPreferencesOut:
+    return service.set_preferences(db, principal, body)

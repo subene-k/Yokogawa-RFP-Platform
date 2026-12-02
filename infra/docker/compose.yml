@@ -24,12 +24,19 @@ x-api-env: &api-env
   YRFP_AI_ENABLED: ${YRFP_AI_ENABLED:-false}
   # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap.
   YRFP_AI_DAILY_BUDGET_USD: ${YRFP_AI_DAILY_BUDGET_USD:-20}
-  # Phase 7 notification e-mail. Dev default: the local Mailpit test mailbox (http://127.0.0.1:8025); production
-  # sets a real SMTP relay. Empty YRFP_SMTP_HOST = in-app notifications only.
+  # Phase 7 notification e-mail. Dev default: SMTP to the local Mailpit test mailbox (http://127.0.0.1:8025).
+  # Production (D-073): YRFP_MAIL_TRANSPORT=mandrill + YRFP_MANDRILL_API_KEY (secret, .env / secret store only).
+  # Empty YRFP_SMTP_HOST with transport smtp = in-app notifications only.
+  YRFP_MAIL_TRANSPORT: ${YRFP_MAIL_TRANSPORT:-smtp}
+  YRFP_MANDRILL_API_KEY: ${YRFP_MANDRILL_API_KEY:-}
+  YRFP_MANDRILL_SUBACCOUNT: ${YRFP_MANDRILL_SUBACCOUNT:-}
   YRFP_SMTP_HOST: ${YRFP_SMTP_HOST-mailpit}
   YRFP_SMTP_PORT: ${YRFP_SMTP_PORT:-1025}
   YRFP_SMTP_STARTTLS: ${YRFP_SMTP_STARTTLS:-false}
   YRFP_MAIL_FROM: ${YRFP_MAIL_FROM:-rfp-platform@localhost}
+  # Due-date reminders (D-072): days ahead for "due soon", and the UTC hour the daily job runs.
+  YRFP_DUE_REMINDER_DAYS: ${YRFP_DUE_REMINDER_DAYS:-2}
+  YRFP_DUE_REMINDER_HOUR_UTC: ${YRFP_DUE_REMINDER_HOUR_UTC:-1}
 
 services:
   postgres:
@@ -95,6 +102,17 @@ services:
     environment: *api-env
     command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "default", "--concurrency", "2"]
     volumes: [filestore:/data/storage]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # Scheduler (Celery beat): daily due-date reminders and a 10-minute sweep of pending notification e-mails (D-072).
+  # Run exactly one instance; the tasks themselves run on "worker".
+  scheduler:
+    restart: unless-stopped
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    environment: *api-env
+    command: ["celery", "-A", "yrfp.worker.celery_app", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }

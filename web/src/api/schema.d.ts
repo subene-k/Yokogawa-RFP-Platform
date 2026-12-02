@@ -649,6 +649,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_v1_notifications_preferences_get"];
+        /** Set Preferences */
+        put: operations["set_preferences_api_v1_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/read": {
         parameters: {
             query?: never;
@@ -2964,6 +2982,43 @@ export interface components {
             rfpId: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * NotificationPreferences
+         * @description Per-user e-mail choices (D-071). In-app notifications are always kept.
+         */
+        NotificationPreferences: {
+            /**
+             * Emailenabled
+             * @default true
+             */
+            emailEnabled: boolean;
+            /** Emailkindsoff */
+            emailKindsOff?: string[];
+            /**
+             * Remindersenabled
+             * @default true
+             */
+            remindersEnabled: boolean;
+        };
+        /** NotificationPreferencesOut */
+        NotificationPreferencesOut: {
+            /** Emailconfigured */
+            emailConfigured: boolean;
+            /**
+             * Emailenabled
+             * @default true
+             */
+            emailEnabled: boolean;
+            /** Emailkindsoff */
+            emailKindsOff?: string[];
+            /** Kinds */
+            kinds: string[];
+            /**
+             * Remindersenabled
+             * @default true
+             */
+            remindersEnabled: boolean;
         };
         /** NotificationsOut */
         NotificationsOut: {
@@ -5450,6 +5505,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_api_v1_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesOut"];
+                };
+            };
+        };
+    };
+    set_preferences_api_v1_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesOut"];
                 };
             };
             /** @description Validation Error */

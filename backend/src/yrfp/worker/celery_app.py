@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from celery import Celery
+from celery.schedules import crontab
 
 from yrfp.core.config import get_settings
 
@@ -24,4 +25,16 @@ celery_app.conf.update(
     task_eager_propagates=True,
     broker_connection_retry_on_startup=True,
     timezone="UTC",
+    # Run by the "scheduler" service (celery beat, exactly one instance). D-072.
+    beat_schedule={
+        "due-reminders-daily": {
+            "task": "yrfp.worker.tasks.send_due_reminders",
+            "schedule": crontab(hour=_settings.due_reminder_hour_utc, minute=0),
+        },
+        "notification-emails-sweep": {
+            # Picks up e-mails left "pending" when the broker was down at commit time.
+            "task": "yrfp.worker.tasks.send_notification_emails",
+            "schedule": crontab(minute="*/10"),
+        },
+    },
 )

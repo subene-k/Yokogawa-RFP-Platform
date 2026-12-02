@@ -3307,6 +3307,70 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "NotificationPreferences": {
+        "description": "Per-user e-mail choices (D-071). In-app notifications are always kept.",
+        "properties": {
+          "emailEnabled": {
+            "default": true,
+            "title": "Emailenabled",
+            "type": "boolean"
+          },
+          "emailKindsOff": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Emailkindsoff",
+            "type": "array"
+          },
+          "remindersEnabled": {
+            "default": true,
+            "title": "Remindersenabled",
+            "type": "boolean"
+          }
+        },
+        "title": "NotificationPreferences",
+        "type": "object"
+      },
+      "NotificationPreferencesOut": {
+        "properties": {
+          "emailConfigured": {
+            "title": "Emailconfigured",
+            "type": "boolean"
+          },
+          "emailEnabled": {
+            "default": true,
+            "title": "Emailenabled",
+            "type": "boolean"
+          },
+          "emailKindsOff": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Emailkindsoff",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "remindersEnabled": {
+            "default": true,
+            "title": "Remindersenabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kinds",
+          "emailConfigured"
+        ],
+        "title": "NotificationPreferencesOut",
+        "type": "object"
+      },
       "NotificationsOut": {
         "properties": {
           "items": {
@@ -9493,6 +9557,66 @@
           }
         },
         "summary": "Notifications",
+        "tags": [
+          "collaboration"
+        ]
+      }
+    },
+    "/api/v1/notifications/preferences": {
+      "get": {
+        "operationId": "get_preferences_api_v1_notifications_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "collaboration"
+        ]
+      },
+      "put": {
+        "operationId": "set_preferences_api_v1_notifications_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Preferences",
         "tags": [
           "collaboration"
         ]

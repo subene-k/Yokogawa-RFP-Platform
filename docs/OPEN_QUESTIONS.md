@@ -116,6 +116,6 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 
 | ID | Question | Proposed default | Owner | Refs |
 |---|---|---|---|---|
-| Q-51 | **E-mail preferences:** should users be able to switch notification e-mails off for themselves (or choose a daily digest), or is the tenant-wide switch enough? | Tenant switch only for the pilot | Y | D-067 |
-| Q-52 | **Due-date reminders:** send reminders N days before a section's target date and when overdue? Needs a scheduled job (Celery beat or cron). | Add in Phase 10 with analytics | Y | D-066, D-067 |
-| Q-53 | **Production mail relay:** which SMTP relay and sender address should the platform use at Yokogawa (Microsoft 365, internal relay)? | Configure at deployment | Y-IT | D-067 |
+| Q-51 | ~~E-mail preferences~~ **Resolved 2 Dec 2026: yes** — per-user opt-out per kind and for reminders (no digest). | — | — | D-071 |
+| Q-52 | ~~Due-date reminders~~ **Resolved 2 Dec 2026: yes** — daily scheduler, due soon (2 days) and overdue. | — | — | D-072 |
+| Q-53 | ~~Production mail relay~~ **Resolved 2 Dec 2026: Mandrill** (HTTP API). Still needed at deployment: API key, verified sender domain (SPF/DKIM) and sender address. | — | Y-IT | D-073 |

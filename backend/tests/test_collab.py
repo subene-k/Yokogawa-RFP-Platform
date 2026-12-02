@@ -268,3 +268,149 @@ def test_audit_viewer_filters_and_csv(
     member = user_client(app, team["ana"].email)
     assert member.get("/api/v1/audit").status_code == 403
     assert member.get("/api/v1/audit/export.csv").status_code == 403
+
+
+# ---------------------------------------------------------------------------------------------- preferences (Q-51)
+
+
+def test_email_preferences_opt_out_keeps_in_app(
+    app, as_admin: TestClient, seeded: Seeded, team: dict[str, User], db: Session, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    import smtplib
+
+    settings = get_settings()
+    FakeSMTP.sent, FakeSMTP.fail = [], False
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(settings, "smtp_host", "mail.test")
+    ana = user_client(app, "ana@example.com")
+    prefs = ana.get("/api/v1/notifications/preferences").json()
+    assert prefs["emailEnabled"] is True and prefs["remindersEnabled"] is True and prefs["emailConfigured"] is True
+    assert "due_soon" in prefs["kinds"] and prefs["emailKindsOff"] == []
+    bad = ana.put("/api/v1/notifications/preferences", json={"emailEnabled": True, "emailKindsOff": ["nope"]})
+    assert bad.status_code == 400
+
+    r = ana.put(
+        "/api/v1/notifications/preferences",
+        json={"emailEnabled": True, "emailKindsOff": ["section_assigned"], "remindersEnabled": True},
+    )
+    assert r.status_code == 200 and r.json()["emailKindsOff"] == ["section_assigned"]
+    rid = create_rfp(as_admin, types=["DES-TMS"], title="Fictional Pref TMS")["rfp"]["id"]
+    _assign(as_admin, _sec(as_admin, rid, "Overfill"), team["ana"], "owner")
+    n = _notes(db, team["ana"])[-1]
+    assert n.kind == "section_assigned" and n.email_status == "skipped" and n.email_error == "user_opt_out"
+    assert ana.get("/api/v1/notifications").json()["unread"] == 1  # still in-app
+
+    ana.put("/api/v1/notifications/preferences", json={"emailEnabled": False, "emailKindsOff": []})
+    sid = _sec(as_admin, rid, "Spares")
+    _assign(as_admin, sid, team["ana"], "contributor")
+    as_admin.post(f"/api/v1/sections/{sid}/comments", json={"body": "Please add the spares list."})
+    assert all(x.email_status == "skipped" for x in _notes(db, team["ana"]))
+    assert not FakeSMTP.sent
+    ev = db.execute(select(AuditEvent).where(AuditEvent.action == "notification_preferences.update")).scalars().all()
+    assert len(ev) == 2 and {"emailEnabled": False, "emailKindsOff": [], "remindersEnabled": True} in [e.after for e in ev]
+
+
+# ---------------------------------------------------------------------------------------------- reminders (Q-52)
+
+
+def test_due_reminders_grouped_once_and_respect_preferences(
+    app, as_admin: TestClient, seeded: Seeded, team: dict[str, User], db: Session
+) -> None:  # type: ignore[no-untyped-def]
+    from datetime import date
+
+    from yrfp.collab import reminders
+
+    today = date(2027, 3, 10)
+    rid = create_rfp(as_admin, types=["DES-TMS"], title="Fictional Reminder TMS")["rfp"]["id"]
+    soon1, soon2, late, far, done = (_sec(as_admin, rid, n) for n in ("Overfill", "Bays", "Spares", "Docs", "Done"))
+    dates = {soon1: "2027-03-11", soon2: "2027-03-12", late: "2027-03-01", far: "2027-04-30", done: "2027-03-11"}
+    for sid, d in dates.items():
+        _assign(as_admin, sid, team["ana"], "owner")
+        assert as_admin.put(f"/api/v1/sections/{sid}/target-date", json={"targetDate": d}).status_code == 200
+    _assign(as_admin, soon1, team["rui"], "reviewer")  # reviewers get no due reminders
+    _assign(as_admin, soon1, team["ben"], "contributor")
+    from yrfp.models import Section
+
+    sec = db.get(Section, __import__("uuid").UUID(done))
+    assert sec is not None
+    sec.status = "approved"
+    db.commit()
+
+    counts = reminders.send_due_reminders(db, days=2, today=today)
+    assert counts == {"due_soon": 2, "overdue": 1}  # ana (2 sections, grouped) + ben; ana overdue (1)
+    ana = [n for n in _notes(db, team["ana"]) if n.kind in ("due_soon", "overdue")]
+    soon = next(n for n in ana if n.kind == "due_soon")
+    assert soon.title == "Due soon: 2 sections in Fictional Reminder TMS" and soon.link == f"/rfps/{rid}"
+    assert "Overfill (due 2027-03-11)" in soon.body and "Bays (due 2027-03-12)" in soon.body
+    over = next(n for n in ana if n.kind == "overdue")
+    assert over.section_id is not None and str(over.section_id) == late and over.actor_id is None
+    assert not [n for n in _notes(db, team["rui"]) if n.kind in ("due_soon", "overdue")]
+
+    assert reminders.send_due_reminders(db, days=2, today=today) == {"due_soon": 0, "overdue": 0}  # never twice
+    # A moved due date is a new reminder; a user who switched reminders off gets none.
+    ben = user_client(app, "ben@example.com")
+    ben.put("/api/v1/notifications/preferences", json={"emailEnabled": True, "remindersEnabled": False})
+    as_admin.put(f"/api/v1/sections/{soon2}/target-date", json={"targetDate": "2027-03-11"})
+    assert reminders.send_due_reminders(db, days=2, today=today) == {"due_soon": 1, "overdue": 0}
+
+
+# ---------------------------------------------------------------------------------------------- Mandrill (Q-53)
+
+
+def test_mandrill_transport_payload_and_outcomes(
+    app, as_admin: TestClient, seeded: Seeded, team: dict[str, User], db: Session, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    import httpx
+    from pydantic import SecretStr
+
+    from yrfp.collab import mailer
+
+    seen: list[dict[str, Any]] = []
+    reply: dict[str, Any] = {"code": 200, "json": [{"email": "ana@example.com", "status": "sent", "_id": "abc123"}]}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/1.0/messages/send.json"
+        seen.append(json.loads(request.content))
+        return httpx.Response(reply["code"], json=reply["json"])
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "mail_transport", "mandrill")
+    monkeypatch.setattr(settings, "smtp_host", None)
+    monkeypatch.setattr(settings, "mandrill_api_key", SecretStr("test-key-not-real"))
+    monkeypatch.setattr(settings, "mandrill_subaccount", "rfp")
+    assert mailer.configured(settings)
+    # Every send goes through the mock HTTP transport (the after-commit e-mail task runs eagerly in tests).
+    monkeypatch.setattr(
+        mailer,
+        "make_transport",
+        lambda st: mailer.MandrillTransport(
+            st, client=httpx.Client(transport=httpx.MockTransport(handler), base_url=st.mandrill_api_url + "/")
+        ),
+    )
+
+    def send() -> Notification:
+        return _notes(db, team["ana"])[-1]
+
+    rid = create_rfp(as_admin, types=["DES-TMS"], title="Fictional Mandrill TMS")["rfp"]["id"]
+    _assign(as_admin, _sec(as_admin, rid, "Overfill"), team["ana"], "owner")
+    n = send()
+    assert n.email_status == "sent" and n.email_message_id == "abc123"
+    body = seen[-1]
+    assert body["key"] == "test-key-not-real"
+    m = body["message"]
+    assert m["to"] == [{"email": "ana@example.com", "name": "Ana Writer", "type": "to"}]
+    assert m["track_opens"] is False and m["track_clicks"] is False and m["tags"] == ["section_assigned"]
+    assert m["subaccount"] == "rfp" and "Assigned as owner" in m["subject"] and f"/rfps/{rid}/" in m["text"]
+
+    reply.update(code=200, json=[{"email": "ana@example.com", "status": "rejected", "reject_reason": "hard-bounce"}])
+    _assign(as_admin, _sec(as_admin, rid, "Bays"), team["ana"], "owner")
+    n = send()
+    assert n.email_status == "failed" and n.email_error == "Mandrill rejected: hard-bounce"
+
+    reply.update(code=500, json={"status": "error", "name": "Invalid_Key", "message": "Invalid API key"})
+    _assign(as_admin, _sec(as_admin, rid, "Spares"), team["ana"], "owner")
+    n = send()
+    assert n.email_status == "failed" and n.email_error == "Mandrill Invalid_Key (HTTP 500)"
+    assert "test-key-not-real" not in (n.email_error or "")

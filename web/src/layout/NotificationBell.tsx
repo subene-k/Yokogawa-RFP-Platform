@@ -1,11 +1,12 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useNavigate } from '@tanstack/react-router'
-import { Bell } from 'lucide-react'
+import { Bell, Settings } from 'lucide-react'
 import { useState } from 'react'
 
 import type { NotificationItem } from '@/api/types'
 import { formatDateTime } from '@/lib/cn'
 import { useMarkRead, useNotifications } from '@/pages/collab/collab.api'
+import { EmailSettingsModal } from './EmailSettingsModal'
 
 /** In-app notifications (Phase 7): unread count, latest 30, click to open, mark all read. */
 export function NotificationBell() {
@@ -13,6 +14,7 @@ export function NotificationBell() {
   const mark = useMarkRead()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const unread = data.data?.unread ?? 0
   const openItem = (n: NotificationItem) => {
     if (!n.read) mark.mutate({ ids: [n.id] })
@@ -20,6 +22,7 @@ export function NotificationBell() {
     if (n.link) void navigate({ to: n.link })
   }
   return (
+    <>
     <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
       <Menu.Trigger className="relative rounded-full p-1.5 text-slate-600 hover:bg-slate-100" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
         <Bell className="h-5 w-5" aria-hidden />
@@ -49,8 +52,15 @@ export function NotificationBell() {
             ))}
             {!data.data?.items.length && <li className="px-3 py-6 text-center text-sm text-muted">No notifications yet.</li>}
           </ul>
+          <div className="border-t border-border px-3 py-2">
+            <Menu.Item onSelect={() => { setOpen(false); setSettingsOpen(true) }} className="flex cursor-pointer items-center gap-1.5 rounded text-xs text-primary outline-none hover:underline data-[highlighted]:underline">
+              <Settings className="h-3.5 w-3.5" aria-hidden /> E-mail settings
+            </Menu.Item>
+          </div>
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
+    <EmailSettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
+    </>
   )
 }

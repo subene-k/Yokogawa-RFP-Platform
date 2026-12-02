@@ -72,11 +72,12 @@ Migration `0008` (additive): table `notifications` with two indexes. Applied to 
 | Mock-only browser specs (gateway temporarily on mock, bulk indexing paused) | 3 passed (requirements, library drafting, compliance); gateway switched back to live afterwards |
 | Phase 7 browser flow | passed: assignment → bell → open → answer → request review → submit → reviewer notified → approve → Assignments progress → reassign → approval history → audit entry |
 | E-mails delivered to Mailpit during the flow | 9 of 9 (`sent`) |
+| **Approval addendum** (Q-51/52/53) | backend **212 passed** (3 new: e-mail opt-out, reminders once/grouped/opt-out, Mandrill payload + reject + key error via a mock HTTP transport — no real Mandrill call); gateway 41, web unit 45; ruff, mypy, bandit, tsc, ESLint, build clean; migration 0009 applied on Docker data; `scheduler` container running; reminder task run once in the worker (0 due — no live sections due); collab browser test incl. E-mail settings passed |
 
 ## 8. Known issues and gaps
 
-1. No per-user e-mail preferences or digest (Q-51); no due-date reminders yet — they need a scheduled job (Q-52).
-2. Production SMTP relay and sender address still to be decided (Q-53); the dev stack uses Mailpit.
+1. ~~No per-user e-mail preferences~~ / ~~no due-date reminders~~ / ~~production relay~~: done in the approval addendum (section 12). No daily digest.
+2. Mandrill go-live needs the API key, a verified sender domain (SPF / DKIM) and the sender address (deployment task).
 3. The bell polls every 30 seconds (no live push).
 4. Assignments are computed on request; very large tenants may need paging (fine at pilot volumes).
 5. Library indexing of the RSBM packs continues in the background (> 1 day on this laptop).
@@ -98,6 +99,16 @@ Migration `0008` (additive): table `notifications` with two indexes. Applied to 
 
 ## 11. Approval
 
-Please test (section 9) and approve Phase 7 so it can be frozen. Open questions: **Q-51** (e-mail preferences), **Q-52** (reminders), **Q-53** (production mail relay); still open: Q-45, Q-48, Q-50.
+**Approved 2 Dec 2026** with the answers Q-51 yes, Q-52 yes, Q-53 Mandrill (D-074). Implemented below, then frozen as `phase-7-frozen`. Still open: Q-45, Q-48, Q-50.
 
-Phase 8 (Chat) will not start until you approve.
+## 12. Approval addendum (Q-51, Q-52, Q-53)
+
+| Item | What changed |
+|---|---|
+| **E-mail settings (Q-51, D-071)** | Bell → **E-mail settings**: switch all notification e-mails off, or per kind; switch due-date reminders off. In-app notifications always stay. Opt-outs stored as `skipped` / `user_opt_out`; changes audited. API `GET/PUT /notifications/preferences`. |
+| **Due-date reminders (Q-52, D-072)** | New `scheduler` service (Celery beat): daily at 01:00 UTC, "due soon" (within 2 days) and "overdue" to owners and contributors of open sections; grouped per person and RFP; sent once (`due_reminders`). Also a 10-minute sweep of pending e-mails. |
+| **Mandrill (Q-53, D-073)** | `YRFP_MAIL_TRANSPORT=mandrill` + `YRFP_MANDRILL_API_KEY`: HTTP API, tracking off, message id stored, rejects / bounces / key errors stored as `failed` with the reason. Dev stays on Mailpit. |
+
+Files: `collab/reminders.py` (new), `collab/mailer.py` (transports), `collab/service.py`, `collab/router.py`, `collab/schemas.py`, `models/collab.py`, migration `0009_notification_preferences.py` (additive), `core/config.py`, `worker/tasks.py`, `worker/celery_app.py`, `infra/docker/compose.yml` (+ `scheduler`), `.env.example`; web `layout/EmailSettingsModal.tsx` (new), `NotificationBell.tsx`, `collab.api.ts`; tests: 3 new backend tests, collab browser test extended.
+
+**Infrastructure note:** one new long-running container (`scheduler`), and in production outbound HTTPS from the worker to `mandrillapp.com`. Run exactly one scheduler.

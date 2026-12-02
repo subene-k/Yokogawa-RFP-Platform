@@ -138,7 +138,7 @@ erDiagram
 | `eval_pillars` | id, criteria_id, name, weight, sort_order |
 | `jobs` | id, type, status, progress, payload jsonb, result jsonb, error, idempotency_key UNIQUE, rfp_id, created_by, started_at, finished_at |
 | `ai_calls` (append-only) | id, request_id, task (skill name), model, tier, input_tokens, output_tokens, cache_read_tokens, cost_usd, latency_ms, status, rfp_id, user_id, business_domain_id, redaction_count, policy_verdict — **no prompt/response content** |
-| `notifications` | id, user_id, kind, payload jsonb, read_at, emailed_at | *Implemented in Phase 7 (migration `0008`): tenant_id, kind (6 values), title, body, link, rfp_id, section_id, actor_id, created_at, read_at, email_status (pending/sent/skipped/failed), emailed_at, email_error.* |
+| `notifications` | id, user_id, kind, payload jsonb, read_at, emailed_at | *Implemented in Phase 7 (migration `0008`): tenant_id, kind (6 values), title, body, link, rfp_id, section_id, actor_id, created_at, read_at, email_status (pending/sent/skipped/failed), emailed_at, email_error. Migration `0009`: kinds + due_soon / overdue, email_message_id (Mandrill id); new tables `notification_preferences` (user_id PK, email_enabled, email_kinds_off text[], reminders_enabled) and `due_reminders` (section, user, kind, due_on — unique, so a reminder is sent once).* |
 | `audit_events` (append-only) | id, tenant_id, actor_id, action, entity_type, entity_id, business_domain_id, before jsonb, after jsonb, ip_hash, request_id, created_at |
 | `feedback` | id, user_id, category, rating, body, page |
 

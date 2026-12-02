@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { apiFetch } from '@/api/client'
-import type { Assignments, AuditEvent, Notifications, Page, ReviewHistoryItem } from '@/api/types'
+import type { Assignments, AuditEvent, NotificationPreferences, NotificationPreferencesIn, Notifications, Page, ReviewHistoryItem } from '@/api/types'
 
 export interface AssignmentFilters {
   domain: string
@@ -83,6 +83,24 @@ export function useMarkRead() {
   return useMutation({
     mutationFn: (body: { ids?: string[]; all?: boolean }) => apiFetch<{ marked: number }>('/notifications/read', { method: 'POST', body }),
     onSettled: () => void qc.invalidateQueries({ queryKey: collabKeys.notifications }),
+  })
+}
+
+const PREFS_KEY = ['notifications', 'preferences'] as const
+
+export const useNotificationPreferences = (enabled = true) =>
+  useQuery({
+    queryKey: PREFS_KEY,
+    queryFn: ({ signal }) => apiFetch<NotificationPreferences>('/notifications/preferences', { signal }),
+    enabled,
+  })
+
+export function useSaveNotificationPreferences() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: NotificationPreferencesIn) =>
+      apiFetch<NotificationPreferences>('/notifications/preferences', { method: 'PUT', body }),
+    onSuccess: (data) => qc.setQueryData(PREFS_KEY, data),
   })
 }
 

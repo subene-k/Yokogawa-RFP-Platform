@@ -386,3 +386,20 @@ def send_notification_emails(self: object) -> None:
         db.rollback()
     finally:
         db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.send_due_reminders", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def send_due_reminders(self: object) -> dict[str, int]:
+    """Phase 7 (D-072): daily due-soon / overdue reminders, run by the scheduler (Celery beat)."""
+    from yrfp.collab import reminders
+
+    db = session_factory()()
+    try:
+        counts = reminders.send_due_reminders(db, days=get_settings().due_reminder_days)
+        log.info("due_reminders_sent", **counts)
+        return counts
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()

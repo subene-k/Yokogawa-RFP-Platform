@@ -36,13 +36,21 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API with credentials (CORS + CSRF origin check)
     allowed_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     public_base_url: str = "http://localhost:5173"
-    # Phase 7 notification e-mail (SMTP). No host = in-app notifications only (e-mails are marked "skipped").
+    # Phase 7 notification e-mail. Transport "smtp" (dev: Mailpit) or "mandrill" (production, D-073: Mandrill HTTP
+    # API, key in the environment only). Not configured = in-app notifications only (e-mails are marked "skipped").
+    mail_transport: Literal["smtp", "mandrill"] = "smtp"
+    mandrill_api_key: SecretStr | None = None
+    mandrill_api_url: str = "https://mandrillapp.com/api/1.0"
+    mandrill_subaccount: str | None = None
     smtp_host: str | None = None
     smtp_port: int = 25
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
     smtp_starttls: bool = False
     mail_from: str = "rfp-platform@localhost"
+    # Due-date reminders (D-072): a daily job e-mails assignees whose open sections are due within N days or overdue.
+    due_reminder_days: int = Field(default=2, ge=0, le=14)
+    due_reminder_hour_utc: int = Field(default=1, ge=0, le=23)
 
     # Authentication
     local_login_enabled: bool = False

@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from yrfp.audit import service as audit_service
 from yrfp.auth.principal import Principal
 from yrfp.collab import notify
 from yrfp.collab.schemas import (
@@ -20,6 +21,8 @@ from yrfp.collab.schemas import (
     AssignmentRow,
     AssignmentsOut,
     NotificationOut,
+    NotificationPreferences,
+    NotificationPreferencesOut,
     NotificationsOut,
     Option,
     ReassignIn,
@@ -27,7 +30,17 @@ from yrfp.collab.schemas import (
 )
 from yrfp.core.db import utcnow
 from yrfp.core.errors import AppError, Conflict, Forbidden, NotFound
-from yrfp.models import BusinessDomain, Notification, ReviewAction, Rfp, Section, SectionAssignee, User
+from yrfp.models import (
+    BusinessDomain,
+    Notification,
+    NotificationPreference,
+    ReviewAction,
+    Rfp,
+    Section,
+    SectionAssignee,
+    User,
+)
+from yrfp.models.collab import EMAIL_OPTIONAL_KINDS
 from yrfp.requirements import service as req
 from yrfp.rfps import access
 from yrfp.rfps.schemas import UserBrief
@@ -317,3 +330,57 @@ def mark_read(db: Session, principal: Principal, ids: list[str] | None, all_: bo
     n = db.execute(stmt.values(read_at=utcnow())).rowcount  # type: ignore[attr-defined]
     db.commit()
     return int(n or 0)
+
+
+def _prefs_out(p: NotificationPreference | None) -> NotificationPreferencesOut:
+    from yrfp.collab import mailer
+    from yrfp.core.config import get_settings
+
+    return NotificationPreferencesOut(
+        email_enabled=p.email_enabled if p else True,
+        email_kinds_off=sorted(p.email_kinds_off or []) if p else [],
+        reminders_enabled=p.reminders_enabled if p else True,
+        kinds=list(EMAIL_OPTIONAL_KINDS),
+        email_configured=mailer.configured(get_settings()),
+    )
+
+
+def get_preferences(db: Session, principal: Principal) -> NotificationPreferencesOut:
+    return _prefs_out(db.get(NotificationPreference, principal.user_id))
+
+
+def set_preferences(db: Session, principal: Principal, body: NotificationPreferences) -> NotificationPreferencesOut:
+    unknown = sorted(set(body.email_kinds_off) - set(EMAIL_OPTIONAL_KINDS))
+    if unknown:
+        raise AppError(f"Unknown notification kind: {', '.join(unknown)}.", code="invalid_kind")
+    p = db.get(NotificationPreference, principal.user_id)
+    before = None
+    if p is None:
+        p = NotificationPreference(user_id=principal.user_id, tenant_id=principal.tenant_id)
+        db.add(p)
+    else:
+        before = {
+            "emailEnabled": p.email_enabled,
+            "emailKindsOff": sorted(p.email_kinds_off or []),
+            "remindersEnabled": p.reminders_enabled,
+        }
+    p.email_enabled = body.email_enabled
+    p.email_kinds_off = sorted(set(body.email_kinds_off))
+    p.reminders_enabled = body.reminders_enabled
+    p.updated_at = utcnow()
+    audit_service.record(
+        db,
+        tenant_id=principal.tenant_id,
+        action="notification_preferences.update",
+        entity_type="user",
+        entity_id=principal.user_id,
+        actor=principal,
+        before=before,
+        after={
+            "emailEnabled": p.email_enabled,
+            "emailKindsOff": p.email_kinds_off,
+            "remindersEnabled": p.reminders_enabled,
+        },
+    )
+    db.commit()
+    return _prefs_out(p)
