@@ -73,7 +73,7 @@ from yrfp.requirements.schemas import (
 from yrfp.rfps import access
 from yrfp.rfps import proposal_types as ptypes
 from yrfp.rfps.schemas import UserBrief
-from yrfp.rfps.status import can_transition
+from yrfp.rfps.status import can_transition, roll_up_review_status
 
 
 class Unprocessable(AppError):
@@ -191,10 +191,13 @@ def _audit(
     )
 
 
-def _touch_rfp_in_progress(rfp: Rfp) -> None:
-    """The first answer moves an extracted RFP into 'in progress' (system transition, D-018)."""
+def _touch_rfp_in_progress(db: Session, rfp: Rfp) -> None:
+    """The first answer moves an extracted RFP into 'in progress' (system transition, D-018); a reworked answer
+    on an RFP in review or approved reopens its review (D-105)."""
     if rfp.status in ("extracted", "drafting") and can_transition(rfp.status, "in_progress"):
         rfp.status = "in_progress"
+    elif rfp.status in ("new", "in_review", "approved"):
+        roll_up_review_status(db, rfp)
 
 
 # ---------------------------------------------------------------------------------------------- output
@@ -912,7 +915,7 @@ def add_response(db: Session, principal: Principal, section_id: uuid.UUID, body:
     _after_answer_changed(s)
     s.version += 1
     s.updated_by = principal.user_id
-    _touch_rfp_in_progress(rfp)
+    _touch_rfp_in_progress(db, rfp)
     db.flush()
     _audit(db, principal, rfp, "section.response_saved", s.id, after={"version": r.version_no, "status": s.status})
     db.commit()
@@ -976,6 +979,7 @@ def submit(db: Session, principal: Principal, section_id: uuid.UUID) -> SectionD
     s.version += 1
     _review(db, principal, rfp, s, "submit", None, current.id)
     _audit(db, principal, rfp, "section.submitted", s.id, before={"status": before}, after={"status": "submitted"})
+    roll_up_review_status(db, rfp)
     db.commit()
     return section_detail(db, principal, s.id)
 
@@ -1017,6 +1021,7 @@ def approve(db: Session, principal: Principal, section_id: uuid.UUID, comment: s
     s.version += 1
     _review(db, principal, rfp, s, "approve", (comment or "").strip() or None, current.id)
     _audit(db, principal, rfp, "section.approved", s.id, before={"status": before}, after={"status": "approved"})
+    roll_up_review_status(db, rfp)
     db.commit()
     return section_detail(db, principal, s.id)
 
@@ -1044,6 +1049,7 @@ def request_changes(db: Session, principal: Principal, section_id: uuid.UUID, co
         before={"status": before},
         after={"status": "changes_requested"},
     )
+    roll_up_review_status(db, rfp)
     db.commit()
     return section_detail(db, principal, s.id)
 

@@ -9,13 +9,13 @@ import { DueBadge, ProposalTypeBadges, RfpStatusBadge } from '@/components/rfp/R
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
-import { Select } from '@/components/ui/Field'
+import { Input, Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { PageLoader } from '@/components/ui/Spinner'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { formatDateTime } from '@/lib/cn'
-import { formatDate, OUTCOME_LABEL } from '@/lib/rfp'
+import { formatDate, OUTCOME_LABEL, PRICE_POSITION_LABEL, REASON_CODE_LABEL } from '@/lib/rfp'
 import { NotFoundPage } from '@/pages/StatusPages'
 import { AssetsTab } from './AssetsTab'
 import { ChatTab } from './ChatTab'
@@ -173,6 +173,9 @@ function OutcomeModal({ rfp, onClose }: { rfp: RfpDetail; onClose: () => void })
   const action = useRfpAction(rfp.id)
   const [outcome, setOutcome] = useState(rfp.outcome ?? 'won')
   const [reason, setReason] = useState(rfp.outcomeReason ?? '')
+  const [reasonCode, setReasonCode] = useState(rfp.outcomeReasonCode ?? '')
+  const [competitor, setCompetitor] = useState(rfp.outcomeCompetitor ?? '')
+  const [pricePosition, setPricePosition] = useState(rfp.outcomePricePosition ?? '')
   return (
     <Modal
       open
@@ -186,7 +189,7 @@ function OutcomeModal({ rfp, onClose }: { rfp: RfpDetail; onClose: () => void })
             loading={action.isPending}
             onClick={() =>
               action.mutate(
-                { kind: 'outcome', outcome, reason },
+                { kind: 'outcome', outcome, reason, reasonCode: outcome === 'no_decision' ? null : reasonCode, competitor, pricePosition },
                 { onSuccess: () => { toast.success('Outcome recorded.'); onClose() }, onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Failed.') },
               )
             }
@@ -200,7 +203,20 @@ function OutcomeModal({ rfp, onClose }: { rfp: RfpDetail; onClose: () => void })
         <Select aria-label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
           {Object.entries(OUTCOME_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
-        <textarea aria-label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="block w-full rounded-md border border-border px-3 py-2 text-sm" />
+        {outcome !== 'no_decision' && (
+          <Select aria-label="Main reason" value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}>
+            <option value="">{outcome === 'won' ? 'Main reason we won (optional)' : 'Main reason we lost (optional)'}</option>
+            {Object.entries(REASON_CODE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input aria-label="Competitor" maxLength={200} value={competitor} onChange={(e) => setCompetitor(e.target.value)} placeholder={outcome === 'won' ? 'Main competitor (optional)' : 'Winning competitor (optional)'} />
+          <Select aria-label="Our price position" value={pricePosition} onChange={(e) => setPricePosition(e.target.value)}>
+            <option value="">Our price position (optional)</option>
+            {Object.entries(PRICE_POSITION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        </div>
+        <textarea aria-label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Notes (optional)" className="block w-full rounded-md border border-border px-3 py-2 text-sm" />
       </div>
     </Modal>
   )

@@ -14,15 +14,16 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: /Welcome back/ })).toBeVisible()
 })
 
-test('navigation mirrors Emplay and later modules show their phase', async ({ page }) => {
+test('navigation mirrors Emplay and every module opens its page', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Main navigation' })
   for (const label of ['Home', 'RFPs', 'Content Library', 'Assignments', 'Usage and Impact', 'Win-Loss Analysis',
     'Export Templates', 'RFP Eval Instructions', 'Manage Users', 'Tenant Settings', 'Tag Vocabulary', 'Audit Log']) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible()
   }
-  // Modules of later phases show their phase (Export Templates arrived in Phase 9; Eval Instructions is Phase 10).
+  // Since Phase 10 every module is implemented: no page is "scheduled" any more.
   await nav.getByRole('link', { name: 'RFP Eval Instructions' }).click()
-  await expect(page.getByText('Scheduled for Phase 10')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'RFP Eval Instructions' })).toBeVisible()
+  await expect(page.getByText(/Scheduled for Phase/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
 })

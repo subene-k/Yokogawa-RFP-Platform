@@ -30,6 +30,7 @@ SKILL_TIERS: dict[str, Tier] = {
     "chat": "standard",
     "derive-key-dates": "standard",
     "export-synthesise": "standard",  # Phase 9: export chapter written from approved answers, reviewed before sending
+    "bid-fit": "standard",  # Phase 10: bid / no-bid scorecard suggestion
     # light: short descriptive or classification output
     "file-explainer": "light",
     "auto-tag": "light",

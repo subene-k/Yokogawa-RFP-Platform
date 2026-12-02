@@ -62,8 +62,8 @@ export const NAVIGATION: NavEntry[] = [
     icon: BarChart3,
     permission: 'view_analytics',
     children: [
-      { label: 'Usage and Impact', to: '/dashboard/usage', icon: TrendingUp, permission: 'view_analytics', phase: 10 },
-      { label: 'Win-Loss Analysis', to: '/dashboard/win-loss', icon: Target, permission: 'view_analytics', phase: 10 },
+      { label: 'Usage and Impact', to: '/dashboard/usage', icon: TrendingUp, permission: 'view_analytics' },
+      { label: 'Win-Loss Analysis', to: '/dashboard/win-loss', icon: Target, permission: 'view_analytics' },
     ],
   },
   {
@@ -71,7 +71,7 @@ export const NAVIGATION: NavEntry[] = [
     icon: Settings,
     children: [
       { label: 'Export Templates', to: '/settings/export-templates', icon: FileStack, permission: 'manage_templates' },
-      { label: 'RFP Eval Instructions', to: '/settings/eval-instructions', icon: ListChecks, permission: 'manage_settings', phase: 10 },
+      { label: 'RFP Eval Instructions', to: '/settings/eval-instructions', icon: ListChecks, permission: 'manage_settings' },
       { label: 'Manage Users', to: '/settings/users', icon: Users, permission: 'manage_users' },
       { label: 'Tenant Settings', to: '/settings/tenant', icon: SlidersHorizontal, permission: 'manage_settings' },
       { label: 'Tag Vocabulary', to: '/settings/tag-vocabulary', icon: Tags, permission: 'manage_settings' },

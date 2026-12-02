@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage
+         * @description Usage & Impact (``view_analytics``): real figures from the platform's records only.
+         */
+        get: operations["usage_api_v1_analytics_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/win-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Win Loss
+         * @description Win-Loss (``view_analytics``) from recorded outcomes; win rate = won / (won + lost).
+         */
+        get: operations["win_loss_api_v1_analytics_win_loss_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assignments": {
         parameters: {
             query?: never;
@@ -317,6 +357,47 @@ export interface paths {
         };
         /** List Domains */
         get: operations["list_domains_api_v1_domains_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eval-criteria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Criteria
+         * @description Current criteria of a domain (the Yokogawa default set is created on first use).
+         */
+        get: operations["get_criteria_api_v1_eval_criteria_get"];
+        /**
+         * Save Criteria
+         * @description Save as a new version (``manage_settings``); weights must total 100 %. Audited.
+         */
+        put: operations["save_criteria_api_v1_eval_criteria_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eval-criteria/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Criteria Versions */
+        get: operations["criteria_versions_api_v1_eval_criteria_versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1686,6 +1767,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rfps/{rfp_id}/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scorecard */
+        get: operations["get_scorecard_api_v1_rfps__rfp_id__scorecard_get"];
+        /**
+         * Save Scorecard
+         * @description Scores per pillar, decision and notes (RFP owner / RFP managers). Audited.
+         */
+        put: operations["save_scorecard_api_v1_rfps__rfp_id__scorecard_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/scorecard/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Scorecard
+         * @description AI pre-fills pillars nobody scored yet (skill bid-fit, standard tier: local model in hybrid mode).
+         */
+        post: operations["suggest_scorecard_api_v1_rfps__rfp_id__scorecard_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rfps/{rfp_id}/sections": {
         parameters: {
             query?: never;
@@ -2679,6 +2801,19 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Bucket */
+        Bucket: {
+            /** Key */
+            key: string;
+            /** Lost */
+            lost: number;
+            /** Nodecision */
+            noDecision: number;
+            /** Winrate */
+            winRate: number | null;
+            /** Won */
+            won: number;
+        };
         /** BulkAssignIn */
         BulkAssignIn: {
             /**
@@ -2908,6 +3043,84 @@ export interface components {
             verified: number;
             /** Withcode */
             withCode: number;
+        };
+        /** Count */
+        Count: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+        };
+        /** CriteriaIn */
+        CriteriaIn: {
+            /** Criteria */
+            criteria: components["schemas"]["CriterionIn"][];
+            /** Note */
+            note?: string | null;
+        };
+        /** CriteriaSetOut */
+        CriteriaSetOut: {
+            /** Canedit */
+            canEdit: boolean;
+            /** Createdat */
+            createdAt: string;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionOut"][];
+            /** Domaincode */
+            domainCode: string;
+            /** Id */
+            id: string;
+            /** Iscurrent */
+            isCurrent: boolean;
+            /** Note */
+            note: string | null;
+            /** Versionno */
+            versionNo: number;
+        };
+        /** CriterionIn */
+        CriterionIn: {
+            /**
+             * Color
+             * @default #00BCEB
+             */
+            color: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Maxscore
+             * @default 10
+             */
+            maxScore: number;
+            /**
+             * Minscore
+             * @default 0
+             */
+            minScore: number;
+            /** Name */
+            name: string;
+            /** Pillars */
+            pillars: components["schemas"]["PillarIn"][];
+            /** Weight */
+            weight: number | string;
+        };
+        /** CriterionOut */
+        CriterionOut: {
+            /** Color */
+            color: string;
+            /** Description */
+            description: string | null;
+            /** Id */
+            id: string;
+            /** Maxscore */
+            maxScore: number;
+            /** Minscore */
+            minScore: number;
+            /** Name */
+            name: string;
+            /** Pillars */
+            pillars: components["schemas"]["PillarOut"][];
+            /** Weight */
+            weight: number;
         };
         /** DimensionOut */
         DimensionOut: {
@@ -3271,6 +3484,49 @@ export interface components {
             submitted: number;
             /** Total */
             total: number;
+        };
+        /** ImpactOut */
+        ImpactOut: {
+            /** Aicalls */
+            aiCalls: number;
+            /** Aicostusd */
+            aiCostUsd: number;
+            /** Ailocalshare */
+            aiLocalShare: number | null;
+            /** Aitokens */
+            aiTokens: number;
+            /** Answersbyorigin */
+            answersByOrigin: components["schemas"]["Count"][];
+            /** Answerswritten */
+            answersWritten: number;
+            /** Approvals */
+            approvals: number;
+            /** Avgdaystoextraction */
+            avgDaysToExtraction: number | null;
+            /** Avgdaystosubmission */
+            avgDaysToSubmission: number | null;
+            /** Avghoursinreview */
+            avgHoursInReview: number | null;
+            /** Days */
+            days: number;
+            /** Domain */
+            domain: string | null;
+            /** Exports */
+            exports: number;
+            /** Exportspublished */
+            exportsPublished: number;
+            /** Libraryreuserate */
+            libraryReuseRate: number | null;
+            /** Rfpscreated */
+            rfpsCreated: number;
+            /** Rfpssubmitted */
+            rfpsSubmitted: number;
+            /** Sendbacks */
+            sendBacks: number;
+            /** Statuscounts */
+            statusCounts: components["schemas"]["Count"][];
+            /** Topcontributors */
+            topContributors: components["schemas"]["Count"][];
         };
         /** ItemCapabilities */
         ItemCapabilities: {
@@ -3746,13 +4002,40 @@ export interface components {
         };
         /** OutcomeRequest */
         OutcomeRequest: {
+            /** Competitor */
+            competitor?: string | null;
             /**
              * Outcome
              * @enum {string}
              */
             outcome: "won" | "lost" | "no_decision";
+            /** Priceposition */
+            pricePosition?: ("lower" | "similar" | "higher" | "unknown") | null;
             /** Reason */
             reason?: string | null;
+            /** Reasoncode */
+            reasonCode?: ("price" | "technical_fit" | "compliance_gap" | "delivery_time" | "references_experience" | "relationship_incumbent" | "local_content" | "scope_cancelled" | "other") | null;
+        };
+        /** OutcomeRow */
+        OutcomeRow: {
+            /** Competitor */
+            competitor: string | null;
+            /** Customer */
+            customer: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Outcomeat */
+            outcomeAt: string | null;
+            /** Priceposition */
+            pricePosition: string | null;
+            /** Reasoncode */
+            reasonCode: string | null;
+            /** Rfpid */
+            rfpId: string;
+            /** Scorecardtotal */
+            scorecardTotal: number | null;
+            /** Title */
+            title: string;
         };
         /** OutlineItem */
         OutlineItem: {
@@ -3868,6 +4151,34 @@ export interface components {
             permission: string;
             /** Role */
             role: string;
+        };
+        /** PillarIn */
+        PillarIn: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** PillarOut */
+        PillarOut: {
+            /** Description */
+            description: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PillarScore */
+        PillarScore: {
+            /** Rationale */
+            rationale?: string | null;
+            /** Score */
+            score?: number | null;
+            /**
+             * Source
+             * @default human
+             */
+            source: string;
         };
         /** PlaceholderEdit */
         PlaceholderEdit: {
@@ -4242,8 +4553,14 @@ export interface components {
             members: components["schemas"]["MemberOut"][];
             /** Outcome */
             outcome: string | null;
+            /** Outcomecompetitor */
+            outcomeCompetitor?: string | null;
+            /** Outcomepriceposition */
+            outcomePricePosition?: string | null;
             /** Outcomereason */
             outcomeReason: string | null;
+            /** Outcomereasoncode */
+            outcomeReasonCode?: string | null;
             owner: components["schemas"]["UserBrief"];
             /** Proposaltypes */
             proposalTypes: components["schemas"]["ProposalTypeBrief"][];
@@ -4454,6 +4771,57 @@ export interface components {
             status: string;
             /** Total */
             total: number;
+        };
+        /** ScorecardIn */
+        ScorecardIn: {
+            /**
+             * Decision
+             * @default undecided
+             */
+            decision: string;
+            /** Notes */
+            notes?: string | null;
+            /** Scores */
+            scores?: {
+                [key: string]: components["schemas"]["PillarScore"];
+            };
+            /**
+             * Usecurrentcriteria
+             * @default false
+             */
+            useCurrentCriteria: boolean;
+            /** Version */
+            version: number;
+        };
+        /** ScorecardOut */
+        ScorecardOut: {
+            /** Aimodel */
+            aiModel: string | null;
+            /** Canedit */
+            canEdit: boolean;
+            /** Complete */
+            complete: boolean;
+            criteria: components["schemas"]["CriteriaSetOut"];
+            /** Criteriontotals */
+            criterionTotals: {
+                [key: string]: number | null;
+            };
+            /** Decision */
+            decision: string;
+            /** Newercriteria */
+            newerCriteria: boolean;
+            /** Notes */
+            notes: string | null;
+            /** Rfpid */
+            rfpId: string;
+            /** Scores */
+            scores: {
+                [key: string]: components["schemas"]["PillarScore"];
+            };
+            /** Total */
+            total: number | null;
+            /** Version */
+            version: number;
         };
         /** SearchHit */
         SearchHit: {
@@ -5330,6 +5698,34 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** WinLossOut */
+        WinLossOut: {
+            /** Avgscorecardlost */
+            avgScorecardLost: number | null;
+            /** Avgscorecardwon */
+            avgScorecardWon: number | null;
+            /** Bycompetitor */
+            byCompetitor: components["schemas"]["Bucket"][];
+            /** Bycustomer */
+            byCustomer: components["schemas"]["Bucket"][];
+            /** Bydomain */
+            byDomain: components["schemas"]["Bucket"][];
+            /** Bypriceposition */
+            byPricePosition: components["schemas"]["Bucket"][];
+            /** Byproposaltype */
+            byProposalType: components["schemas"]["Bucket"][];
+            /** Byquarter */
+            byQuarter: components["schemas"]["Bucket"][];
+            /** Days */
+            days: number;
+            /** Domain */
+            domain: string | null;
+            /** Lossreasons */
+            lossReasons: components["schemas"]["Count"][];
+            /** Recent */
+            recent: components["schemas"]["OutcomeRow"][];
+            totals: components["schemas"]["Bucket"];
+        };
     };
     responses: never;
     parameters: never;
@@ -5357,6 +5753,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage_api_v1_analytics_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                domain?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    win_loss_api_v1_analytics_win_loss_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                domain?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinLossOut"];
                 };
             };
             /** @description Validation Error */
@@ -5941,6 +6401,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessDomainOut"][];
+                };
+            };
+        };
+    };
+    get_criteria_api_v1_eval_criteria_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaSetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_criteria_api_v1_eval_criteria_put: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriteriaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaSetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criteria_versions_api_v1_eval_criteria_versions_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaSetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8904,6 +9461,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewHistoryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scorecard_api_v1_rfps__rfp_id__scorecard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_scorecard_api_v1_rfps__rfp_id__scorecard_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScorecardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_scorecard_api_v1_rfps__rfp_id__scorecard_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardOut"];
                 };
             };
             /** @description Validation Error */

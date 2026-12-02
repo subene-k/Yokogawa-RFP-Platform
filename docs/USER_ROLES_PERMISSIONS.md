@@ -269,6 +269,17 @@ Matrix guardrails: `users.manage`, `domains.manage`, `settings.manage`, `library
 | Notifications | Each user sees and marks only their own |
 | Audit viewer and CSV export | `view_audit` (Admin) |
 
+## 4.8 As implemented in Phase 10 (settings and analytics)
+
+| Action | Who (server-side) |
+|---|---|
+| Read RFP Eval Instructions | Members of the domain |
+| Change RFP Eval Instructions (new version) | `manage_settings` (Admin), member of the domain |
+| See an RFP's scorecard | Anyone who can see the RFP |
+| Score, decide bid / no bid, ask AI to suggest | RFP owner or `manage_rfps` |
+| Record outcome and its details | As before (RFP owner or `manage_rfps`, once submitted) |
+| Usage and Impact, Win-Loss Analysis | `view_analytics` (Admin, Manager); only RFPs in the user's domains. The separate `view_win_loss` guard of §1.4 was not added: one analytics permission covers both pages |
+
 ## 5. Enforcement rules
 
 1. **Backend is the only authority.** UI hiding is cosmetic. Every API route declares its permission key; a startup test fails if any business route lacks one.

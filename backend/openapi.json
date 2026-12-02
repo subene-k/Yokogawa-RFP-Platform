@@ -771,6 +771,46 @@
         "title": "BoilerplateItem",
         "type": "object"
       },
+      "Bucket": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "noDecision": {
+            "title": "Nodecision",
+            "type": "integer"
+          },
+          "winRate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winrate"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "won",
+          "lost",
+          "noDecision",
+          "winRate"
+        ],
+        "title": "Bucket",
+        "type": "object"
+      },
       "BulkAssignIn": {
         "properties": {
           "role": {
@@ -1568,6 +1608,241 @@
           "codes"
         ],
         "title": "ComplianceStats",
+        "type": "object"
+      },
+      "Count": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "Count",
+        "type": "object"
+      },
+      "CriteriaIn": {
+        "properties": {
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "criteria"
+        ],
+        "title": "CriteriaIn",
+        "type": "object"
+      },
+      "CriteriaSetOut": {
+        "properties": {
+          "canEdit": {
+            "title": "Canedit",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionOut"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "domainCode": {
+            "title": "Domaincode",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isCurrent": {
+            "title": "Iscurrent",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "domainCode",
+          "versionNo",
+          "isCurrent",
+          "note",
+          "createdAt",
+          "criteria",
+          "canEdit"
+        ],
+        "title": "CriteriaSetOut",
+        "type": "object"
+      },
+      "CriterionIn": {
+        "properties": {
+          "color": {
+            "default": "#00BCEB",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "maxScore": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Maxscore",
+            "type": "integer"
+          },
+          "minScore": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Minscore",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pillars": {
+            "items": {
+              "$ref": "#/components/schemas/PillarIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Pillars",
+            "type": "array"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Weight"
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "pillars"
+        ],
+        "title": "CriterionIn",
+        "type": "object"
+      },
+      "CriterionOut": {
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "maxScore": {
+            "title": "Maxscore",
+            "type": "integer"
+          },
+          "minScore": {
+            "title": "Minscore",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pillars": {
+            "items": {
+              "$ref": "#/components/schemas/PillarOut"
+            },
+            "title": "Pillars",
+            "type": "array"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "weight",
+          "minScore",
+          "maxScore",
+          "color",
+          "pillars"
+        ],
+        "title": "CriterionOut",
         "type": "object"
       },
       "DimensionOut": {
@@ -2749,6 +3024,165 @@
           "overdue"
         ],
         "title": "HomeCounts",
+        "type": "object"
+      },
+      "ImpactOut": {
+        "properties": {
+          "aiCalls": {
+            "title": "Aicalls",
+            "type": "integer"
+          },
+          "aiCostUsd": {
+            "title": "Aicostusd",
+            "type": "number"
+          },
+          "aiLocalShare": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ailocalshare"
+          },
+          "aiTokens": {
+            "title": "Aitokens",
+            "type": "integer"
+          },
+          "answersByOrigin": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "title": "Answersbyorigin",
+            "type": "array"
+          },
+          "answersWritten": {
+            "title": "Answerswritten",
+            "type": "integer"
+          },
+          "approvals": {
+            "title": "Approvals",
+            "type": "integer"
+          },
+          "avgDaysToExtraction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avgdaystoextraction"
+          },
+          "avgDaysToSubmission": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avgdaystosubmission"
+          },
+          "avgHoursInReview": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avghoursinreview"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "exports": {
+            "title": "Exports",
+            "type": "integer"
+          },
+          "exportsPublished": {
+            "title": "Exportspublished",
+            "type": "integer"
+          },
+          "libraryReuseRate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Libraryreuserate"
+          },
+          "rfpsCreated": {
+            "title": "Rfpscreated",
+            "type": "integer"
+          },
+          "rfpsSubmitted": {
+            "title": "Rfpssubmitted",
+            "type": "integer"
+          },
+          "sendBacks": {
+            "title": "Sendbacks",
+            "type": "integer"
+          },
+          "statusCounts": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "title": "Statuscounts",
+            "type": "array"
+          },
+          "topContributors": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "title": "Topcontributors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "domain",
+          "rfpsCreated",
+          "rfpsSubmitted",
+          "statusCounts",
+          "avgDaysToExtraction",
+          "avgDaysToSubmission",
+          "answersWritten",
+          "answersByOrigin",
+          "approvals",
+          "sendBacks",
+          "avgHoursInReview",
+          "libraryReuseRate",
+          "exports",
+          "exportsPublished",
+          "aiCalls",
+          "aiTokens",
+          "aiCostUsd",
+          "aiLocalShare",
+          "topContributors"
+        ],
+        "title": "ImpactOut",
         "type": "object"
       },
       "ItemCapabilities": {
@@ -4196,6 +4630,18 @@
       },
       "OutcomeRequest": {
         "properties": {
+          "competitor": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor"
+          },
           "outcome": {
             "enum": [
               "won",
@@ -4204,6 +4650,23 @@
             ],
             "title": "Outcome",
             "type": "string"
+          },
+          "pricePosition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lower",
+                  "similar",
+                  "higher",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priceposition"
           },
           "reason": {
             "anyOf": [
@@ -4216,12 +4679,130 @@
               }
             ],
             "title": "Reason"
+          },
+          "reasonCode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "price",
+                  "technical_fit",
+                  "compliance_gap",
+                  "delivery_time",
+                  "references_experience",
+                  "relationship_incumbent",
+                  "local_content",
+                  "scope_cancelled",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoncode"
           }
         },
         "required": [
           "outcome"
         ],
         "title": "OutcomeRequest",
+        "type": "object"
+      },
+      "OutcomeRow": {
+        "properties": {
+          "competitor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitor"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "outcomeAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcomeat"
+          },
+          "pricePosition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priceposition"
+          },
+          "reasonCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoncode"
+          },
+          "rfpId": {
+            "title": "Rfpid",
+            "type": "string"
+          },
+          "scorecardTotal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scorecardtotal"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rfpId",
+          "title",
+          "customer",
+          "outcome",
+          "reasonCode",
+          "competitor",
+          "pricePosition",
+          "outcomeAt",
+          "scorecardTotal"
+        ],
+        "title": "OutcomeRow",
         "type": "object"
       },
       "OutlineItem": {
@@ -4571,6 +5152,97 @@
           "enabled"
         ],
         "title": "PermissionToggle",
+        "type": "object"
+      },
+      "PillarIn": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PillarIn",
+        "type": "object"
+      },
+      "PillarOut": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "PillarOut",
+        "type": "object"
+      },
+      "PillarScore": {
+        "properties": {
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "source": {
+            "default": "human",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "PillarScore",
         "type": "object"
       },
       "PlaceholderEdit": {
@@ -5789,6 +6461,28 @@
             ],
             "title": "Outcome"
           },
+          "outcomeCompetitor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcomecompetitor"
+          },
+          "outcomePricePosition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcomepriceposition"
+          },
           "outcomeReason": {
             "anyOf": [
               {
@@ -5799,6 +6493,17 @@
               }
             ],
             "title": "Outcomereason"
+          },
+          "outcomeReasonCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcomereasoncode"
           },
           "owner": {
             "$ref": "#/components/schemas/UserBrief"
@@ -6530,6 +7235,150 @@
           "finishedAt"
         ],
         "title": "RunOut",
+        "type": "object"
+      },
+      "ScorecardIn": {
+        "properties": {
+          "decision": {
+            "default": "undecided",
+            "title": "Decision",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PillarScore"
+            },
+            "maxProperties": 200,
+            "title": "Scores",
+            "type": "object"
+          },
+          "useCurrentCriteria": {
+            "default": false,
+            "title": "Usecurrentcriteria",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ScorecardIn",
+        "type": "object"
+      },
+      "ScorecardOut": {
+        "properties": {
+          "aiModel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aimodel"
+          },
+          "canEdit": {
+            "title": "Canedit",
+            "type": "boolean"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/CriteriaSetOut"
+          },
+          "criterionTotals": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Criteriontotals",
+            "type": "object"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "newerCriteria": {
+            "title": "Newercriteria",
+            "type": "boolean"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "rfpId": {
+            "title": "Rfpid",
+            "type": "string"
+          },
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PillarScore"
+            },
+            "title": "Scores",
+            "type": "object"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rfpId",
+          "criteria",
+          "scores",
+          "criterionTotals",
+          "total",
+          "complete",
+          "decision",
+          "notes",
+          "aiModel",
+          "version",
+          "newerCriteria",
+          "canEdit"
+        ],
+        "title": "ScorecardOut",
         "type": "object"
       },
       "SearchHit": {
@@ -9278,6 +10127,123 @@
         },
         "title": "VocabularyPatch",
         "type": "object"
+      },
+      "WinLossOut": {
+        "properties": {
+          "avgScorecardLost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avgscorecardlost"
+          },
+          "avgScorecardWon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avgscorecardwon"
+          },
+          "byCompetitor": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Bycompetitor",
+            "type": "array"
+          },
+          "byCustomer": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Bycustomer",
+            "type": "array"
+          },
+          "byDomain": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Bydomain",
+            "type": "array"
+          },
+          "byPricePosition": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Bypriceposition",
+            "type": "array"
+          },
+          "byProposalType": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Byproposaltype",
+            "type": "array"
+          },
+          "byQuarter": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Byquarter",
+            "type": "array"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "lossReasons": {
+            "items": {
+              "$ref": "#/components/schemas/Count"
+            },
+            "title": "Lossreasons",
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeRow"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Bucket"
+          }
+        },
+        "required": [
+          "days",
+          "domain",
+          "totals",
+          "byDomain",
+          "byProposalType",
+          "byCustomer",
+          "byCompetitor",
+          "byPricePosition",
+          "byQuarter",
+          "lossReasons",
+          "avgScorecardWon",
+          "avgScorecardLost",
+          "recent"
+        ],
+        "title": "WinLossOut",
+        "type": "object"
       }
     }
   },
@@ -9330,6 +10296,132 @@
         "summary": "Usage",
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/api/v1/analytics/usage": {
+      "get": {
+        "description": "Usage & Impact (``view_analytics``): real figures from the platform's records only.",
+        "operationId": "usage_api_v1_analytics_usage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 90,
+              "maximum": 730,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Usage",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/analytics/win-loss": {
+      "get": {
+        "description": "Win-Loss (``view_analytics``) from recorded outcomes; win rate = won / (won + lost).",
+        "operationId": "win_loss_api_v1_analytics_win_loss_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 365,
+              "maximum": 3650,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinLossOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Win Loss",
+        "tags": [
+          "evaluation"
         ]
       }
     },
@@ -10381,6 +11473,152 @@
         "summary": "List Domains",
         "tags": [
           "domains"
+        ]
+      }
+    },
+    "/api/v1/eval-criteria": {
+      "get": {
+        "description": "Current criteria of a domain (the Yokogawa default set is created on first use).",
+        "operationId": "get_criteria_api_v1_eval_criteria_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "minLength": 1,
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriteriaSetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Criteria",
+        "tags": [
+          "evaluation"
+        ]
+      },
+      "put": {
+        "description": "Save as a new version (``manage_settings``); weights must total 100 %. Audited.",
+        "operationId": "save_criteria_api_v1_eval_criteria_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "minLength": 1,
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriteriaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriteriaSetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Criteria",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/eval-criteria/versions": {
+      "get": {
+        "operationId": "criteria_versions_api_v1_eval_criteria_versions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "minLength": 1,
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CriteriaSetOut"
+                  },
+                  "title": "Response Criteria Versions Api V1 Eval Criteria Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Criteria Versions",
+        "tags": [
+          "evaluation"
         ]
       }
     },
@@ -15029,6 +16267,145 @@
         "summary": "Review History",
         "tags": [
           "collaboration"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/scorecard": {
+      "get": {
+        "operationId": "get_scorecard_api_v1_rfps__rfp_id__scorecard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Scorecard",
+        "tags": [
+          "evaluation"
+        ]
+      },
+      "put": {
+        "description": "Scores per pillar, decision and notes (RFP owner / RFP managers). Audited.",
+        "operationId": "save_scorecard_api_v1_rfps__rfp_id__scorecard_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScorecardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Scorecard",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/scorecard/suggest": {
+      "post": {
+        "description": "AI pre-fills pillars nobody scored yet (skill bid-fit, standard tier: local model in hybrid mode).",
+        "operationId": "suggest_scorecard_api_v1_rfps__rfp_id__scorecard_suggest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest Scorecard",
+        "tags": [
+          "evaluation"
         ]
       }
     },

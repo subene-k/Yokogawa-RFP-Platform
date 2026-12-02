@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, delete, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from yrfp.audit import service as audit
@@ -270,6 +270,9 @@ def detail(db: Session, principal: Principal, rfp_id: uuid.UUID) -> RfpDetail:
         tender_type=rfp.tender_type,
         brief=rfp.brief,
         outcome_reason=rfp.outcome_reason,
+        outcome_reason_code=rfp.outcome_reason_code,
+        outcome_competitor=rfp.outcome_competitor,
+        outcome_price_position=rfp.outcome_price_position,
         submitted_at=rfp.submitted_at,
         version=rfp.version,
         members=[MemberOut(user=_brief(u), role=m.role, added_at=m.added_at) for m, u in members],
@@ -587,14 +590,28 @@ def transition(db: Session, principal: Principal, rfp_id: uuid.UUID, target: str
     return detail(db, principal, rfp.id)
 
 
-def record_outcome(db: Session, principal: Principal, rfp_id: uuid.UUID, outcome: str, reason: str | None) -> RfpDetail:
+def record_outcome(
+    db: Session,
+    principal: Principal,
+    rfp_id: uuid.UUID,
+    outcome: str,
+    reason: str | None,
+    reason_code: str | None = None,
+    competitor: str | None = None,
+    price_position: str | None = None,
+) -> RfpDetail:
     rfp = access.get_visible_rfp(db, principal, rfp_id, for_update=True)
     access.require_manage(principal, rfp)
     access.require_not_archived(rfp)
     if rfp.status != "submitted":
         raise Conflict("An outcome can only be recorded after the RFP has been submitted.", code="not_submitted")
-    before = {"outcome": rfp.outcome, "reason": rfp.outcome_reason}
+    before = {"outcome": rfp.outcome, "reason": rfp.outcome_reason, "reasonCode": rfp.outcome_reason_code,
+              "competitor": rfp.outcome_competitor, "pricePosition": rfp.outcome_price_position}  # fmt: skip
     rfp.outcome, rfp.outcome_reason, rfp.outcome_at = outcome, (reason or None), utcnow()
+    rfp.outcome_reason_code = reason_code
+    rfp.outcome_competitor = (competitor or "").strip() or None
+    rfp.outcome_price_position = price_position
+    _tag_published_items(db, rfp, outcome)
     rfp.version += 1
     rfp.updated_at = utcnow()
     audit.record(
@@ -606,10 +623,41 @@ def record_outcome(db: Session, principal: Principal, rfp_id: uuid.UUID, outcome
         entity_id=rfp.id,
         business_domain_id=rfp.business_domain_id,
         before=before,
-        after={"outcome": outcome, "reason": rfp.outcome_reason},
+        after={
+            "outcome": outcome,
+            "reason": rfp.outcome_reason,
+            "reasonCode": reason_code,
+            "competitor": rfp.outcome_competitor,
+            "pricePosition": price_position,
+        },
     )
     db.commit()
     return detail(db, principal, rfp.id)
+
+
+def _tag_published_items(db: Session, rfp: Rfp, outcome: str) -> None:
+    """M15: library items published from this RFP carry its outcome (tag dimension "outcome")."""
+    from yrfp.models import LibraryItem, LibraryItemTag, TagDimension, TagValue
+
+    label = {"won": "Won", "lost": "Lost", "no_decision": "No decision"}[outcome]
+    values = {
+        v.value: v
+        for v in db.execute(
+            select(TagValue)
+            .join(TagDimension, TagDimension.id == TagValue.dimension_id)
+            .where(TagDimension.tenant_id == rfp.tenant_id, TagDimension.key == "outcome")
+        ).scalars()
+    }
+    target = values.get(label)
+    if target is None:
+        return
+    items = list(db.execute(select(LibraryItem.id).where(LibraryItem.source_rfp_id == rfp.id)).scalars())
+    if not items:
+        return
+    ids = [v.id for v in values.values()]
+    db.execute(delete(LibraryItemTag).where(LibraryItemTag.item_id.in_(items), LibraryItemTag.tag_value_id.in_(ids)))
+    for item_id in items:
+        db.add(LibraryItemTag(item_id=item_id, tag_value_id=target.id, source="human"))
 
 
 # ------------------------------------------------------------------ team

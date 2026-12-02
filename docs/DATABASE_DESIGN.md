@@ -134,8 +134,10 @@ erDiagram
 |---|---|
 | `chat_threads` | id, rfp_id, user_id, title, created_at *(Phase 8, migration `0010`: + tenant_id, updated_at, deleted_at)* |
 | `chat_messages` | id, thread_id, role (`user`,`assistant`), content, citations jsonb, ai_call_id *(implemented: status ok/not_found/failed, tool, paragraphs, citations, unsupported, items (tool rows), dropped_citations, model, error, created_by — metering stays in `ai_calls`)*. Migration `0010` also adds `document_pages.tsv` (generated, GIN). |
-| `eval_criteria` | id, tenant_id, business_domain_id nullable, name, description, weight, allowed_min, allowed_max, color, sort_order |
-| `eval_pillars` | id, criteria_id, name, weight, sort_order |
+| `eval_criteria_sets` | *(Phase 10, migration `0012`)* id, tenant_id, business_domain_id, version_no, is_current (partial unique: one current set per domain), note, created_by, created_at |
+| `eval_criteria` | id, set_id, name, description, weight numeric(5,2), min_score, max_score, color, sort_order |
+| `eval_pillars` | id, criterion_id, name, description, sort_order |
+| `rfp_scorecards` | *(Phase 10)* rfp_id PK, set_id (criteria version scored on), scores jsonb {pillarId: {score, rationale, source human/ai}}, total, decision (undecided/bid/no_bid), notes, ai_model, version, updated_by, updated_at. `rfps` gains outcome_reason_code, outcome_competitor, outcome_price_position |
 | `jobs` | id, type, status, progress, payload jsonb, result jsonb, error, idempotency_key UNIQUE, rfp_id, created_by, started_at, finished_at |
 | `ai_calls` (append-only) | id, request_id, task (skill name), model, tier, input_tokens, output_tokens, cache_read_tokens, cost_usd, latency_ms, status, rfp_id, user_id, business_domain_id, redaction_count, policy_verdict — **no prompt/response content** |
 | `notifications` | id, user_id, kind, payload jsonb, read_at, emailed_at | *Implemented in Phase 7 (migration `0008`): tenant_id, kind (6 values), title, body, link, rfp_id, section_id, actor_id, created_at, read_at, email_status (pending/sent/skipped/failed), emailed_at, email_error. Migration `0009`: kinds + due_soon / overdue, email_message_id (Mandrill id); new tables `notification_preferences` (user_id PK, email_enabled, email_kinds_off text[], reminders_enabled) and `due_reminders` (section, user, kind, due_on — unique, so a reminder is sent once).* |

@@ -147,10 +147,11 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/assignments?account=&rfp=&assignee=&daysLeft=` | Cross-RFP assignment rows; `?view=mine` |
-| GET | `/analytics/usage?from=&to=&groupBy=` | Real usage: active users, RFPs created/submitted, sections drafted/approved, AI tokens/cost by skill/user/RFP/day |
-| GET | `/analytics/win-loss?from=&to=&domain=` | Outcome stats from recorded outcomes |
+| GET | `/analytics/usage?days=&domain=` | *(Phase 10)* Usage and Impact: RFPs created / submitted, status counts, average days to extraction and submission, answers by origin, approvals, send-backs, average hours in review, library reuse rate, exports, AI calls / tokens / cost / local share, top contributors. `view_analytics`, caller's domains only |
+| GET | `/analytics/win-loss?days=&domain=` | *(Phase 10)* Totals and win rate, by domain / proposal type / customer / competitor / price position / quarter, loss reasons, average scorecard of won vs lost, recent outcomes |
 | GET/PATCH | `/settings/tenant` | Tenant settings |
-| CRUD | `/settings/eval-criteria[/{id}]`, POST `:distribute` | Criteria & pillars |
+| GET/PUT | `/eval-criteria?domain=`, GET `/eval-criteria/versions?domain=` | *(Phase 10)* RFP Eval Instructions per domain; PUT saves a new version (weights total 100, `manage_settings`); "distribute evenly" is done in the UI |
+| GET/PUT | `/rfps/{id}/scorecard`, POST `/rfps/{id}/scorecard/suggest` | *(Phase 10)* Bid / no-bid scorecard `{version, scores{pillarId:{score, rationale, source}}, decision undecided/bid/no_bid, notes, useCurrentCriteria}`; suggest = AI fills unscored pillars. `PATCH /rfps/{id}/outcome` also takes `reasonCode`, `competitor`, `pricePosition` |
 | CRUD | `/settings/export-templates[/{id}]`, GET/PUT `/{id}/manifest`, POST `/{id}:reanalyse`, `:set-default`, `:activate` | Templates *(Phase 9: under `/export-templates`, see §2.8)* |
 | CRUD | `/users[/{id}]`, PUT `/users/{id}/domains` | Users + domain membership |
 | GET/PUT | `/permissions` | Role × permission matrix |

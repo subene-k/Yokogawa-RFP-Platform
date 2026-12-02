@@ -14,6 +14,21 @@ export const RFP_STATUS: Record<string, { label: string; tone: Tone }> = {
 
 export const OUTCOME_LABEL: Record<string, string> = { won: 'Won', lost: 'Lost', no_decision: 'No decision' }
 
+/** Structured outcome details (Phase 10, win-loss analysis); keys match the API. */
+export const REASON_CODE_LABEL: Record<string, string> = {
+  price: 'Price',
+  technical_fit: 'Technical fit',
+  compliance_gap: 'Compliance gap',
+  delivery_time: 'Delivery time',
+  references_experience: 'References / experience',
+  relationship_incumbent: 'Relationship / incumbent',
+  local_content: 'Local content',
+  scope_cancelled: 'Scope changed or cancelled',
+  other: 'Other',
+}
+export const PRICE_POSITION_LABEL: Record<string, string> = { lower: 'Lower than winner', similar: 'Similar', higher: 'Higher than winner', unknown: 'Unknown' }
+export const DECISION_LABEL: Record<string, string> = { undecided: 'Not decided', bid: 'Bid', no_bid: 'No bid' }
+
 export const FILE_ROLE: Record<string, { label: string; description: string }> = {
   main: { label: 'Main document', description: 'The requirement list is built from this file' },
   tender_file: { label: 'Tender file', description: 'Buyer-issued document for this RFP' },

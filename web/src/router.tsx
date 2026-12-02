@@ -10,6 +10,9 @@ import { TenantSettingsPage } from '@/pages/admin/TenantSettingsPage'
 import { AssignmentsPage } from '@/pages/collab/AssignmentsPage'
 import { AuditLogPage } from '@/pages/collab/AuditLogPage'
 import { AiUsagePage } from '@/pages/admin/AiUsagePage'
+import { EvalInstructionsPage } from '@/pages/admin/EvalInstructionsPage'
+import { UsageImpactPage } from '@/pages/dashboard/UsageImpactPage'
+import { WinLossPage } from '@/pages/dashboard/WinLossPage'
 import { ExportTemplatesPage } from '@/pages/export/ExportTemplatesPage'
 import { HomePage } from '@/pages/HomePage'
 import { ContentLibraryPage } from '@/pages/library/ContentLibraryPage'
@@ -31,6 +34,9 @@ const IMPLEMENTED: Record<string, ComponentType> = {
   '/settings/audit': AuditLogPage,
   '/settings/export-templates': ExportTemplatesPage,
   '/settings/ai-usage': AiUsagePage,
+  '/settings/eval-instructions': EvalInstructionsPage,
+  '/dashboard/usage': UsageImpactPage,
+  '/dashboard/win-loss': WinLossPage,
 }
 
 /** Client-side guard for UX only; the API enforces the same permission on every request. */

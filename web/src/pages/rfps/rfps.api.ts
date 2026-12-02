@@ -128,10 +128,10 @@ export function useRfpAction(id: string) {
   const qc = useQueryClient()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (a: { kind: 'archive' | 'restore' } | { kind: 'transition'; to: string } | { kind: 'outcome'; outcome: string; reason?: string }) => {
+    mutationFn: (a: { kind: 'archive' | 'restore' } | { kind: 'transition'; to: string } | { kind: 'outcome'; outcome: string; reason?: string; reasonCode?: string | null; competitor?: string | null; pricePosition?: string | null }) => {
       if (a.kind === 'transition') return apiFetch<RfpDetail>(`/rfps/${id}/transition`, { method: 'POST', body: { to: a.to } })
       if (a.kind === 'outcome')
-        return apiFetch<RfpDetail>(`/rfps/${id}/outcome`, { method: 'PATCH', body: { outcome: a.outcome, reason: a.reason || null } })
+        return apiFetch<RfpDetail>(`/rfps/${id}/outcome`, { method: 'PATCH', body: { outcome: a.outcome, reason: a.reason || null, reasonCode: a.reasonCode || null, competitor: a.competitor || null, pricePosition: a.pricePosition || null } })
       return apiFetch<RfpDetail>(`/rfps/${id}/${a.kind}`, { method: 'POST' })
     },
     onSuccess: (data) => {

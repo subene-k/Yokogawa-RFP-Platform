@@ -378,6 +378,27 @@ def mock_synthesis(content: list[dict[str, Any]]) -> dict[str, Any]:
     return {"paragraphs": paras}
 
 
+_PILLAR_LINE = re.compile(r"\[(P\d+)\] (.+)")
+_CRITERION_LINE = re.compile(r"Criterion: .*\(score (\d+)-(\d+)\)")
+
+
+def mock_bid_fit(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for the bid / no-bid suggestion: the upper middle of each range with a neutral rationale."""
+    scores = []
+    lo, hi = 0, 10
+    for line in _doc(content, "CRITERIA").splitlines():
+        c = _CRITERION_LINE.search(line)
+        if c:
+            lo, hi = int(c.group(1)), int(c.group(2))
+            continue
+        p = _PILLAR_LINE.search(line)
+        if p:
+            scores.append({"pillar": p.group(1), "score": lo + round((hi - lo) * 0.6),
+                           "rationale": f"The summary gives no specific evidence on {p.group(2).strip().lower()}; "
+                                        "scored slightly above the middle for review."})  # fmt: skip
+    return {"scores": scores}
+
+
 def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
     """Stand-in for refinement: keeps the citations; "concise / shorter / brief" keeps the first sentence of each
     paragraph, other instructions keep the text unchanged."""
@@ -480,6 +501,8 @@ class MockProvider:
             text = json.dumps(mock_template_guidance(call.content))
         elif call.skill == "export-synthesise" and "paragraphs" in props:
             text = json.dumps(mock_synthesis(call.content))
+        elif call.skill == "bid-fit" and "scores" in props:
+            text = json.dumps(mock_bid_fit(call.content))
         elif call.skill == "auto-tag" and call.json_schema is not None:
             text = json.dumps(mock_tags(call.content, call.json_schema))
         elif call.json_schema is not None:

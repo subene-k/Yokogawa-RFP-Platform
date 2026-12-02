@@ -19,7 +19,7 @@ import { ProposalTypesCard } from './ProposalTypesCard'
 const KEY = ['settings', 'tenant'] as const
 const FEATURES: { key: string; label: string; description: string }[] = [
   { key: 'tenderDiscovery', label: 'Tender discovery', description: 'Opportunity Finder and Tender Sources (planned for a later phase).' },
-  { key: 'dealReview', label: 'Deal review', description: 'Bid / no-bid review tab on each RFP (planned for a later phase).' },
+  { key: 'dealReview', label: 'Deal review', description: 'Bid / no-bid scorecard on the Summary tab of each RFP, scored against the RFP Eval Instructions of its domain.' },
   { key: 'anomalyCheck', label: 'Anomaly check', description: 'Find contradictions across tender files (planned for a later phase).' },
 ]
 

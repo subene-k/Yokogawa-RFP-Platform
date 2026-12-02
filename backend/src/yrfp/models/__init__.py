@@ -12,6 +12,7 @@ from yrfp.models.compliance import (
     SectionEvidence,
 )
 from yrfp.models.documents import AiCall, DocumentPage, RfpSummary
+from yrfp.models.evaluation import EvalCriteriaSet, EvalCriterion, EvalPillar, RfpScorecard
 from yrfp.models.export import Export, ExportTemplate, TemplatePlaceholder, TemplateSection
 from yrfp.models.iam import AppRole, DomainMembership, Permission, RolePermission, User, UserSession
 from yrfp.models.jobs import Job
@@ -57,6 +58,9 @@ __all__ = [
     "DomainMembership",
     "DraftRun",
     "DueReminder",
+    "EvalCriteriaSet",
+    "EvalCriterion",
+    "EvalPillar",
     "Export",
     "ExportTemplate",
     "ExtractionFinding",
@@ -80,6 +84,7 @@ __all__ = [
     "RfpGuideline",
     "RfpMember",
     "RfpProposalType",
+    "RfpScorecard",
     "RfpSummary",
     "RolePermission",
     "Section",

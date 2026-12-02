@@ -184,6 +184,9 @@ class RfpDetail(RfpListItem):
     tender_type: str | None
     brief: str | None
     outcome_reason: str | None
+    outcome_reason_code: str | None = None
+    outcome_competitor: str | None = None
+    outcome_price_position: str | None = None
     submitted_at: datetime | None
     version: int
     members: list[MemberOut]
@@ -227,6 +230,13 @@ class TransitionRequest(ApiModel):
 class OutcomeRequest(ApiModel):
     outcome: Outcome
     reason: str | None = Field(default=None, max_length=4000)
+    # Phase 10 (M15): structured details for win-loss analysis.
+    reason_code: (
+        Literal["price", "technical_fit", "compliance_gap", "delivery_time", "references_experience",
+                "relationship_incumbent", "local_content", "scope_cancelled", "other"] | None
+    ) = None  # fmt: skip
+    competitor: str | None = Field(default=None, max_length=200)
+    price_position: Literal["lower", "similar", "higher", "unknown"] | None = None
 
 
 class AssignableUser(ApiModel):

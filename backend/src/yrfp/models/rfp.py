@@ -65,6 +65,10 @@ class Rfp(TimestampMixin, Base):
     outcome: Mapped[str | None] = mapped_column(String(16))
     outcome_reason: Mapped[str | None] = mapped_column(Text)
     outcome_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Phase 10 (M15): structured outcome details for win-loss analysis.
+    outcome_reason_code: Mapped[str | None] = mapped_column(String(40))
+    outcome_competitor: Mapped[str | None] = mapped_column(String(200))
+    outcome_price_position: Mapped[str | None] = mapped_column(String(16))
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     owner_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True

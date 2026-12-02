@@ -61,7 +61,7 @@ test.describe.serial('RFP management', () => {
     await expect(page.getByText('Fictional Port Authority').first()).toBeVisible()
 
     await page.getByRole('tab', { name: 'Assets' }).click()
-    await expect(page.getByText('Tender specification.pdf')).toBeVisible()
+    await expect(page.getByText('Tender specification.pdf', { exact: true })).toBeVisible()
     await expect(page.getByText('Main (locked)')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Download Renamed tool.pdf' })).toHaveCount(0)
 

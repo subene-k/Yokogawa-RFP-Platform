@@ -305,6 +305,10 @@ def _save(
 
         if can_transition(rfp.status, "in_progress"):
             rfp.status = "in_progress"
+    elif rfp.status in ("in_review", "approved"):  # a reworked answer reopens review (D-105)
+        from yrfp.rfps.status import roll_up_review_status
+
+        roll_up_review_status(db, rfp)
     return resp
 
 

@@ -10,9 +10,11 @@ import { Spinner } from '@/components/ui/Spinner'
 import { EmptyState, ErrorState, InlineError } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { formatDateTime } from '@/lib/cn'
-import { OUTCOME_LABEL } from '@/lib/rfp'
+import { OUTCOME_LABEL, PRICE_POSITION_LABEL, REASON_CODE_LABEL } from '@/lib/rfp'
 import { isBusy, useRefreshSummary, useSummary } from './summary.api'
 import { TeamCard } from './TeamCard'
+import { ScorecardCard } from './ScorecardCard'
+import { useAuth } from '@/auth/AuthProvider'
 import { ReviewHistoryCard } from '@/pages/collab/ReviewCards'
 
 const SOLICITATION_LABELS: [string, string][] = [
@@ -30,6 +32,8 @@ const SOLICITATION_LABELS: [string, string][] = [
 /** Emplay Summary tab: AI summary of the tender with page citations, plus RFP information and team. */
 export function SummaryTab({ rfp }: { rfp: RfpDetail }) {
   const summary = useSummary(rfp.id)
+  const { me } = useAuth()
+  const dealReview = !!me?.featureFlags?.dealReview
   return (
     <SourceViewerProvider rfpId={rfp.id}>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -44,6 +48,7 @@ export function SummaryTab({ rfp }: { rfp: RfpDetail }) {
           <RfpInformation rfp={rfp} />
         </div>
         <div className="space-y-6">
+          {dealReview && <ScorecardCard rfpId={rfp.id} />}
           <TeamCard rfp={rfp} />
           <ReviewHistoryCard rfpId={rfp.id} />
         </div>
@@ -247,6 +252,11 @@ function RfpInformation({ rfp }: { rfp: RfpDetail }) {
             ['Submission deadline', rfp.dueAt ? formatDateTime(rfp.dueAt) : null],
             ['Submitted', rfp.submittedAt ? formatDateTime(rfp.submittedAt) : null],
             ['Outcome', rfp.outcome ? `${OUTCOME_LABEL[rfp.outcome]}${rfp.outcomeReason ? ` — ${rfp.outcomeReason}` : ''}` : null],
+            ...(rfp.outcome
+              ? [
+                  ['Outcome details', [rfp.outcomeReasonCode && REASON_CODE_LABEL[rfp.outcomeReasonCode], rfp.outcomeCompetitor && `Competitor: ${rfp.outcomeCompetitor}`, rfp.outcomePricePosition && `Price: ${PRICE_POSITION_LABEL[rfp.outcomePricePosition]}`].filter(Boolean).join(' · ') || null],
+                ]
+              : []),
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{k}</dt>

@@ -105,7 +105,7 @@ const LIST: SectionList = {
   canAssign: true,
 }
 
-const RFP = { id: 'r1', domains: [{ id: 'd', code: 'DES', name: 'DES' }] } as unknown as RfpDetail
+const RFP = { id: 'r1', domains: [{ id: 'd', code: 'DES', name: 'DES' }], status: 'extracted', files: [] } as unknown as RfpDetail
 
 function renderTab() {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>

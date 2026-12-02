@@ -142,7 +142,9 @@ def transition_rfp(rfp_id: uuid.UUID, body: TransitionRequest, principal: Curren
 
 @router.patch("/{rfp_id}/outcome", response_model=RfpDetail)
 def record_outcome(rfp_id: uuid.UUID, body: OutcomeRequest, principal: CurrentPrincipal, db: DbSession) -> RfpDetail:
-    return service.record_outcome(db, principal, rfp_id, body.outcome, body.reason)
+    return service.record_outcome(
+        db, principal, rfp_id, body.outcome, body.reason, body.reason_code, body.competitor, body.price_position
+    )
 
 
 @router.put("/{rfp_id}/members", response_model=RfpDetail)
