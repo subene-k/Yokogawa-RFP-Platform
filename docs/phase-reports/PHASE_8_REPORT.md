@@ -1,6 +1,6 @@
 # Phase 8 Report — RFP Chat
 
-Branch `phase/8-chat` (from `main` at `phase-7-frozen`). Status: **delivered 2 Dec 2026, awaiting approval.**
+Branch `phase/8-chat` (from `main` at `phase-7-frozen`). Status: **approved and frozen 2 Dec 2026** (tag `phase-8-frozen`, D-079).
 All code is an unverified draft: the engineering team remains accountable for review, static analysis (SAST) and
 sandbox testing before any merge to staging or production.
 

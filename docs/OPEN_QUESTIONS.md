@@ -124,5 +124,5 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 
 | ID | Question | Proposed default | Owner | Refs |
 |---|---|---|---|---|
-| Q-54 | **Chat answer quality on real tenders:** the CI evaluation checks retrieval only (fictional tender, recall@3). Should we run the 30-question answer evaluation (AI_WORKFLOW §10) on two real DES tenders with live AI (cost about $1–2), with you marking answers right / wrong? | Yes, on two tenders you pick | Y | D-075 |
+| Q-54 | ~~**Chat answer quality on real tenders**~~ **Resolved 2 Dec 2026: yes** (run at the start of Phase 9; results to be marked by you). the CI evaluation checks retrieval only (fictional tender, recall@3). Should we run the 30-question answer evaluation (AI_WORKFLOW §10) on two real DES tenders with live AI (cost about $1–2), with you marking answers right / wrong? | Yes, on two tenders you pick | Y | D-075 |
 | Q-55 | **Chat privacy:** threads are private; nobody (not even Admin) can read others' chats unless `view_all_chat_threads` is switched on. Keep this default? | Keep | Y | D-077 |
