@@ -2,6 +2,12 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-02 — Phase 6 approval (user)
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-065 | **Phase 6 approved** ("start next phase") after the library / RFP checks were resolved and live AI was switched on (D-063, D-064). Frozen on `main`, tag `phase-6-frozen`. | User review. | Phase 7 starts on `phase/7-assignments-collaboration`. |
+
 ## 2026-12-02 — Live AI and test-data clean-up (user: "change mock draft, lets do actual")
 
 | # | Decision | Context / rationale | Consequence |
