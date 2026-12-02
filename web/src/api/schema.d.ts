@@ -228,6 +228,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Folders
+         * @description Folder tree of the visible library (for browsing large bulk loads).
+         */
+        get: operations["list_folders_api_v1_library_folders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/guidelines/{domain}": {
         parameters: {
             query?: never;
@@ -1855,6 +1875,13 @@ export interface components {
             status: string;
             /** Text */
             text: string;
+        };
+        /** FolderOut */
+        FolderOut: {
+            /** Count */
+            count: number;
+            /** Path */
+            path: string;
         };
         /** GuidelineIn */
         GuidelineIn: {
@@ -3517,6 +3544,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_folders_api_v1_library_folders_get: {
+        parameters: {
+            query?: {
+                domain?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderOut"][];
                 };
             };
             /** @description Validation Error */

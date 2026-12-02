@@ -11,6 +11,11 @@ from yrfp.rfps.schemas import UserBrief
 Approval = Literal["draft", "approved", "outdated"]
 
 
+class FolderOut(ApiModel):
+    path: str
+    count: int  # items in this folder and all its sub-folders
+
+
 class TagOut(ApiModel):
     id: str
     dimension: str

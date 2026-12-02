@@ -5,16 +5,23 @@ Every call (success or failure) is recorded in ``ai_calls`` without prompt or do
 
 from __future__ import annotations
 
+import time
 import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
 
 import httpx
+import structlog
 from sqlalchemy.orm import Session
 
 from yrfp.core.config import Settings
 from yrfp.models import AiCall
+
+# Embedder states worth waiting for (model still loading, container restarting).
+log = structlog.get_logger(__name__)
+
+TRANSIENT_EMBED_CODES = frozenset({"embedder_loading", "embedder_unreachable"})
 
 
 class AiUnavailable(Exception):
@@ -165,15 +172,29 @@ def _embed(self: GatewayClient, db: Session, req: EmbedRequest) -> EmbedResult:
     )
     vectors: list[list[float]] = []
     model = ""
-    for start in range(0, len(req.texts), 32):
-        batch = req.texts[start : start + 32]
+    # Small batches: bge-m3 on CPU needs ~5 s per 3,500-character passage, and several workers share the embedder,
+    # so large batches could pass the gateway's request timeout on long documents.
+    size = max(1, self.settings.embed_batch_size)
+    for start in range(0, len(req.texts), size):
+        batch = req.texts[start : start + size]
         payload = {"texts": batch, "purpose": req.purpose, "businessDomain": req.business_domain_code}
-        try:
-            resp = self.http.post("/v1/embed", json=payload, headers=self.headers)
-        except httpx.HTTPError as exc:
-            _record(db, meta, status="error", error_code="gateway_unreachable")
-            raise AiError("gateway_unreachable", "The AI gateway could not be reached.") from exc
-        body: dict[str, Any] = resp.json() if "json" in resp.headers.get("content-type", "") else {}
+        retries = self.settings.embed_retries if req.purpose == "document" else 0
+        for attempt in range(retries + 1):
+            try:
+                resp = self.http.post("/v1/embed", json=payload, headers=self.headers)
+            except httpx.HTTPError as exc:
+                if attempt < retries:
+                    time.sleep(self.settings.embed_retry_seconds)
+                    continue
+                _record(db, meta, status="error", error_code="gateway_unreachable")
+                raise AiError("gateway_unreachable", "The AI gateway could not be reached.") from exc
+            body: dict[str, Any] = resp.json() if "json" in resp.headers.get("content-type", "") else {}
+            transient = resp.status_code == 503 and body.get("code") in TRANSIENT_EMBED_CODES
+            if transient and attempt < retries:
+                log.info("embed_retry", code=body.get("code"), attempt=attempt + 1)
+                time.sleep(self.settings.embed_retry_seconds)
+                continue
+            break
         if resp.status_code == 503 and body.get("code") == "embedder_not_configured":
             _record(db, meta, status="error", error_code="embedder_not_configured")
             raise AiUnavailable("No embedding model is configured in the gateway.")

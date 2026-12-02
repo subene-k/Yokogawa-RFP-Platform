@@ -153,6 +153,40 @@ docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up -d --
 - Smoke test 24/24 and the Phase 3 container check 5/5.
 - Phase 1–4 API fields are unchanged (additions only).
 
+## 10a. Addendum (2 Dec 2026): training packs loaded, ingestion hardened
+
+You reported that the DES Blending training materials were not in the Content Library. They had never been loaded:
+the library held only test content. Loading the real packs then exposed several gaps, now fixed (D-055, D-056):
+
+| Case found with the real packs | Fix |
+|---|---|
+| 120+ Outlook `.msg` e-mails (tender queries) could not be added | `.msg` / `.eml` supported: body as an item, attachments as items in a sub-folder |
+| Scanned photos (`.jpg`) and saved web pages (`.html`) refused | Images read with OCR; web pages as visible text |
+| Folder upload of a 400 MB pack: one request, proxy **504** / body limit, 200-file cap | Uploads in batches of ≤ 20 files / 40 MB with progress and a "not added" list (UI and script) |
+| Long proposals failed: "embedding service could not be reached" | 8 passages per embedding request (was 32) |
+| A bulk load would block RFP extraction and drafting for hours | Separate `library` queue and `library-worker` service |
+| 2,000+ items in one flat list: a pack is hard to find | Folder tree with counts, folder filter, name search covers folder paths |
+| Library ZIPs lacked the bomb / encryption checks used for RFP files | Same checks applied |
+| A user's upload waited behind the bulk backlog (> 2 min) | Separate `library-bulk` queue and worker |
+| Embedder **ran out of memory** (parallel long encodes) and stayed down | One encode at a time, small sub-batches, queries first; services restart after a crash (memory 4.9 → 1.1 GB) |
+| Items failed for good when the embedder restarted | Indexing retries short outages; `requeue --retry-failed` |
+| Items stuck at "processing" after a worker restart | `requeue --reset-running` |
+| **502 from the web proxy** after the API container was recreated | nginx re-resolves the API address |
+| E-mail signature logos became failed items | Small e-mail images skipped |
+
+Loaded (folder → proposal type): `Training Pack DES/Blending - Training` → DES-BLENDING (42 items), `Training Pack
+DES/TMS - Training` → DES-TMS (231 items incl. e-mail attachments), `Knowledge bank DES` → whole DES domain (5),
+`Training Pack RSBM` and `Knowledge bank RSBM` → RSBM. Only Yokogawa's own proposals, replies and the knowledge
+banks are approved; buyer documents are drafts (D-056). Indexing runs in the background (≈ 4–5 s per passage on this
+CPU); stop the `library-bulk-worker` container to pause it.
+
+**Tests after the addendum:** backend 191 passed (93 % coverage; new: e-mail / web page / image / archive cases, folder tree, bulk queue routing, requeue and stale-job reset, embedding retries); gateway 40; embedder 5 (new: one encode at a time, queries first); web unit 43 (new: upload batching); ruff, mypy, bandit (CI settings), tsc, ESLint, build clean; browser E2E 11 of 12 per full run under bulk-indexing load, the failing test differing between runs and passing when re-run (timing).
+
+**Known limits found while loading:** while a bulk load is indexing, library search and "Relevant library content" take 1–9 s (≈ 0.2 s when idle) and other background jobs are slower because the CPU embedder uses most of the laptop's CPU; two browser tests that wait on background jobs failed once each under that load and passed when re-run. The RSBM packs (~1,800 files, 2.9 GB) need more than a day to index on this machine; a server with a GPU (or more cores) would take minutes to hours.
+
+To load further folders: `backend/scripts/import_library.py <folder> --domain DES --type DES-TMS --library-folder
+"…" --approve-pattern "…"` (password from `YRFP_SEED_ADMIN_PASSWORD`; `--dry-run` shows what would be approved).
+
 ## 11. Approval
 
 Please test (section 9) and approve Phase 5 so it can be frozen. Open questions for you:

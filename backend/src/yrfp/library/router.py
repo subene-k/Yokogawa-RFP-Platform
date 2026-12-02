@@ -20,6 +20,7 @@ from yrfp.library import search as lib_search
 from yrfp.library import service
 from yrfp.library.schemas import (
     DimensionOut,
+    FolderOut,
     GuidelineIn,
     GuidelineOut,
     ItemUpdate,
@@ -48,6 +49,8 @@ class UploadMeta(ApiModel):
     notes: str | None = None
     approve: bool = False
     relative_paths: list[str] | None = None
+    # Bulk loads (import script) are indexed on the lower-priority queue; only affects ordering, not access.
+    bulk: bool = False
 
 
 @router.get("/items", response_model=Page[LibraryItemOut])
@@ -81,6 +84,12 @@ def list_items(
     )
 
 
+@router.get("/folders", response_model=list[FolderOut])
+def list_folders(principal: CurrentPrincipal, db: DbSession, domain: str | None = None) -> list[FolderOut]:
+    """Folder tree of the visible library (for browsing large bulk loads)."""
+    return service.folders(db, principal, domain)
+
+
 @router.post("/items", response_model=UploadResult, status_code=201)
 def upload(
     principal: CurrentPrincipal,
@@ -109,7 +118,9 @@ def upload(
         relative_paths=meta.relative_paths,
     )
     for item_id in ids:
-        processing.schedule_library_index(db, tenant_id=principal.tenant_id, item_id=item_id, user_id=principal.user_id)
+        processing.schedule_library_index(
+            db, tenant_id=principal.tenant_id, item_id=item_id, user_id=principal.user_id, bulk=meta.bulk
+        )
     db.expire_all()
     return result
 

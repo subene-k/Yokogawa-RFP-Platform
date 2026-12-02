@@ -17,12 +17,18 @@ SUMMARY = "rfp_summary"
 EXTRACT = "rfp_extract"
 
 
-def _enqueue(db: Session, job: Job, task_name: str) -> Job:
+LIBRARY_BULK_QUEUE = "library-bulk"
+
+
+def _enqueue(db: Session, job: Job, task_name: str, queue: str | None = None) -> Job:
     from yrfp.worker import tasks  # local import: Celery is only needed when a job is scheduled
 
     task = getattr(tasks, task_name)
     try:
-        task.delay(str(job.id))
+        if queue:
+            task.apply_async(args=[str(job.id)], queue=queue)
+        else:
+            task.delay(str(job.id))
     except Exception as exc:  # noqa: BLE001 - broker down: fail visibly, never silently drop work
         log.warning("enqueue_failed", job_id=str(job.id), error_type=type(exc).__name__)
         db.rollback()
@@ -76,8 +82,16 @@ LIBRARY_INDEX = "library_index"
 
 
 def schedule_library_index(
-    db: Session, *, tenant_id: uuid.UUID, item_id: uuid.UUID, user_id: uuid.UUID | None, retag: bool = True
+    db: Session,
+    *,
+    tenant_id: uuid.UUID,
+    item_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    retag: bool = True,
+    bulk: bool = False,
 ) -> Job:
+    """Bulk loads go to a separate lower-priority queue: the library worker serves both queues in turn, so a single
+    upload from the browser is never stuck behind thousands of bulk-loaded files."""
     job, _ = jobs.create_job(
         db,
         tenant_id=tenant_id,
@@ -86,7 +100,7 @@ def schedule_library_index(
         payload={"item_id": str(item_id), "retag": retag},
     )
     db.commit()
-    return _enqueue(db, job, "index_library_item")
+    return _enqueue(db, job, "index_library_item", LIBRARY_BULK_QUEUE if bulk else None)
 
 
 SECTION_DRAFT = "section_draft"

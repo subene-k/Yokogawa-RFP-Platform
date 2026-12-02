@@ -378,7 +378,7 @@ def test_embed_requires_token_config_and_masks_pii() -> None:
     class Spy:
         name, model = "spy", "spy-1"
 
-        def embed(self, texts: list[str]) -> list[list[float]]:
+        def embed(self, texts: list[str], purpose: str = "document") -> list[list[float]]:
             seen.append(texts)
             return [[0.0] * 1024 for _ in texts]
 
@@ -461,3 +461,24 @@ def test_mock_refine_keeps_citations_and_mock_tags_use_vocabulary_only() -> None
     }
     tags = _client().post("/v1/complete", json=tag_body, headers=AUTH).json()["data"]
     assert tags == {"industry": "Oil & Gas", "proposalTypes": ["DES-TMS"]}
+
+
+def test_local_embedder_passes_purpose() -> None:
+    """Queries are marked so the embedder can serve them before queued document batches."""
+    import httpx
+
+    from yrfp_gateway.embeddings import LocalEmbedder
+
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append(body["purpose"])
+        return httpx.Response(200, json={"model": "bge-m3", "vectors": [[0.1] * 1024] * len(body["texts"])})
+
+    emb = LocalEmbedder(
+        "http://e", "t", client=httpx.Client(base_url="http://e", transport=httpx.MockTransport(handler))
+    )
+    emb.embed(["q"], "query")
+    emb.embed(["d"])
+    assert seen == ["query", "document"]

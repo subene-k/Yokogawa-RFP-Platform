@@ -370,6 +370,8 @@ def test_failed_embedding_marks_item_failed(as_admin: TestClient, gateway: FakeG
     item = upload(as_admin, [("t.txt", b"Some fictional text.")])["items"][0]
     d = as_admin.get(f"/api/v1/library/items/{item['id']}").json()
     assert d["indexStatus"] == "failed" and "loading" in d["indexError"]
+    # Indexing waited out the outage first (1 attempt + 4 retries) before giving up.
+    assert sum(1 for r in gateway.requests if r["path"] == "/v1/embed") == 5
     gateway.fail_embed = False
     assert as_admin.post(f"/api/v1/library/items/{item['id']}/reindex").json()["indexStatus"] == "indexed"
 
@@ -603,3 +605,177 @@ def test_unrelated_member_cannot_see_rfp_drafting(
         f"/api/v1/rfps/{rid}/bulk-draft/latest",
     ):
         assert c.get(path).status_code == 404
+
+
+# ---------------------------------------------------------------------------------------------- real-corpus formats
+
+
+def test_email_html_image_and_archive_cases(as_admin: TestClient, gateway: FakeGateway, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Formats found in the Yokogawa training packs: e-mails (body + attachments), web pages, scanned images;
+    plus the archive safety checks."""
+    from tests.factories import eml_with_attachment
+    from yrfp.ingestion import tools
+    from yrfp.ingestion.unpack import Member, UnpackResult
+    from yrfp.library import ingest
+    from yrfp.library import service as lib_service
+
+    # .eml: the message body is an item; the attachment is its own item in a sub-folder named after the message.
+    res = upload(as_admin, [("Clarification 2.eml", eml_with_attachment())], folder="TQ")
+    by_name = {i["name"]: i for i in res["items"]}
+    assert set(by_name) == {"Clarification 2", "Addendum 2"} and res["rejected"] == []
+    assert by_name["Addendum 2"]["folder"] == "TQ/Clarification 2"
+    body = as_admin.get(f"/api/v1/library/items/{by_name['Clarification 2']['id']}/pages/1").json()["text"]
+    assert "revised submission deadline" in body and "Tender clarification No. 2" in body
+    att = as_admin.get(f"/api/v1/library/items/{by_name['Addendum 2']['id']}").json()
+    assert att["indexStatus"] == "indexed"
+
+    # .msg (Outlook, read with olefile; a stand-in result here, the real parser is tested in test_ingestion).
+    fake = UnpackResult(
+        members=[
+            Member("Query list.txt", b"Q1: confirm SIL 2 overfill protection."),
+            Member("inner.zip", b"PK"),
+            Member("image005.jpg", bytes([0xFF, 0xD8, 0xFF]) + bytes(2000)),
+        ],
+        skipped=[{"name": "fwd.msg", "reason": "embedded message or link (not extracted)"}],
+        body_text="Subject: Re: Sitra terminal TAS\n\nPlease find our replies attached.",
+    )
+    monkeypatch.setattr(lib_service, "unpack_msg", lambda _s: fake)
+    monkeypatch.setattr(ingest, "unpack_msg", lambda _s: fake)
+    ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 600
+    res = upload(as_admin, [("RE_ Sitra Marketing Terminal TAS.msg", ole)])
+    assert sorted(i["name"] for i in res["items"]) == ["Query list", "RE_ Sitra Marketing Terminal TAS"]
+    reasons = {r["filename"]: r["reason"] for r in res["rejected"]}
+    assert "upload them separately" in reasons["inner.zip"] and "embedded message" in reasons["fwd.msg"]
+    assert "logo or signature" in reasons["image005.jpg"]
+    msg_item = next(i for i in res["items"] if i["name"].startswith("RE_"))
+    page = as_admin.get(f"/api/v1/library/items/{msg_item['id']}/pages/1").json()["text"]
+    assert "replies attached" in page
+
+    # .html: visible text only (script and style dropped).
+    html = b"<html><head><style>p{color:red}</style><script>alert('x')</script></head><body><h1>VisaOM</h1>"
+    html += b"<p>Movement monitoring for tank farms &amp; pipelines.</p></body></html>"
+    item = upload(as_admin, [("VisaOM page.html", html)])["items"][0]
+    text_ = as_admin.get(f"/api/v1/library/items/{item['id']}/pages/1").json()["text"]
+    assert "Movement monitoring for tank farms & pipelines." in text_ and "alert" not in text_ and "color" not in text_
+
+    # Images: read with OCR; without OCR on the server the item fails with a clear reason (never silently empty).
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 200
+    monkeypatch.setattr(tools, "tool_available", lambda _c: False)
+    no_ocr = upload(as_admin, [("loading bay photo.png", png)])["items"][0]
+    d = as_admin.get(f"/api/v1/library/items/{no_ocr['id']}").json()
+    assert d["indexStatus"] == "failed" and "OCR" in d["indexError"]
+    monkeypatch.setattr(tools, "tool_available", lambda _c: True)
+    monkeypatch.setattr(tools, "ocr_png", lambda _b, _s: "Loading arm data plate: SIL 2 certified overfill sensor.")
+    jpg = b"\xff\xd8\xff\xe0" + b"\x01" * 300
+    scan = upload(as_admin, [("data plate.JPG", jpg)])["items"][0]
+    d = as_admin.get(f"/api/v1/library/items/{scan['id']}").json()
+    assert d["indexStatus"] == "indexed" and d["fileType"] == "jpg"
+    # A file that only claims to be an image is refused (content check, not the extension).
+    fake_img = upload(as_admin, [("evil.jpg", b"MZ" + b"\x00" * 100)])
+    assert fake_img["items"] == [] and "not a valid .jpg image" in fake_img["rejected"][0]["reason"]
+
+    # Still refused: macro-enabled workbooks, Visio, executables, Windows thumbnail caches.
+    xlsm = io.BytesIO()
+    with zipfile.ZipFile(xlsm, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("xl/workbook.xml", "<workbook/>")
+        z.writestr("xl/vbaProject.bin", b"\x00")
+    refused = upload(
+        as_admin, [("macro.xlsm", xlsm.getvalue()), ("diagram.vsd", b"\xd0\xcf\x11\xe0"), ("Thumbs.db", b"\x00")]
+    )
+    assert refused["items"] == [] and len(refused["rejected"]) == 3
+
+    # ZIP safety: a decompression bomb is refused as a whole; encrypted members are skipped.
+    bomb = io.BytesIO()
+    with zipfile.ZipFile(bomb, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr("big.txt", "A" * 2_000_000)
+    r = upload(as_admin, [("bomb.zip", bomb.getvalue())])
+    assert r["items"] == [] and "decompression bomb" in r["rejected"][0]["reason"]
+
+
+def test_library_indexing_has_its_own_queue() -> None:
+    """Bulk library loads run on the "library" queue so RFP work (ingestion, extraction, drafting) is not blocked."""
+    from yrfp.worker.celery_app import celery_app
+
+    router = celery_app.amqp.router
+    assert router.route({}, "yrfp.worker.tasks.index_library_item")["queue"].name == "library"
+    for task in ("yrfp.worker.tasks.draft_section", "yrfp.worker.tasks.bulk_draft"):
+        assert router.route({}, task)["queue"].name == "default"
+
+
+def test_folder_tree_and_folder_search(
+    app, as_admin: TestClient, gateway: FakeGateway, seeded: Seeded, db: Session
+) -> None:  # type: ignore[no-untyped-def]
+    """A bulk-loaded pack can be found by folder: tree with counts, folder filter, name search over folder paths."""
+    rel = ["03. Pavlodar/AMB-14 Blending proposal.txt", "03. Pavlodar/TQ/MR for Blending.txt", "04. Taneco/AMB-15.txt"]
+    res = upload(
+        as_admin,
+        [(r.split("/")[-1], f"Gasoline blending content {i}".encode()) for i, r in enumerate(rel)],
+        folder="Training Pack DES/Blending - Training",
+        relativePaths=rel,
+    )
+    assert len(res["items"]) == 3
+    upload(as_admin, [("other.txt", b"Unrelated terminal note.")], folder="Training Pack DES/TMS - Training")
+    upload(as_admin, [("dcs.txt", b"CENTUM VP note.")], domain="RSBM", folder="Training Pack RSBM")
+    tree = {f["path"]: f["count"] for f in as_admin.get("/api/v1/library/folders").json()}
+    assert tree["Training Pack DES"] == 4 and tree["Training Pack DES/Blending - Training"] == 3
+    assert tree["Training Pack DES/Blending - Training/03. Pavlodar"] == 2
+    assert tree["Training Pack DES/Blending - Training/03. Pavlodar/TQ"] == 1
+    listed = as_admin.get("/api/v1/library/items", params={"folder": "Training Pack DES/Blending - Training"}).json()
+    assert listed["total"] == 3
+    # The folder filter is a path prefix on whole folder names ("Training Pack D" matches nothing) ...
+    assert as_admin.get("/api/v1/library/items", params={"folder": "Training Pack D"}).json()["total"] == 0
+    # ... and the name search also matches folder paths, with LIKE wildcards taken literally.
+    assert as_admin.get("/api/v1/library/items", params={"q": "Blending - Training"}).json()["total"] == 3
+    assert as_admin.get("/api/v1/library/items", params={"q": "%"}).json()["total"] == 0
+    # A DES-only user never sees RSBM folders.
+    _make_user(db, seeded.tenant_id, "des.only@example.com", "Des Only", "team_member", [seeded.des_id])
+    db.commit()
+    des = user_client(app, "des.only@example.com")
+    des_tree = {f["path"] for f in des.get("/api/v1/library/folders").json()}
+    assert "Training Pack RSBM" not in des_tree and "Training Pack DES" in des_tree
+
+
+def test_bulk_uploads_use_the_bulk_queue(as_admin: TestClient, gateway: FakeGateway, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Import-script loads are indexed on "library-bulk"; browser uploads stay on "library" (served in turn), so a
+    single new upload is not stuck behind thousands of bulk-loaded files."""
+    from yrfp.worker import tasks
+
+    sent: list[str | None] = []
+    monkeypatch.setattr(tasks.index_library_item, "delay", lambda job_id: sent.append(None))
+    monkeypatch.setattr(tasks.index_library_item, "apply_async", lambda args, queue=None: sent.append(queue))
+    upload(as_admin, [("one.txt", b"Interactive upload of a brochure.")])
+    upload(as_admin, [("bulk1.txt", b"Bulk file one."), ("bulk2.txt", b"Bulk file two.")], bulk=True)
+    assert sent == [None, "library-bulk", "library-bulk"]
+
+
+def test_requeue_moves_queued_jobs_and_resets_stale_running(
+    as_admin: TestClient, gateway: FakeGateway, db: Session, monkeypatch, capsys
+) -> None:  # type: ignore[no-untyped-def]
+    """Maintenance command: queued library jobs go to the bulk queue; jobs left "running" by a stopped worker are
+    reset (otherwise the task would skip them forever and the item would stay "processing")."""
+    import sys
+    import uuid
+    from datetime import timedelta
+
+    from yrfp.core.db import utcnow
+    from yrfp.library import requeue
+    from yrfp.models import Job
+    from yrfp.worker import tasks
+
+    item = upload(as_admin, [("stuck.txt", b"Item whose worker was stopped.")])["items"][0]
+    job = db.execute(select(Job).where(Job.type == "library_index").order_by(Job.created_at.desc())).scalars().first()
+    assert job is not None
+    job.status, job.started_at = "running", utcnow() - timedelta(hours=2)
+    row = db.get(LibraryItem, uuid.UUID(item["id"]))
+    assert row is not None
+    row.index_status = "processing"
+    db.commit()
+    sent: list[tuple[str, str | None]] = []
+    monkeypatch.setattr(tasks.index_library_item, "apply_async", lambda args, queue=None: sent.append((args[0], queue)))
+    monkeypatch.setattr(sys, "argv", ["requeue", "--reset-running", "30"])
+    requeue.main()
+    assert "reset 1 stale running job(s)" in capsys.readouterr().out
+    assert (str(job.id), "library-bulk") in sent
+    db.expire_all()
+    assert db.get(LibraryItem, row.id).index_status == "pending"  # type: ignore[union-attr]

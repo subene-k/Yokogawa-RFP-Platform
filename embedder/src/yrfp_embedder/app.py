@@ -5,6 +5,10 @@ Reachable only on the internal network and only by the AI Gateway (bearer servic
 No text is logged. The model is downloaded once into the ``/models`` volume on first start; until it is loaded the
 service answers 503 so callers can retry.
 
+One encode runs at a time (memory stays bounded; parallel encodes of long passages ran the container out of
+memory), document batches are split into small sub-batches, and search queries go ahead of waiting document work,
+so a search answers in about a second even while a bulk library load is being indexed.
+
 Run with: uvicorn --factory yrfp_embedder.app:create_app --port 8200
 """
 
@@ -15,7 +19,7 @@ import os
 import threading
 import time
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -27,6 +31,7 @@ MAX_CHARS = 8_000
 
 class EmbedIn(BaseModel):
     texts: list[Annotated[str, Field(max_length=MAX_CHARS)]] = Field(min_length=1, max_length=MAX_TEXTS)
+    purpose: Literal["document", "query"] = "document"
 
 
 class EmbedOut(BaseModel):
@@ -45,10 +50,46 @@ def load_bge_m3(model_name: str, cache_dir: str) -> Encoder:
     model = SentenceTransformer(model_name, device="cpu", cache_folder=cache_dir)
 
     def encode(texts: list[str]) -> list[list[float]]:
-        vectors: Any = model.encode(texts, batch_size=8, normalize_embeddings=True, convert_to_numpy=True)
+        vectors: Any = model.encode(texts, batch_size=len(texts), normalize_embeddings=True, convert_to_numpy=True)
         return [[float(x) for x in v] for v in vectors]
 
     return encode
+
+
+class EncodeScheduler:
+    """Runs one encode at a time; queries are served before waiting document sub-batches."""
+
+    def __init__(self, sub_batch: int) -> None:
+        self.sub_batch = max(1, sub_batch)
+        self._cond = threading.Condition()
+        self._busy = False
+        self._queries_waiting = 0
+
+    def _run(self, encoder: Encoder, texts: list[str], query: bool) -> list[list[float]]:
+        with self._cond:
+            if query:
+                self._queries_waiting += 1
+            try:
+                while self._busy or (not query and self._queries_waiting):
+                    self._cond.wait()
+                self._busy = True
+            finally:
+                if query:
+                    self._queries_waiting -= 1
+        try:
+            return encoder(texts)
+        finally:
+            with self._cond:
+                self._busy = False
+                self._cond.notify_all()
+
+    def encode(self, encoder: Encoder, texts: list[str], purpose: str) -> list[list[float]]:
+        if purpose == "query":
+            return self._run(encoder, texts, query=True)
+        out: list[list[float]] = []
+        for i in range(0, len(texts), self.sub_batch):
+            out.extend(self._run(encoder, texts[i : i + self.sub_batch], query=False))
+        return out
 
 
 class ModelHolder:
@@ -78,6 +119,7 @@ def create_app(loader: Callable[[], Encoder] | None = None, token: str | None = 
     if len(expected) < 32:
         raise RuntimeError("YRFP_EMBED_TOKEN must be at least 32 characters")
     holder = ModelHolder(loader or (lambda: load_bge_m3(model_name, cache_dir)))
+    scheduler = EncodeScheduler(int(os.environ.get("YRFP_EMBED_SUB_BATCH", "1")))
     holder.start()
     app = FastAPI(title="YRFP Embedder", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -94,7 +136,7 @@ def create_app(loader: Callable[[], Encoder] | None = None, token: str | None = 
     def embed(body: EmbedIn) -> EmbedOut:
         if holder.encoder is None:
             raise HTTPException(503, "The embedding model is still loading." if not holder.error else "Model failed.")
-        vectors = holder.encoder(body.texts)
+        vectors = scheduler.encode(holder.encoder, body.texts, body.purpose)
         if any(len(v) != DIMENSIONS for v in vectors):
             raise HTTPException(500, "Unexpected embedding dimension.")
         return EmbedOut(model=model_name.split("/")[-1], dimensions=DIMENSIONS, vectors=vectors)

@@ -29,7 +29,7 @@ class Embedder(Protocol):
     name: str
     model: str
 
-    def embed(self, texts: list[str]) -> list[list[float]]: ...
+    def embed(self, texts: list[str], purpose: str = "document") -> list[list[float]]: ...
 
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -55,7 +55,7 @@ class MockEmbedder:
     name = "mock"
     model = "mock-embed-1024"
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], purpose: str = "document") -> list[list[float]]:
         return [mock_vector(t) for t in texts]
 
 
@@ -67,9 +67,9 @@ class LocalEmbedder:
         self.client = client or httpx.Client(base_url=url, timeout=300.0)
         self.headers = {"Authorization": f"Bearer {token}"}
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], purpose: str = "document") -> list[list[float]]:
         try:
-            r = self.client.post("/embed", json={"texts": texts}, headers=self.headers)
+            r = self.client.post("/embed", json={"texts": texts, "purpose": purpose}, headers=self.headers)
         except httpx.HTTPError as exc:
             raise EmbedError(503, "embedder_unreachable", "The embedding service could not be reached.") from exc
         if r.status_code == 503:

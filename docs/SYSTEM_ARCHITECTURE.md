@@ -116,7 +116,7 @@ Structured JSON logs with request/job correlation IDs (no document content in lo
 
 | Environment | Form | Notes |
 |---|---|---|
-| Local dev | Docker Compose: web (Vite), api, worker, gateway, postgres+pgvector, redis, minio, clamav, converter, mailpit | Mock AI provider by default; real provider opt-in with dev key |
+| Local dev | Docker Compose: web (Vite), api, worker, library-worker + library-bulk-worker (Content Library indexing: browser uploads and bulk loads, Phase 5), embedder (bge-m3), gateway, postgres+pgvector, redis, minio, clamav, converter, mailpit | Mock AI provider by default; real provider opt-in with dev key |
 | CI | GitHub Actions: lint, type-check, unit, API, integration (compose services), e2e (Playwright), OpenAPI drift, gitleaks, SAST, dependency & licence scans, image scan | No real customer data in CI |
 | Staging / Prod | Yokogawa-approved private cloud (Azure assumed per Scopewright notes — open question); Compose on a VM for pilot, container platform later | No deployment to shared staging without explicit approval |
 

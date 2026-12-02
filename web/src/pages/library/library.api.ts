@@ -20,8 +20,14 @@ export interface LibraryFilters {
   approval: string
   tag: string
   proposalType: string
+  folder: string
   includeArchived: boolean
   page: number
+}
+
+export interface LibraryFolder {
+  path: string
+  count: number
 }
 
 export const libKeys = {
@@ -42,13 +48,20 @@ export function useLibraryItems(f: LibraryFilters) {
         signal,
         query: {
           q: f.q || undefined, domain: f.domain || undefined, approval: f.approval || undefined, tag: f.tag || undefined,
-          proposalType: f.proposalType || undefined, includeArchived: f.includeArchived || undefined, page: f.page, pageSize: 50,
+          proposalType: f.proposalType || undefined, folder: f.folder || undefined, includeArchived: f.includeArchived || undefined, page: f.page, pageSize: 50,
         },
       }),
     placeholderData: keepPreviousData,
     refetchInterval: (q) => (busy(q.state.data?.items) ? 2500 : false),
   })
 }
+
+export const useLibraryFolders = () =>
+  useQuery({
+    queryKey: ['library', 'folders'],
+    queryFn: ({ signal }) => apiFetch<LibraryFolder[]>('/library/folders', { signal }),
+    staleTime: 30_000,
+  })
 
 export const useLibraryItem = (id: string | null) =>
   useQuery({
@@ -86,14 +99,58 @@ export interface UploadMeta {
   relativePaths?: string[]
 }
 
+// Large folders (training packs of several hundred MB) are sent in small batches: each request stays well inside
+// the proxy's body-size and time limits, and one failed batch does not lose the others.
+export const UPLOAD_BATCH_FILES = 20
+export const UPLOAD_BATCH_BYTES = 40 * 1024 * 1024
+const JUNK_FILE = /^(thumbs\.db|desktop\.ini|\.ds_store|~\$.*|\._.*)$/i
+
+export interface UploadEntry {
+  file: File
+  relativePath: string
+}
+
+export function uploadBatches(entries: UploadEntry[]): UploadEntry[][] {
+  const out: UploadEntry[][] = []
+  let cur: UploadEntry[] = []
+  let size = 0
+  for (const e of entries) {
+    if (cur.length && (cur.length >= UPLOAD_BATCH_FILES || size + e.file.size > UPLOAD_BATCH_BYTES)) {
+      out.push(cur)
+      cur = []
+      size = 0
+    }
+    cur.push(e)
+    size += e.file.size
+  }
+  if (cur.length) out.push(cur)
+  return out
+}
+
 export function useLibraryUpload() {
   const done = useInvalidate()
   return useMutation({
-    mutationFn: ({ files, meta }: { files: File[]; meta: UploadMeta }) => {
-      const form = new FormData()
-      form.append('data', JSON.stringify(meta))
-      for (const f of files) form.append('files', f, f.name)
-      return apiUpload<LibraryUploadResult>('/library/items', form)
+    mutationFn: async ({ entries, meta, onProgress }: { entries: UploadEntry[]; meta: Omit<UploadMeta, 'relativePaths'>; onProgress?: (done: number, total: number) => void }) => {
+      const result: LibraryUploadResult = { items: [], rejected: [] }
+      const wanted = entries.filter((e) => !JUNK_FILE.test(e.file.name))
+      const batches = uploadBatches(wanted)
+      for (const [i, batch] of batches.entries()) {
+        onProgress?.(i, batches.length)
+        const form = new FormData()
+        const rel = batch.map((e) => e.relativePath)
+        form.append('data', JSON.stringify({ ...meta, relativePaths: rel.some(Boolean) ? rel : undefined }))
+        for (const e of batch) form.append('files', e.file, e.file.name)
+        try {
+          const r = await apiUpload<LibraryUploadResult>('/library/items', form)
+          result.items.push(...r.items)
+          result.rejected.push(...r.rejected)
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : 'Upload failed'
+          result.rejected.push(...batch.map((e) => ({ filename: e.relativePath || e.file.name, reason })))
+        }
+      }
+      onProgress?.(batches.length, batches.length)
+      return result
     },
     onSuccess: done,
   })

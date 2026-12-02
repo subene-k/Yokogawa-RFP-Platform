@@ -2,7 +2,7 @@ import { BookOpen, ChevronLeft, ChevronRight, FolderUp, Search, Share2, Upload }
 import { useMemo, useState } from 'react'
 
 import { ApiError } from '@/api/client'
-import type { LibraryItem, LibraryItemDetail, LibrarySearchHit } from '@/api/types'
+import type { LibraryItem, LibraryItemDetail, LibrarySearchHit, LibraryUploadResult } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -20,6 +20,7 @@ import {
   INDEX_LABEL,
   useLibraryAction,
   useLibraryItem,
+  useLibraryFolders,
   useLibraryItems,
   useLibraryPage,
   useLibrarySearch,
@@ -34,7 +35,7 @@ const approvalTone = (a: string) => (a === 'approved' ? 'success' : a === 'outda
 /** Content Library (Emplay M12): RSBM / DES content plus SHARED items, used as the only source for AI drafts. */
 export function ContentLibraryPage() {
   const { me, can } = useAuth()
-  const [filters, setFilters] = useState<LibraryFilters>({ q: '', domain: '', approval: '', tag: '', proposalType: '', includeArchived: false, page: 1 })
+  const [filters, setFilters] = useState<LibraryFilters>({ q: '', domain: '', approval: '', tag: '', proposalType: '', folder: '', includeArchived: false, page: 1 })
   const [uploading, setUploading] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [mode, setMode] = useState<'browse' | 'search'>('browse')
@@ -42,6 +43,7 @@ export function ContentLibraryPage() {
   const taxonomy = useTaxonomy()
   const contentTypes = taxonomy.data?.find((d) => d.key === 'content_type')?.values ?? []
   const types = useProposalTypes()
+  const folders = useLibraryFolders()
   const set = (p: Partial<LibraryFilters>) => setFilters({ ...filters, page: 1, ...p })
 
   return (
@@ -71,7 +73,7 @@ export function ContentLibraryPage() {
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-2 left-2 h-4 w-4 text-slate-400" aria-hidden />
-                <Input aria-label="Search by name" placeholder="Search by name" className="h-8 w-56 pl-8" value={filters.q} onChange={(e) => set({ q: e.target.value })} />
+                <Input aria-label="Search by name" placeholder="Search by name or folder" className="h-8 w-56 pl-8" value={filters.q} onChange={(e) => set({ q: e.target.value })} />
               </div>
               <Select aria-label="Filter by domain" className="h-8 w-36" value={filters.domain} onChange={(e) => set({ domain: e.target.value })}>
                 <option value="">All domains</option>
@@ -89,6 +91,13 @@ export function ContentLibraryPage() {
               <Select aria-label="Filter by proposal type" className="h-8 w-44" value={filters.proposalType} onChange={(e) => set({ proposalType: e.target.value })}>
                 <option value="">All proposal types</option>
                 {(types.data ?? []).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
+              </Select>
+              <Select aria-label="Filter by folder" className="h-8 w-64" value={filters.folder} onChange={(e) => set({ folder: e.target.value })}>
+                <option value="">All folders</option>
+                {(folders.data ?? []).map((f) => {
+                  const depth = f.path.split('/').length - 1
+                  return <option key={f.path} value={f.path}>{`${'\u00a0\u00a0'.repeat(depth)}${f.path.split('/').pop()} (${f.count})`}</option>
+                })}
               </Select>
               <label className="flex items-center gap-1.5 text-sm text-muted">
                 <input type="checkbox" checked={filters.includeArchived} onChange={(e) => set({ includeArchived: e.target.checked })} /> Show archived
@@ -197,6 +206,8 @@ function UploadModal({ canApprove, onClose }: { canApprove: boolean; onClose: ()
   const [notes, setNotes] = useState('')
   const [approve, setApprove] = useState(false)
   const [files, setFiles] = useState<File[]>([])
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [outcome, setOutcome] = useState<LibraryUploadResult | null>(null)
   const domainTypes = (types.data ?? []).filter((t) => t.domainCode === domain && t.isActive)
   const relPaths = files.map((f) => (f as File & { webkitRelativePath?: string }).webkitRelativePath || '')
   return (
@@ -208,17 +219,23 @@ function UploadModal({ canApprove, onClose }: { canApprove: boolean; onClose: ()
       description="Files are virus-scanned, read (with OCR for scans), split into passages, embedded with the self-hosted bge-m3 model and tagged by AI from the vocabulary. ZIP archives and folders keep their structure."
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose} disabled={upload.isPending}>{outcome ? 'Close' : 'Cancel'}</Button>
+          {!outcome && (
           <Button
             disabled={!files.length || !domain}
             loading={upload.isPending}
             onClick={() =>
               upload.mutate(
-                { files, meta: { domain, proposalTypes: typeCodes, folder: folder || null, notes: notes || null, approve, relativePaths: relPaths.some(Boolean) ? relPaths : undefined } },
+                {
+                  entries: files.map((f, i) => ({ file: f, relativePath: relPaths[i] ?? '' })),
+                  meta: { domain, proposalTypes: typeCodes, folder: folder || null, notes: notes || null, approve },
+                  onProgress: (done, total) => setProgress({ done, total }),
+                },
                 {
                   onSuccess: (r) => {
-                    toast.success(`${r.items.length} item(s) added.${r.rejected.length ? ` ${r.rejected.length} skipped: ${r.rejected[0]?.reason}` : ''}`)
-                    onClose()
+                    toast.success(`${r.items.length} item(s) added.${r.rejected.length ? ` ${r.rejected.length} not added.` : ''}`)
+                    if (r.rejected.length) setOutcome(r)
+                    else onClose()
                   },
                   onError: (e) => toast.error(errText(e)),
                 },
@@ -227,6 +244,7 @@ function UploadModal({ canApprove, onClose }: { canApprove: boolean; onClose: ()
           >
             Upload
           </Button>
+          )}
         </>
       }
     >
@@ -262,10 +280,21 @@ function UploadModal({ canApprove, onClose }: { canApprove: boolean; onClose: ()
             <FolderUp className="h-4 w-4" /> Choose a folder
             <input type="file" multiple className="sr-only" aria-label="Library folder" {...{ webkitdirectory: '' }} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
           </label>
-          <span className="text-sm text-muted">{files.length ? `${files.length} file(s), ${formatBytes(files.reduce((n, f) => n + f.size, 0))}` : 'PDF, Word, Excel, PowerPoint, text or ZIP'}</span>
+          <span className="text-sm text-muted">{files.length ? `${files.length} file(s), ${formatBytes(files.reduce((n, f) => n + f.size, 0))}` : 'PDF, Word, Excel, PowerPoint, text, e-mail (.msg/.eml), web page, image (OCR) or ZIP'}</span>
         </div>
         {canApprove && (
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={approve} onChange={(e) => setApprove(e.target.checked)} /> Approve now (usable for AI drafts once indexed)</label>
+        )}
+        {upload.isPending && progress && progress.total > 1 && (
+          <p className="text-sm text-muted" role="status">Uploading batch {Math.min(progress.done + 1, progress.total)} of {progress.total}…</p>
+        )}
+        {outcome && (
+          <div role="region" aria-label="Files not added" className="max-h-56 overflow-auto rounded-md border border-border p-2 text-sm">
+            <p className="mb-1 font-medium">{outcome.items.length} item(s) added; {outcome.rejected.length} not added:</p>
+            <ul className="space-y-0.5">
+              {outcome.rejected.map((r, i) => <li key={i}><span className="font-medium">{r.filename}</span> — <span className="text-muted">{r.reason}</span></li>)}
+            </ul>
+          </div>
         )}
       </div>
     </Modal>

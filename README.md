@@ -111,6 +111,16 @@ The `migrate` service applies migrations and seeds reference data. To create the
 docker compose -f infra\docker\compose.yml run --rm api python -m yrfp.seed --admin-email you@example.com
 ```
 
+### Loading a document folder into the Content Library
+
+```powershell
+$env:YRFP_SEED_ADMIN_PASSWORD = "<dev admin password>"
+.venv\Scripts\python backend\scripts\import_library.py "D:\path\to\pack" --domain DES --type DES-TMS --library-folder "Training Pack DES/TMS - Training" --approve-pattern "^[^/]+/TLS-" --dry-run
+```
+
+Remove `--dry-run` to load. Files go through the normal upload API (scan, duplicate check, audit). Indexing runs in
+the `library-bulk-worker` service; `docker compose -f infra\docker\compose.yml stop library-bulk-worker` pauses a long load (browser uploads keep being indexed by `library-worker`).
+
 ## Tests and checks
 
 | Area | Commands (from the area's folder) |

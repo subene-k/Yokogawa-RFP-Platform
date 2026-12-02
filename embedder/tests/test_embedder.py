@@ -59,3 +59,40 @@ def test_failed_model_load_is_reported() -> None:
 def test_short_token_refused() -> None:
     with pytest.raises(RuntimeError):
         create_app(loader=fake_loader, token="short")
+
+
+def test_one_encode_at_a_time_sub_batches_and_queries_first() -> None:
+    """Memory stays bounded (never two encodes at once), documents go in small sub-batches, and a query that arrives
+    while documents are queued is served before the remaining document sub-batches."""
+    import threading
+
+    from yrfp_embedder.app import EncodeScheduler
+
+    log: list[tuple[str, int]] = []
+    active = 0
+    peak = 0
+    lock = threading.Lock()
+    doc_started = threading.Event()
+
+    def encoder(texts: list[str]) -> list[list[float]]:
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+            log.append((texts[0][0], len(texts)))
+        if texts[0].startswith("d"):
+            doc_started.set()
+            time.sleep(0.05)
+        with lock:
+            active -= 1
+        return [[0.0] * 1024 for _ in texts]
+
+    sched = EncodeScheduler(sub_batch=2)
+    docs = threading.Thread(target=lambda: sched.encode(encoder, [f"d{i}" for i in range(6)], "document"))
+    docs.start()
+    doc_started.wait(1)
+    sched.encode(encoder, ["q1"], "query")
+    docs.join(2)
+    assert peak == 1
+    assert [n for kind, n in log if kind == "d"] == [2, 2, 2]
+    assert log.index(("q", 1)) < 3  # the query ran before the last document sub-batch

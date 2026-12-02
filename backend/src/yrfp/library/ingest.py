@@ -1,15 +1,18 @@
 """Library indexing (worker): parse → pages → chunks → embeddings (bge-m3 via the gateway) → AI tags (light tier).
 
 Parsing reuses the Phase 3 parsers (PDF, Word, Excel visible sheets, PowerPoint, text; legacy Office via LibreOffice;
-OCR for scanned pages). Chunks are structure-aware: paragraphs are kept together up to ~3,500 characters with a
-~400-character overlap, and each chunk keeps its page range and heading.
+OCR for scanned pages), plus e-mail bodies (.msg / .eml), saved web pages (.html) and images (OCR). Chunks are
+structure-aware: paragraphs are kept together up to ~3,500 characters with a ~400-character overlap, and each chunk
+keeps its page range and heading.
 """
 
 from __future__ import annotations
 
 import io
+import re
 import uuid
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from typing import Any
 
 import structlog
@@ -22,6 +25,7 @@ from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
 from yrfp.files.storage import Storage
 from yrfp.ingestion import parsers, tools
+from yrfp.ingestion.unpack import UnpackError, unpack_eml, unpack_msg
 from yrfp.models import (
     BusinessDomain,
     LibraryChunk,
@@ -39,6 +43,44 @@ log = structlog.get_logger(__name__)
 CHUNK_CHARS = 3_500
 OVERLAP_CHARS = 400
 LEGACY = {"doc": "docx", "xls": "xlsx", "ppt": "pptx"}
+
+
+class _HtmlText(HTMLParser):
+    """Visible text of a saved web page (scripts, styles and markup dropped)."""
+
+    BLOCK = frozenset({"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article", "table"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
+        if tag in ("script", "style", "noscript", "template"):
+            self._skip += 1
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style", "noscript", "template") and self._skip:
+            self._skip -= 1
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self.parts.append(data)
+
+
+def html_text(raw: bytes) -> str:
+    p = _HtmlText()
+    p.feed(parsers.decode_text(raw))
+    p.close()
+    return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", "".join(p.parts))).strip()
+
+
+def _text_result(text: str, settings: Settings) -> parsers.ParseResult:
+    return parsers.parse_text(io.BytesIO(text.encode("utf-8")), settings.text_page_chars)
 
 
 @dataclass
@@ -85,6 +127,25 @@ def parse_item(storage: Storage, settings: Settings, item: LibraryItem) -> parse
         return parsers.parse_pptx(stream)
     if ftype in ("txt", "md", "csv"):
         return parsers.parse_text(stream, settings.text_page_chars)
+    if ftype in ("msg", "eml"):
+        try:
+            body = (unpack_msg(stream) if ftype == "msg" else unpack_eml(stream)).body_text or ""
+        except (UnpackError, ValueError) as exc:
+            raise parsers.ParseError("The e-mail could not be read.") from exc
+        return _text_result(body, settings)
+    if ftype == "html":
+        return _text_result(html_text(stream.getvalue()), settings)
+    if ftype in ("jpg", "png", "tif"):
+        if not (settings.ocr_enabled and tools.tool_available(settings.tesseract_cmd)):
+            raise parsers.ParseError("Images are read with OCR, which is not available on this server.")
+        try:
+            txt = parsers._clean(tools.ocr_png(stream.getvalue(), settings))
+        except (RuntimeError, OSError) as exc:
+            raise parsers.ParseError("The image could not be read with OCR.") from exc
+        item.ocr_pages = 1
+        result = parsers.ParseResult()
+        result.pages = [parsers.Page(txt, "Image", source="ocr")]
+        return result
     raise parsers.ParseError(f"Files of type .{ftype} cannot be added to the library.")
 
 

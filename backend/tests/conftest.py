@@ -40,6 +40,7 @@ os.environ.update(
         "YRFP_LOG_JSON": "false",
         "YRFP_LOG_LEVEL": "WARNING",
         "YRFP_ALLOWED_ORIGINS": '["http://localhost:5173"]',
+        "YRFP_EMBED_RETRY_SECONDS": "0",
     }
 )
 

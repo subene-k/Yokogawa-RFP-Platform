@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import io
+import stat
 import uuid
 import zipfile
 from collections import defaultdict
@@ -30,9 +31,11 @@ from yrfp.core.errors import AppError, Conflict, Forbidden, NotFound, Preconditi
 from yrfp.core.schemas import Page
 from yrfp.files import scanner
 from yrfp.files.storage import Storage, new_key
-from yrfp.files.validation import UploadRejected, detect, safe_filename
+from yrfp.files.validation import FileKind, UploadRejected, detect, extension, safe_filename
+from yrfp.ingestion.unpack import UnpackError, unpack_eml, unpack_msg
 from yrfp.library.schemas import (
     DimensionOut,
+    FolderOut,
     GuidelineOut,
     ItemCapabilities,
     ItemUpdate,
@@ -60,7 +63,45 @@ from yrfp.models import (
 from yrfp.rfps.files import IncomingFile, _sha256, _size
 from yrfp.rfps.schemas import UserBrief
 
-LIBRARY_TYPES = frozenset({"pdf", "docx", "xlsx", "pptx", "doc", "xls", "txt", "md", "csv"})
+LIBRARY_TYPES = frozenset(
+    {"pdf", "docx", "xlsx", "pptx", "doc", "xls", "txt", "md", "csv", "msg", "eml", "html", "jpg", "png", "tif"}
+)
+# E-mails: the message body becomes an item and each attachment its own item in a sub-folder named after the message.
+MESSAGE_TYPES = frozenset({"msg", "eml"})
+# Inline images below this size in e-mails are logos / signatures, not content.
+SMALL_EMAIL_IMAGE_BYTES = 30 * 1024
+# Library-only formats (not accepted as RFP documents): images (read with OCR) and saved web pages. Checked by
+# content (magic bytes), like every other upload.
+_IMAGE_MAGIC = {
+    "jpg": (b"\xff\xd8\xff",),
+    "png": (b"\x89PNG\r\n\x1a\n",),
+    "tif": (b"II*\x00", b"MM\x00*"),
+}
+_LIBRARY_EXTRA = {
+    "jpg": FileKind("jpg", "image/jpeg"),
+    "jpeg": FileKind("jpg", "image/jpeg"),
+    "png": FileKind("png", "image/png"),
+    "tif": FileKind("tif", "image/tiff"),
+    "tiff": FileKind("tif", "image/tiff"),
+    "html": FileKind("html", "text/html"),
+    "htm": FileKind("html", "text/html"),
+}
+
+
+def detect_library(filename: str, data: io.BytesIO) -> FileKind:
+    """``detect`` (allow-list + magic bytes) plus the library-only image and HTML formats."""
+    kind = _LIBRARY_EXTRA.get(extension(filename))
+    if kind is None:
+        return detect(filename, data)
+    data.seek(0)
+    head = data.read(4096)
+    data.seek(0)
+    if kind.file_type in _IMAGE_MAGIC:
+        if not head.startswith(_IMAGE_MAGIC[kind.file_type]):
+            raise UploadRejected(f"The file is not a valid .{extension(filename)} image.")
+    elif b"\x00" in head:
+        raise UploadRejected("Text files must not contain binary data.")
+    return kind
 
 
 class Unprocessable(AppError):
@@ -296,11 +337,15 @@ def list_items(
             )
         )
     if folder:
-        stmt = stmt.where(LibraryItem.folder.ilike(f"{folder.replace('%', '')}%"))
+        f = _like(folder.strip("/"))
+        stmt = stmt.where(or_(LibraryItem.folder == folder.strip("/"), LibraryItem.folder.ilike(f"{f}/%", escape="\\")))
     if q:
+        term = f"%{_like(q)}%"
         stmt = stmt.where(
             or_(
-                LibraryItem.name.ilike(f"%{q.replace('%', '')}%"), LibraryItem.filename.ilike(f"%{q.replace('%', '')}%")
+                LibraryItem.name.ilike(term, escape="\\"),
+                LibraryItem.filename.ilike(term, escape="\\"),
+                LibraryItem.folder.ilike(term, escape="\\"),
             )
         )
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
@@ -310,6 +355,36 @@ def list_items(
         ).scalars()
     )
     return Page(items=_outs(db, rows), total=int(total), page=page, page_size=page_size)
+
+
+def _like(text: str) -> str:
+    """Escape LIKE wildcards so user input is matched literally."""
+    return text.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+
+
+def folders(db: Session, principal: Principal, domain: str | None = None) -> list[FolderOut]:
+    """Every folder (and parent folder) of the items the caller can see, with item counts including sub-folders."""
+    stmt = (
+        select(LibraryItem.folder, func.count())
+        .where(
+            visible_filter(principal),
+            LibraryItem.archived_at.is_(None),
+            LibraryItem.superseded_by_id.is_(None),
+            LibraryItem.folder.is_not(None),
+        )
+        .group_by(LibraryItem.folder)
+    )
+    if domain:
+        d = db.execute(
+            select(BusinessDomain).where(BusinessDomain.tenant_id == principal.tenant_id, BusinessDomain.code == domain)
+        ).scalar_one_or_none()
+        stmt = stmt.where(LibraryItem.business_domain_id == (d.id if d else uuid.uuid4()))
+    counts: dict[str, int] = defaultdict(int)
+    for path, n in db.execute(stmt).all():
+        parts = [p for p in str(path).split("/") if p]
+        for i in range(1, len(parts) + 1):
+            counts["/".join(parts[:i])] += int(n)
+    return [FolderOut(path=p, count=n) for p, n in sorted(counts.items(), key=lambda kv: kv[0].lower())]
 
 
 # ---------------------------------------------------------------------------------------------- upload
@@ -333,7 +408,7 @@ def _store(
         raise UploadRejected("The file is empty.")
     if size > settings.max_upload_bytes:
         raise UploadRejected(f"The file is larger than the {settings.max_upload_bytes // (1024 * 1024)} MB limit.")
-    kind = detect(filename, data)
+    kind = detect_library(filename, data)
     if kind.file_type not in LIBRARY_TYPES:
         raise UploadRejected(f"Files of type .{kind.file_type} cannot be added to the library.")
     sha = _sha256(data)
@@ -396,23 +471,49 @@ def upload(
     created: list[LibraryItem] = []
     rejected: list[dict[str, str]] = []
 
-    def add(name: str, data: io.BytesIO, item_folder: str | None, source: str) -> None:
+    def add(name: str, data: io.BytesIO, item_folder: str | None, source: str, expand: bool = True) -> None:
         try:
-            created.append(
-                _store(
-                    db,
-                    storage,
-                    settings,
-                    principal,
-                    domain=domain,
-                    name=name,
-                    data=data,
-                    folder=item_folder,
-                    source=source,
-                )
+            item = _store(
+                db,
+                storage,
+                settings,
+                principal,
+                domain=domain,
+                name=name,
+                data=data,
+                folder=item_folder,
+                source=source,
             )
         except UploadRejected as exc:
             rejected.append({"filename": safe_filename(name), "reason": str(exc)})
+            return
+        created.append(item)
+        if expand and item.file_type in MESSAGE_TYPES:
+            try:
+                unpacked = unpack_msg(data) if item.file_type == "msg" else unpack_eml(data)
+            except (UnpackError, ValueError) as exc:
+                rejected.append({"filename": item.filename or name, "reason": f"Attachments not read ({exc})."})
+                return
+            sub = "/".join(x for x in (item_folder, item.name) if x)
+            for m in unpacked.members:
+                ext = extension(m.name)
+                is_image = ext in _LIBRARY_EXTRA and _LIBRARY_EXTRA[ext].file_type in _IMAGE_MAGIC
+                if is_image and len(m.data) < SMALL_EMAIL_IMAGE_BYTES:
+                    reason = "Small image in an e-mail (logo or signature)."
+                    rejected.append({"filename": safe_filename(m.name), "reason": reason})
+                    continue
+                if extension(m.name) in ("zip", "msg", "eml"):
+                    rejected.append(
+                        {
+                            "filename": safe_filename(m.name),
+                            "reason": "Archives or e-mails attached to an e-mail are "
+                            "not unpacked; upload them separately.",
+                        }
+                    )
+                    continue
+                add(m.name, io.BytesIO(m.data), sub, "folder", expand=False)
+            for s in unpacked.skipped:
+                rejected.append({"filename": safe_filename(s["name"]), "reason": f"E-mail attachment: {s['reason']}."})
 
     for idx, f in enumerate(files):
         rel = (relative_paths or [])[idx] if relative_paths and idx < len(relative_paths) else ""
@@ -428,9 +529,18 @@ def upload(
                         raise zipfile.BadZipFile("too many members")
                     total = 0
                     for m in members:
-                        path = PurePosixPath(m.filename)
-                        if path.is_absolute() or ".." in path.parts:
+                        path = PurePosixPath(m.filename.replace("\\", "/"))
+                        unix_mode = m.external_attr >> 16
+                        if path.is_absolute() or ".." in path.parts or (unix_mode and stat.S_ISLNK(unix_mode)):
                             rejected.append({"filename": m.filename, "reason": "Unsafe path in the archive."})
+                            continue
+                        if m.flag_bits & 0x1:
+                            rejected.append({"filename": m.filename, "reason": "Encrypted files are not accepted."})
+                            continue
+                        if m.compress_size and m.file_size / max(m.compress_size, 1) > settings.unpack_max_ratio:
+                            raise zipfile.BadZipFile("it looks like a decompression bomb")
+                        if m.file_size > settings.max_upload_bytes:
+                            rejected.append({"filename": m.filename, "reason": "The file is too large."})
                             continue
                         total += m.file_size
                         if total > settings.unpack_max_total_bytes:

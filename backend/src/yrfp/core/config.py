@@ -82,6 +82,10 @@ class Settings(BaseSettings):
     # AI (all model calls go through the gateway)
     ai_enabled: bool = False
     ai_timeout_seconds: float = 900.0
+    embed_batch_size: int = 8  # passages per /v1/embed request (CPU embedder)
+    # Document indexing waits out short embedder outages (model reload, container restart); queries fail fast.
+    embed_retries: int = 4
+    embed_retry_seconds: float = 30.0
     summary_max_chars: int = 900_000  # tender text sent for the summary (~225k tokens); above this it is flagged
     # Requirement extraction runs per chunk of the tender (AI_WORKFLOW section 4): ~25 pages / 100k characters.
     extract_chunk_chars: int = 100_000

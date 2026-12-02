@@ -205,7 +205,7 @@ def create_app(
         texts = [redactor.mask(policy.normalise(t))[: settings.embed_max_chars] for t in body.texts]
         start = time.perf_counter()
         try:
-            vectors = active_embedder.embed(texts)
+            vectors = active_embedder.embed(texts, body.purpose)
         except EmbedError as exc:
             log.warning("embed_failed", code=exc.code, request_id=request_id)
             raise GatewayError(exc.status, exc.code, exc.detail) from exc
