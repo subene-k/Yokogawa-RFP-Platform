@@ -4,12 +4,15 @@
  */
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
+import { pdf } from './pdf'
+
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'dev.admin@example.com'
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? ''
 const RUN = Date.now().toString(36)
 const MEMBER_EMAIL = `e2e.member.${RUN}@example.com`
 const MEMBER_PASSWORD = `E2e-${RUN}-Passw0rd!`
-const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n')
+// A real (tiny) PDF, so the test RFP is processed like a real tender instead of leaving a failed file behind.
+const PDF = pdf('Fictional tender specification for terminal automation.')
 const EXE = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200)])
 
 test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from backend/.env)')

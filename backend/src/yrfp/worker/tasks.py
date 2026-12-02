@@ -204,7 +204,11 @@ def index_library_item(self: object, job_id: str) -> None:
 
             item_row = db.get(LibraryItem, uuid.UUID(job.payload["item_id"]))
             if item_row is not None and item_row.index_status in ("pending", "processing"):
-                item_row.index_status, item_row.index_error = "failed", "Indexing failed."
+                item_row.index_status = "failed"
+                item_row.index_error = (
+                    f"Indexing failed (internal error: {type(exc).__name__}). "
+                    "Try Re-index; if it fails again, report it."
+                )
                 db.commit()
     finally:
         db.close()
@@ -250,7 +254,11 @@ def _draft_one(
             ).first()
             restore = previous_status if previous_status not in (None, "queued", "generating") else None
             s.status = restore or ("drafted" if has_answer else "failed")
-            s.draft_error = getattr(exc, "detail", None) or type(exc).__name__
+            s.draft_error = (
+                getattr(exc, "detail", None)
+                or (str(exc) if isinstance(exc, AiUnavailable) else "")
+                or type(exc).__name__
+            )
             db.commit()
         return False
 

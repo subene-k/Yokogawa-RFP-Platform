@@ -19,6 +19,28 @@ import time
 import httpx
 
 
+def _tiny_pdf(text: str) -> bytes:
+    """A small but valid one-page PDF, so the smoke-test RFP is processed like a real tender."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET"
+    objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [4 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+        "4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> "
+        "/Contents 5 0 R >> endobj\n",
+        f"5 0 obj << /Length {len(stream)} >> stream\n{stream}\nendstream endobj\n",
+    ]
+    body = "%PDF-1.4\n"
+    offsets = []
+    for o in objs:
+        offsets.append(len(body))
+        body += o
+    xref = len(body)
+    body += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n" + "".join(f"{o:010d} 00000 n \n" for o in offsets)
+    body += f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+    return body.encode("latin-1")
+
+
 def main() -> int:
     base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5173").rstrip("/")
     email = os.environ.get("YRFP_SMOKE_EMAIL", "dev.admin@example.com")
@@ -84,7 +106,7 @@ def main() -> int:
         check("tenant settings read/update", upd.status_code == 200)
 
         # Phase 2: RFP management
-        pdf = bytes.fromhex("255044462d312e340a2525454f460a")  # minimal fictional PDF: "%PDF-1.4\n%%EOF\n"
+        pdf = _tiny_pdf("Fictional smoke-test tender specification.")
         before = c.get("/api/v1/home/counts").json()
         types = {t["code"] for t in c.get("/api/v1/proposal-types").json()}
         check("proposal types listed", {"DES-BLENDING", "DES-TMS", "RSBM"} <= types, str(sorted(types)))

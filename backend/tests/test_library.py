@@ -771,12 +771,43 @@ def test_requeue_moves_queued_jobs_and_resets_stale_running(
     assert row is not None
     row.index_status = "processing"
     db.commit()
+    # A draft and an approved item still waiting: the approved one must be indexed first.
+    draft = upload(as_admin, [("draft.txt", b"Buyer specification, draft.")])["items"][0]
+    appr = upload(as_admin, [("approved.txt", b"Our approved proposal.")], approve=True)["items"][0]
+    for j in db.execute(select(Job).where(Job.type == "library_index", Job.id != job.id)).scalars():
+        j.status = "queued"
+    db.commit()
+    jobs_by_item = {
+        str(j.payload["item_id"]): str(j.id)
+        for j in db.execute(select(Job).where(Job.type == "library_index")).scalars()
+    }
+    purged: list[str] = []
+
+    class _Chan:
+        def queue_purge(self, name: str) -> int:
+            purged.append(name)
+            return 0
+
+    class _Conn:
+        default_channel = _Chan()
+
+        def __enter__(self) -> _Conn:
+            return self
+
+        def __exit__(self, *a: object) -> None: ...
+
+    from yrfp.worker.celery_app import celery_app
+
+    monkeypatch.setattr(celery_app, "connection_for_write", lambda: _Conn())
     sent: list[tuple[str, str | None]] = []
     monkeypatch.setattr(tasks.index_library_item, "apply_async", lambda args, queue=None: sent.append((args[0], queue)))
     monkeypatch.setattr(sys, "argv", ["requeue", "--reset-running", "30"])
     requeue.main()
     assert "reset 1 stale running job(s)" in capsys.readouterr().out
-    assert (str(job.id), "library-bulk") in sent
+    assert purged == ["library-bulk"]  # the queue is rebuilt, never duplicated
+    order = [jid for jid, _ in sent]
+    assert all(q == "library-bulk" for _, q in sent) and str(job.id) in order
+    assert order.index(jobs_by_item[appr["id"]]) < order.index(jobs_by_item[draft["id"]])
     db.expire_all()
     assert db.get(LibraryItem, row.id).index_status == "pending"  # type: ignore[union-attr]
 
@@ -791,3 +822,39 @@ def test_reupload_of_archived_file_is_a_clear_rejection_not_a_failed_batch(
     res = upload(as_admin, [("old again.txt", b"Fictional procedure, revision A."), ("new.txt", b"Another file.")])
     assert [i["name"] for i in res["items"]] == ["new"]
     assert "archived" in res["rejected"][0]["reason"]
+
+
+def test_very_long_heading_is_indexed(as_admin: TestClient, gateway: FakeGateway) -> None:
+    """A heading longer than the page-label column (seen in Vietnamese specifications) must not fail indexing."""
+    import docx
+
+    d = docx.Document()
+    d.add_heading("TIỂU MỤC 72090 - HỆ THỐNG ĐIỆN THOẠI IP " * 12, level=1)
+    d.add_paragraph("Yêu cầu chung: hệ thống điện thoại IP cho nhà ga.")
+    buf = io.BytesIO()
+    d.save(buf)
+    item = upload(as_admin, [("SPC_72090 - TOIP.docx", buf.getvalue())])["items"][0]
+    detail = as_admin.get(f"/api/v1/library/items/{item['id']}").json()
+    assert detail["indexStatus"] == "indexed", detail["indexError"]
+
+
+def test_daily_ai_budget_stops_billed_calls(
+    as_admin: TestClient, gateway: FakeGateway, db: Session, seeded: Seeded, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    """Once today's metered AI cost reaches the cap, AI calls are refused with a clear message (no call is sent)."""
+    from decimal import Decimal
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ai_daily_budget_usd", 1.0)
+    db.add(
+        AiCall(tenant_id=seeded.tenant_id, skill="rfp-generator", tier="heavy", status="ok", cost_usd=Decimal("1.2"))
+    )
+    db.commit()
+    rfp = create_rfp(as_admin, types=["DES-TMS"])["rfp"]
+    sid = as_admin.post(
+        f"/api/v1/rfps/{rfp['id']}/sections", json={"name": "S", "requirementText": "Shall be SIL 2."}
+    ).json()["id"]
+    before = len([r for r in gateway.requests if r["path"] == "/v1/complete"])
+    d = as_admin.post(f"/api/v1/sections/{sid}/draft").json()
+    assert "daily AI budget" in (d.get("detail") or d["section"].get("draftError") or "")
+    assert len([r for r in gateway.requests if r["path"] == "/v1/complete"]) == before

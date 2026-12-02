@@ -5,7 +5,7 @@
 | Date | 2 December 2026 |
 | Branch | `phase/6-assets-compliance`. Phase 5 is frozen on `main`, tag `phase-5-frozen` (approved: "after checking and resolving proceed", D-057). |
 | Status | **Delivered — awaiting your testing and approval.** Phase 7 has not been started. |
-| AI usage | The compliance assessment ran on the **mock provider only** (D-039); no billed calls in this phase. The new schema still needs one live check (Q-49). |
+| AI usage | Built and tested on the mock provider (D-039). At your request the stack now uses the **live Anthropic provider** with a US$20 daily budget guard (D-063). |
 
 > All code and configuration are unverified structural drafts. The engineering team stays accountable for validation, SAST and sandbox testing before any merge to staging or production.
 
@@ -91,6 +91,7 @@ See `API_DESIGN.md` §2.7. All Phase 1–5 endpoints and fields are unchanged.
 5. "Noted" and "Comply with Comments" count as "comply with clarification" and are not on the deviation list (Q-50).
 6. Evidence files are not indexed into the library (they stay with the RFP); promote them to the library by uploading there.
 7. Library indexing of the RSBM packs will take more than a day on this laptop (see §1).
+9. Fixed after the report (user check, 2 Dec 2026): (a) library items failed with "Indexing failed." when a page heading was longer than 200 characters (Vietnamese specifications) - headings are now shortened and errors name their cause; (b) the waiting queue is rebuilt with **approved items first**, so drafting sources are searchable sooner; (c) the "files cannot be processed" on RFPs were test RFPs with fake PDFs - archived, and the tests now upload a valid PDF (D-064); (d) **live AI is on** with a US$20 daily budget guard (D-063).
 8. Fixed during this phase: re-uploading a file identical to an **archived** library item failed with a server error and lost its whole upload batch (the duplicate check ignored archived items, the database key does not). It is now skipped with "restore it instead"; regression test added.
 
 ## 9. Manual testing instructions

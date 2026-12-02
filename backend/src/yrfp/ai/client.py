@@ -104,6 +104,7 @@ class GatewayClient:
     def complete(self, db: Session, req: AiRequest) -> AiResult:
         if not self.settings.ai_enabled:
             raise AiUnavailable("AI features are switched off for this deployment.")
+        _check_budget(db, self.settings, req.tenant_id)
         payload = {
             "skill": req.skill,
             "tier": req.tier,
@@ -215,6 +216,33 @@ def _embed(self: GatewayClient, db: Session, req: EmbedRequest) -> EmbedResult:
             request_id=body.get("requestId"),
         )
     return EmbedResult(vectors=vectors, model=model)
+
+
+def spent_today(db: Session, tenant_id: uuid.UUID) -> Decimal:
+    """Metered AI cost of the current UTC day for a tenant (from ``ai_calls``)."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    total = db.execute(
+        select(func.coalesce(func.sum(AiCall.cost_usd), 0)).where(
+            AiCall.tenant_id == tenant_id, AiCall.created_at >= start
+        )
+    ).scalar_one()
+    return Decimal(str(total))
+
+
+def _check_budget(db: Session, settings: Settings, tenant_id: uuid.UUID | None) -> None:
+    """Stop billed AI calls once the tenant's daily budget is used up (live provider guard)."""
+    limit = settings.ai_daily_budget_usd
+    if not limit or tenant_id is None:
+        return
+    if spent_today(db, tenant_id) >= Decimal(str(limit)):
+        raise AiUnavailable(
+            f"The daily AI budget (US${limit:.2f}) is used up. AI features resume tomorrow (UTC) or when an "
+            "administrator raises YRFP_AI_DAILY_BUDGET_USD."
+        )
 
 
 def _record(

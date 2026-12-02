@@ -6,7 +6,8 @@ job that already ran is skipped by the task because only jobs in status ``queued
 ``--reset-running MINUTES`` puts jobs back to ``queued`` that have been "running" for longer than MINUTES - after a
 worker was stopped or restarted mid-task. Use it only while no worker is processing those jobs.
 
-``--retry-failed`` re-indexes (on the bulk queue) items that failed because the embedder was unavailable.
+``--retry-failed`` re-indexes (on the bulk queue) items that failed because the embedder was unavailable or on an
+internal error. The bulk queue is always rebuilt with approved items first.
 """
 
 from __future__ import annotations
@@ -64,7 +65,8 @@ def main() -> None:
                     select(LibraryItem).where(
                         LibraryItem.index_status == "failed",
                         LibraryItem.archived_at.is_(None),
-                        LibraryItem.index_error.in_(TRANSIENT_ERRORS),
+                        LibraryItem.index_error.in_(TRANSIENT_ERRORS)
+                        | LibraryItem.index_error.like("Indexing failed%"),
                     )
                 ).scalars()
             )
@@ -75,9 +77,23 @@ def main() -> None:
                     db, tenant_id=item.tenant_id, item_id=item.id, user_id=item.created_by, retag=True, bulk=True
                 )
             print(f"re-indexing {len(failed)} failed item(s)")
-        ids = list(db.execute(select(Job.id).where(Job.type == LIBRARY_INDEX, Job.status == "queued")).scalars())
+        queued = list(db.execute(select(Job).where(Job.type == LIBRARY_INDEX, Job.status == "queued")).scalars())
+        approved = set(
+            db.execute(
+                select(LibraryItem.id).where(
+                    LibraryItem.id.in_([uuid.UUID(str(j.payload.get("item_id"))) for j in queued]),
+                    LibraryItem.approval == "approved",
+                )
+            ).scalars()
+        )
+        # Approved content first (the only content drafting uses), then the rest in upload order.
+        queued.sort(key=lambda j: (uuid.UUID(str(j.payload.get("item_id"))) not in approved, j.created_at))
+        ids = [j.id for j in queued]
     finally:
         db.close()
+    # Re-sending replaces the bulk queue's messages, so they never pile up (a job that already ran is skipped).
+    with celery_app.connection_for_write() as conn:
+        conn.default_channel.queue_purge(LIBRARY_BULK_QUEUE)
     for job_id in ids:
         tasks.index_library_item.apply_async(args=[str(job_id)], queue=LIBRARY_BULK_QUEUE)
     print(f"re-queued {len(ids)} library job(s) on {LIBRARY_BULK_QUEUE}")

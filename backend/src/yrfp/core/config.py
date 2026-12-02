@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     # AI (all model calls go through the gateway)
     ai_enabled: bool = False
     ai_timeout_seconds: float = 900.0
+    # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap. Protects against runaway bills with the
+    # live provider (bulk library tagging, bulk drafting).
+    ai_daily_budget_usd: float = 20.0
     embed_batch_size: int = 8  # passages per /v1/embed request (CPU embedder)
     # Document indexing waits out short embedder outages (model reload, container restart); queries fail fast.
     embed_retries: int = 4

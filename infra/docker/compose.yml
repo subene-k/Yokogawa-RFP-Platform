@@ -22,6 +22,8 @@ x-api-env: &api-env
   YRFP_CLAMAV_HOST: clamav
   YRFP_CLAMAV_PORT: "3310"
   YRFP_AI_ENABLED: ${YRFP_AI_ENABLED:-false}
+  # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap.
+  YRFP_AI_DAILY_BUDGET_USD: ${YRFP_AI_DAILY_BUDGET_USD:-20}
 
 services:
   postgres:

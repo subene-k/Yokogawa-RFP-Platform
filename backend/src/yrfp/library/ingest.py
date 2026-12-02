@@ -299,7 +299,9 @@ def index_item(
     db.execute(delete(LibraryPage).where(LibraryPage.item_id == item.id))
     pages: list[tuple[int, str | None, str]] = []
     for n, p in enumerate(result.pages, start=1):
-        db.add(LibraryPage(item_id=item.id, page_no=n, label=p.label, text=p.text, source=p.source))
+        # Headings can be long (e.g. a whole Vietnamese spec title): the label column holds 200 characters.
+        label = (p.label or None) and p.label[:200]
+        db.add(LibraryPage(item_id=item.id, page_no=n, label=label, text=p.text, source=p.source))
         if p.text.strip():
             pages.append((n, p.label, p.text))
     item.page_count = len(result.pages)

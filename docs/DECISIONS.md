@@ -2,6 +2,13 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-02 — Live AI and test-data clean-up (user: "change mock draft, lets do actual")
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-064 | **Test data archived.** 124 RFPs and 27 library items created by the automated browser / smoke / container checks (titles "E2E …", "Smoke RFP …", "ClamAV check …"; library folders "E2E …", "Published answers") were archived (reversible). Their fake one-line PDFs were the "files cannot be processed" seen on RFPs; the tests now upload a small valid PDF. Approved fictional library items could otherwise have been cited in drafts of real RFPs. | User: "seen files cannot be processed". | Restore from the archive filter if ever needed. |
+| D-063 | **Live AI provider switched on** for the local stack (`YRFP_GW_PROVIDER=anthropic` in the git-ignored `infra/docker/.env`); this ends the mock-only testing rule D-039. Model per skill stays as D-040 (Haiku 5.5 tagging, Sonnet 5.5 refinement, Opus 5.5 extraction / summary / drafting / compliance). New **daily budget guard**: once a tenant's metered AI cost for the UTC day reaches `YRFP_AI_DAILY_BUDGET_USD` (default US$20), AI calls are refused with a clear message (drafts show it as the draft error). Embeddings stay self-hosted (bge-m3, no cost). | User decision. Bulk library tagging (~2,000 items, Haiku) and bulk drafting would otherwise bill without limit. | Raise or lower the cap in `infra/docker/.env`; tests run with the mock gateway. |
+
 ## 2026-12-02 — Phase 6 decisions
 
 | # | Decision | Context / rationale | Consequence |
