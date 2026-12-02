@@ -17,7 +17,7 @@ The DES Blending training materials were not in the Content Library because they
 |---|---|---|---|
 | Training Pack DES (Blending + TMS) | 270 | 138 | 17 (final Yokogawa proposals and replies) |
 | Knowledge bank DES | 5 | queued | 5 |
-| Training Pack RSBM | 709 (upload still running) | queued | 120 |
+| Training Pack RSBM | 709 (upload complete) | queued | 120 |
 | Knowledge bank RSBM | 652 | queued | 645 |
 
 Indexing continues in the background on the laptop CPU (≈ 4–5 s per passage; RSBM needs more than a day). Items are visible and listed by folder at once. Stop `library-bulk-worker` to pause; browser uploads are indexed separately and stay fast.
@@ -91,6 +91,7 @@ See `API_DESIGN.md` §2.7. All Phase 1–5 endpoints and fields are unchanged.
 5. "Noted" and "Comply with Comments" count as "comply with clarification" and are not on the deviation list (Q-50).
 6. Evidence files are not indexed into the library (they stay with the RFP); promote them to the library by uploading there.
 7. Library indexing of the RSBM packs will take more than a day on this laptop (see §1).
+8. Fixed during this phase: re-uploading a file identical to an **archived** library item failed with a server error and lost its whole upload batch (the duplicate check ignored archived items, the database key does not). It is now skipped with "restore it instead"; regression test added.
 
 ## 9. Manual testing instructions
 

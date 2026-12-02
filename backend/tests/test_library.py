@@ -779,3 +779,15 @@ def test_requeue_moves_queued_jobs_and_resets_stale_running(
     assert (str(job.id), "library-bulk") in sent
     db.expire_all()
     assert db.get(LibraryItem, row.id).index_status == "pending"  # type: ignore[union-attr]
+
+
+def test_reupload_of_archived_file_is_a_clear_rejection_not_a_failed_batch(
+    as_admin: TestClient, gateway: FakeGateway
+) -> None:
+    """Archived items still hold their file hash (unique key): the same file again is skipped with a reason, and the
+    other files of the batch are still added."""
+    item = upload(as_admin, [("old.txt", b"Fictional procedure, revision A.")])["items"][0]
+    assert as_admin.post(f"/api/v1/library/items/{item['id']}/archive").status_code == 200
+    res = upload(as_admin, [("old again.txt", b"Fictional procedure, revision A."), ("new.txt", b"Another file.")])
+    assert [i["name"] for i in res["items"]] == ["new"]
+    assert "archived" in res["rejected"][0]["reason"]

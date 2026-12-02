@@ -412,16 +412,20 @@ def _store(
     if kind.file_type not in LIBRARY_TYPES:
         raise UploadRejected(f"Files of type .{kind.file_type} cannot be added to the library.")
     sha = _sha256(data)
+    # Same rule as the unique key (tenant, domain, sha256): archived and older versions count too, otherwise the
+    # insert fails and takes the whole upload batch down with it.
     dup = db.execute(
-        select(LibraryItem.id).where(
+        select(LibraryItem.archived_at, LibraryItem.superseded_by_id).where(
             LibraryItem.tenant_id == principal.tenant_id,
             LibraryItem.business_domain_id == domain.id,
             LibraryItem.sha256 == sha,
-            LibraryItem.archived_at.is_(None),
-            LibraryItem.superseded_by_id.is_(None),
         )
     ).first()
-    if dup:
+    if dup is not None:
+        if dup.archived_at is not None:
+            raise UploadRejected("This exact file is in the library as an archived item; restore it instead.")
+        if dup.superseded_by_id is not None:
+            raise UploadRejected("This exact file is an older version of a library item (duplicate skipped).")
         raise UploadRejected("This exact file is already in the library for this domain (duplicate skipped).")
     status, detail_text = scanner.scan(data, settings)
     if status == "infected":
