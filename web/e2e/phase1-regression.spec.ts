@@ -20,9 +20,9 @@ test('navigation mirrors Emplay and later modules show their phase', async ({ pa
     'Export Templates', 'RFP Eval Instructions', 'Manage Users', 'Tenant Settings', 'Tag Vocabulary', 'Audit Log']) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible()
   }
-  // Modules of later phases show their phase (Assignments arrived in Phase 7; Export Templates is Phase 9).
-  await nav.getByRole('link', { name: 'Export Templates' }).click()
-  await expect(page.getByText('Scheduled for Phase 9')).toBeVisible()
+  // Modules of later phases show their phase (Export Templates arrived in Phase 9; Eval Instructions is Phase 10).
+  await nav.getByRole('link', { name: 'RFP Eval Instructions' }).click()
+  await expect(page.getByText('Scheduled for Phase 10')).toBeVisible()
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
 })

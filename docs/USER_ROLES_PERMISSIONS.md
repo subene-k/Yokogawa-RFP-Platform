@@ -191,6 +191,8 @@ Notes: Admin approval defaults to **N** (separation of configuration and content
 | Manage export templates & manifest (`template.manage`) | Y | N | N | N | - |
 | Select template on RFP (`template.use`) | Y | A | N | Y | RFP Owner |
 
+*Implemented in Phase 9 (D-083, D-087):* generate, regenerate and download = `export_rfp` (Admin, Manager, Approver) on RFPs the user can open; anyone who can open the RFP sees the export history. Override = `override_export_validation` (**Admin only by default**; can be granted to Approver in Manage Users), reason ≥ 10 characters, audited with the bypassed checks. Delete = `export_rfp` and (creator of the version, RFP owner or `manage_rfps`). Publish to Library = RFP owner / `manage_rfps` or `manage_library`; lands as a draft library item. Templates = `manage_templates` (Admin) within the user's domains; SHARED needs `share_library_content`. Downloads are audited (`export.download`).
+
 ### 4.3 Library, chat, analytics, administration
 
 | Action (permission key) | Admin | Manager | Team Member | Approver | Library Curator capability |

@@ -322,6 +322,305 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/export-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_export_templates_get"];
+        put?: never;
+        /**
+         * Upload Template
+         * @description Upload a Word master (.docx). It is analysed at once (status needs_review) and must be accepted.
+         *     Chapter guidance is inferred from titles; AI guidance is on demand (``suggest-guidance``).
+         */
+        post: operations["upload_template_api_v1_export_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_v1_export_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Template */
+        patch: operations["patch_template_api_v1_export_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate */
+        post: operations["activate_api_v1_export_templates__template_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive */
+        post: operations["archive_api_v1_export_templates__template_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Default */
+        post: operations["set_default_api_v1_export_templates__template_id__default_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template Download */
+        get: operations["template_download_api_v1_export_templates__template_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Manifest */
+        get: operations["get_manifest_api_v1_export_templates__template_id__manifest_get"];
+        /**
+         * Put Manifest
+         * @description Save manifest edits; ``accept: true`` = Save & Accept (status ready; first accepted version becomes active).
+         */
+        put: operations["put_manifest_api_v1_export_templates__template_id__manifest_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template Preview */
+        get: operations["template_preview_api_v1_export_templates__template_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/reanalyse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reanalyse
+         * @description Analyse the file again; chapters and placeholders someone edited keep their settings.
+         */
+        post: operations["reanalyse_api_v1_export_templates__template_id__reanalyse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/suggest-guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Guidance
+         * @description AI guidance (light tier) for chapters nobody edited. On demand, so uploads never spend AI budget.
+         */
+        post: operations["suggest_guidance_api_v1_export_templates__template_id__suggest_guidance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export-templates/{template_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template Versions */
+        get: operations["template_versions_api_v1_export_templates__template_id__versions_get"];
+        put?: never;
+        /**
+         * Upload Version
+         * @description Upload a new file for the template: a new version, analysed, to be accepted and activated.
+         */
+        post: operations["upload_version_api_v1_export_templates__template_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["get_export_api_v1_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_v1_exports__export_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{export_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_v1_exports__export_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{export_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview */
+        get: operations["preview_api_v1_exports__export_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{export_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish
+         * @description Publish the Word export to the Content Library as a draft item (for curation and approval).
+         */
+        post: operations["publish_api_v1_exports__export_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{export_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate
+         * @description A new version with the same template (its active version) and options, from the current answers.
+         */
+        post: operations["regenerate_api_v1_exports__export_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -1017,6 +1316,68 @@ export interface paths {
         get: operations["evidence_summary_api_v1_rfps__rfp_id__evidence_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/export/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Options
+         * @description Templates usable for this RFP (suggested first) and Excel questionnaires that can be filled.
+         */
+        get: operations["export_options_api_v1_rfps__rfp_id__export_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/export/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Readiness
+         * @description Validation report for the chosen template / questionnaire (nothing is generated).
+         */
+        post: operations["export_readiness_api_v1_rfps__rfp_id__export_readiness_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exports */
+        get: operations["list_exports_api_v1_rfps__rfp_id__exports_get"];
+        put?: never;
+        /**
+         * Create Export
+         * @description Generate a new export version. Blocked by open issues unless ``override.reason`` is given by a user with
+         *     ``override_export_validation`` (audited).
+         */
+        post: operations["create_export_api_v1_rfps__rfp_id__exports_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2268,6 +2629,36 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** Body_upload_template_api_v1_export_templates_post */
+        Body_upload_template_api_v1_export_templates_post: {
+            /**
+             * Data
+             * @description JSON: {name, description?, businessDomain, proposalTypeCodes?, isShared?}
+             */
+            data: string;
+            /** File */
+            file: string;
+        };
+        /** Body_upload_version_api_v1_export_templates__template_id__versions_post */
+        Body_upload_version_api_v1_export_templates__template_id__versions_post: {
+            /** File */
+            file: string;
+        };
+        /** BoilerplateItem */
+        BoilerplateItem: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Strip
+             * @default true
+             */
+            strip: boolean;
+            /** Text */
+            text: string;
+        };
         /** BulkAssignIn */
         BulkAssignIn: {
             /**
@@ -2322,6 +2713,15 @@ export interface components {
             canViewAll: boolean;
             /** Tools */
             tools: ("unanswered" | "mandatory" | "gaps" | "key_dates")[];
+        };
+        /** CheckItem */
+        CheckItem: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Sectionid */
+            sectionId: string;
         };
         /** Citation */
         Citation: {
@@ -2609,6 +3009,111 @@ export interface components {
             /** Sectionid */
             sectionId: string;
         };
+        /** ExportIn */
+        ExportIn: {
+            /** Fileid */
+            fileId?: string | null;
+            /** Includecompliance */
+            includeCompliance?: boolean | null;
+            /**
+             * Includepdf
+             * @default true
+             */
+            includePdf: boolean;
+            /** Includerequirementtext */
+            includeRequirementText?: boolean | null;
+            /**
+             * Kind
+             * @default proposal
+             * @enum {string}
+             */
+            kind: "proposal" | "questionnaire";
+            override?: components["schemas"]["OverrideIn"] | null;
+            /** Templateid */
+            templateId?: string | null;
+            /** Values */
+            values?: {
+                [key: string]: string;
+            };
+        };
+        /** ExportOptionsOut */
+        ExportOptionsOut: {
+            /** Canexport */
+            canExport: boolean;
+            /** Canoverride */
+            canOverride: boolean;
+            /** Pdfavailable */
+            pdfAvailable: boolean;
+            /** Questionnaires */
+            questionnaires: components["schemas"]["QuestionnaireOption"][];
+            /** Templates */
+            templates: components["schemas"]["TemplateOption"][];
+        };
+        /** ExportOut */
+        ExportOut: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            createdBy: components["schemas"]["UserBrief"] | null;
+            /** Downloads */
+            downloads: ("docx" | "pdf" | "xlsx")[];
+            /** Error */
+            error: string | null;
+            /** Finishedat */
+            finishedAt: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "proposal" | "questionnaire";
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            };
+            /** Outputsha256 */
+            outputSha256: string | null;
+            overrideBy: components["schemas"]["UserBrief"] | null;
+            /** Overridereason */
+            overrideReason: string | null;
+            /**
+             * Pdfstatus
+             * @enum {string}
+             */
+            pdfStatus: "none" | "pending" | "ready" | "failed" | "unavailable";
+            /** Publisheditemid */
+            publishedItemId: string | null;
+            /** Rfpid */
+            rfpId: string;
+            /** Sourcefileid */
+            sourceFileId: string | null;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "rendering" | "ready" | "failed";
+            /** Templateid */
+            templateId: string | null;
+            /** Templatename */
+            templateName: string | null;
+            /** Templatesha256 */
+            templateSha256: string | null;
+            /** Templateversionno */
+            templateVersionNo: number | null;
+            /** Validation */
+            validation: {
+                [key: string]: unknown;
+            };
+            /** Versionno */
+            versionNo: number;
+        };
         /** ExtractIn */
         ExtractIn: {
             /** Fileids */
@@ -2683,6 +3188,11 @@ export interface components {
             status: string;
             /** Text */
             text: string;
+        };
+        /** FlagIn */
+        FlagIn: {
+            /** Value */
+            value: boolean;
         };
         /** FolderOut */
         FolderOut: {
@@ -2967,6 +3477,44 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ManifestIn */
+        ManifestIn: {
+            /**
+             * Accept
+             * @default false
+             */
+            accept: boolean;
+            /** Boilerplate */
+            boilerplate?: components["schemas"]["BoilerplateItem"][] | null;
+            /** Placeholders */
+            placeholders?: components["schemas"]["PlaceholderEdit"][];
+            /** Sections */
+            sections?: components["schemas"]["SectionEdit"][];
+            settings?: components["schemas"]["TemplateSettings"] | null;
+            /** Version */
+            version: number;
+        };
+        /** ManifestOut */
+        ManifestOut: {
+            /** Bindings */
+            bindings: {
+                [key: string]: string;
+            };
+            /** Boilerplate */
+            boilerplate: components["schemas"]["BoilerplateItem"][];
+            /** Placeholders */
+            placeholders: components["schemas"]["TemplatePlaceholderOut"][];
+            /** Requirementtypes */
+            requirementTypes: string[];
+            /** Sections */
+            sections: components["schemas"]["TemplateSectionOut"][];
+            settings: components["schemas"]["TemplateSettings"];
+            /** Styles */
+            styles: {
+                [key: string]: unknown;
+            };
+            template: components["schemas"]["TemplateOut"];
+        };
         /** MarkReadIn */
         MarkReadIn: {
             /**
@@ -3186,6 +3734,25 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** OutlineItem */
+        OutlineItem: {
+            /** Level */
+            level?: number | null;
+            /** Rows */
+            rows?: string[][] | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "heading" | "p" | "table";
+        };
+        /** OverrideIn */
+        OverrideIn: {
+            /** Reason */
+            reason: string;
+        };
         /** PageOut */
         PageOut: {
             /** Fileid */
@@ -3282,6 +3849,31 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** PlaceholderEdit */
+        PlaceholderEdit: {
+            /**
+             * Binding
+             * @enum {string}
+             */
+            binding: "rfp.title" | "rfp.customer" | "rfp.reference_number" | "rfp.vertical" | "rfp.due_date" | "rfp.owner" | "rfp.domain" | "today" | "actor.name" | "export.version" | "ask" | "constant" | "remove";
+            /** Constantvalue */
+            constantValue?: string | null;
+            /** Id */
+            id: string;
+        };
+        /** PlaceholderValue */
+        PlaceholderValue: {
+            /** Binding */
+            binding: string;
+            /** Label */
+            label: string;
+            /** Needsvalue */
+            needsValue: boolean;
+            /** Token */
+            token: string;
+            /** Value */
+            value: string | null;
+        };
         /** ProcessingOut */
         ProcessingOut: {
             /** Filesfailed */
@@ -3360,6 +3952,56 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** QuestionnaireOption */
+        QuestionnaireOption: {
+            /** Fileid */
+            fileId: string;
+            /** Filename */
+            filename: string;
+            /** Requirements */
+            requirements: number;
+        };
+        /** ReadinessCheck */
+        ReadinessCheck: {
+            /** Blocking */
+            blocking: boolean;
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["CheckItem"][];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** ReadinessOut */
+        ReadinessOut: {
+            /** Aienabled */
+            aiEnabled: boolean;
+            /** Canexport */
+            canExport: boolean;
+            /** Canoverride */
+            canOverride: boolean;
+            /** Checks */
+            checks: components["schemas"]["ReadinessCheck"][];
+            /** Fileid */
+            fileId: string | null;
+            /** Hardblock */
+            hardBlock: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "proposal" | "questionnaire";
+            /** Placeholders */
+            placeholders: components["schemas"]["PlaceholderValue"][];
+            /** Ready */
+            ready: boolean;
+            /** Templateid */
+            templateId: string | null;
+            /** Warnings */
+            warnings: string[];
+        };
         /** ReassignIn */
         ReassignIn: {
             /** Fromuserid */
@@ -3380,6 +4022,10 @@ export interface components {
         RefineIn: {
             /** Instruction */
             instruction: string;
+        };
+        /** RegenerateIn */
+        RegenerateIn: {
+            override?: components["schemas"]["OverrideIn"] | null;
         };
         /** RequestReviewIn */
         RequestReviewIn: {
@@ -3911,6 +4557,21 @@ export interface components {
             rfpTitle: string;
             section: components["schemas"]["SectionItem"];
         };
+        /** SectionEdit */
+        SectionEdit: {
+            /** Fillmode */
+            fillMode?: ("synthesise" | "keep" | "placeholders_only" | "responses") | null;
+            /** Guidance */
+            guidance?: string | null;
+            /** Id */
+            id: string;
+            /** Isexcluded */
+            isExcluded?: boolean | null;
+            /** Isoptional */
+            isOptional?: boolean | null;
+            /** Requirementtypes */
+            requirementTypes?: string[] | null;
+        };
         /** SectionEvidenceOut */
         SectionEvidenceOut: {
             /** Canedit */
@@ -4117,6 +4778,172 @@ export interface components {
         TargetDateIn: {
             /** Targetdate */
             targetDate?: string | null;
+        };
+        /** TemplateOption */
+        TemplateOption: {
+            /** Domaincode */
+            domainCode: string;
+            /** Id */
+            id: string;
+            /** Isdefault */
+            isDefault: boolean;
+            /** Isshared */
+            isShared: boolean;
+            /** Name */
+            name: string;
+            /** Proposaltypecodes */
+            proposalTypeCodes: string[];
+            /** Suggested */
+            suggested: boolean;
+            /** Versionno */
+            versionNo: number;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /** Acceptedat */
+            acceptedAt: string | null;
+            acceptedBy: components["schemas"]["UserBrief"] | null;
+            /** Analysiserror */
+            analysisError: string | null;
+            /** Archetype */
+            archetype: string;
+            /** Archivedat */
+            archivedAt: string | null;
+            /** Canmanage */
+            canManage: boolean;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            createdBy: components["schemas"]["UserBrief"] | null;
+            /** Description */
+            description: string | null;
+            domain: components["schemas"]["DomainRef"];
+            /** Familyid */
+            familyId: string;
+            /** Filename */
+            filename: string;
+            /** Id */
+            id: string;
+            /** Isactive */
+            isActive: boolean;
+            /** Isdefault */
+            isDefault: boolean;
+            /** Isshared */
+            isShared: boolean;
+            /** Name */
+            name: string;
+            /** Placeholders */
+            placeholders: number;
+            /** Proposaltypecodes */
+            proposalTypeCodes: string[];
+            /** Sections */
+            sections: number;
+            /** Sha256 */
+            sha256: string;
+            /** Sizebytes */
+            sizeBytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_review" | "ready" | "failed" | "unsupported";
+            /** Version */
+            version: number;
+            /** Versionno */
+            versionNo: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** TemplatePatch */
+        TemplatePatch: {
+            /** Description */
+            description?: string | null;
+            /** Isshared */
+            isShared?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Proposaltypecodes */
+            proposalTypeCodes?: string[] | null;
+        };
+        /** TemplatePlaceholderOut */
+        TemplatePlaceholderOut: {
+            /**
+             * Binding
+             * @enum {string}
+             */
+            binding: "rfp.title" | "rfp.customer" | "rfp.reference_number" | "rfp.vertical" | "rfp.due_date" | "rfp.owner" | "rfp.domain" | "today" | "actor.name" | "export.version" | "ask" | "constant" | "remove";
+            /** Constantvalue */
+            constantValue: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Occurrences */
+            occurrences: number;
+            /** Token */
+            token: string;
+        };
+        /** TemplateSectionOut */
+        TemplateSectionOut: {
+            /** Bodychars */
+            bodyChars: number;
+            /** Edited */
+            edited: boolean;
+            /**
+             * Fillmode
+             * @enum {string}
+             */
+            fillMode: "synthesise" | "keep" | "placeholders_only" | "responses";
+            /** Guidance */
+            guidance: string;
+            /**
+             * Guidancesource
+             * @enum {string}
+             */
+            guidanceSource: "title" | "ai" | "human";
+            /** Headinglevel */
+            headingLevel: number;
+            /** Headingtext */
+            headingText: string;
+            /** Id */
+            id: string;
+            /** Isexcluded */
+            isExcluded: boolean;
+            /** Isoptional */
+            isOptional: boolean;
+            /** Ordinal */
+            ordinal: number;
+            /** Requirementtypes */
+            requirementTypes: string[];
+            /** Stylename */
+            styleName: string | null;
+            /** Subheadings */
+            subheadings: string[];
+        };
+        /** TemplateSettings */
+        TemplateSettings: {
+            /**
+             * Chaptertitle
+             * @default Response to Customer Requirements
+             */
+            chapterTitle: string;
+            /**
+             * Includecompliance
+             * @default false
+             */
+            includeCompliance: boolean;
+            /**
+             * Includerequirementtext
+             * @default true
+             */
+            includeRequirementText: boolean;
+            /**
+             * Updatetoc
+             * @default true
+             */
+            updateToc: boolean;
         };
         /** TenantSettingsOut */
         TenantSettingsOut: {
@@ -5032,6 +5859,690 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_export_templates_get: {
+        parameters: {
+            query?: {
+                includeArchived?: boolean;
+                allVersions?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_template_api_v1_export_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_template_api_v1_export_templates_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_export_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_template_api_v1_export_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_api_v1_export_templates__template_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_api_v1_export_templates__template_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_default_api_v1_export_templates__template_id__default_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_download_api_v1_export_templates__template_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_manifest_api_v1_export_templates__template_id__manifest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_manifest_api_v1_export_templates__template_id__manifest_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManifestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_preview_api_v1_export_templates__template_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reanalyse_api_v1_export_templates__template_id__reanalyse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_guidance_api_v1_export_templates__template_id__suggest_guidance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_versions_api_v1_export_templates__template_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_version_api_v1_export_templates__template_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_version_api_v1_export_templates__template_id__versions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_v1_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_v1_exports__export_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_v1_exports__export_id__download_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_exports__export_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_exports__export_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_api_v1_exports__export_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
                 };
             };
             /** @description Validation Error */
@@ -6603,6 +8114,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_options_api_v1_rfps__rfp_id__export_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_readiness_api_v1_rfps__rfp_id__export_readiness_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exports_api_v1_rfps__rfp_id__exports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_export_api_v1_rfps__rfp_id__exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"];
                 };
             };
             /** @description Validation Error */

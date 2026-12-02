@@ -69,7 +69,7 @@ export const NAVIGATION: NavEntry[] = [
     label: 'RFP Settings',
     icon: Settings,
     children: [
-      { label: 'Export Templates', to: '/settings/export-templates', icon: FileStack, permission: 'manage_templates', phase: 9 },
+      { label: 'Export Templates', to: '/settings/export-templates', icon: FileStack, permission: 'manage_templates' },
       { label: 'RFP Eval Instructions', to: '/settings/eval-instructions', icon: ListChecks, permission: 'manage_settings', phase: 10 },
       { label: 'Manage Users', to: '/settings/users', icon: Users, permission: 'manage_users' },
       { label: 'Tenant Settings', to: '/settings/tenant', icon: SlidersHorizontal, permission: 'manage_settings' },

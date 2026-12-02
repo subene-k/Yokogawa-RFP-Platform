@@ -712,6 +712,65 @@
         "title": "Body_upload_file_api_v1_sections__section_id__evidence_files_post",
         "type": "object"
       },
+      "Body_upload_template_api_v1_export_templates_post": {
+        "properties": {
+          "data": {
+            "description": "JSON: {name, description?, businessDomain, proposalTypeCodes?, isShared?}",
+            "title": "Data",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "file"
+        ],
+        "title": "Body_upload_template_api_v1_export_templates_post",
+        "type": "object"
+      },
+      "Body_upload_version_api_v1_export_templates__template_id__versions_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_version_api_v1_export_templates__template_id__versions_post",
+        "type": "object"
+      },
+      "BoilerplateItem": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Reason",
+            "type": "string"
+          },
+          "strip": {
+            "default": true,
+            "title": "Strip",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "BoilerplateItem",
+        "type": "object"
+      },
       "BulkAssignIn": {
         "properties": {
           "role": {
@@ -877,6 +936,29 @@
           "tools"
         ],
         "title": "ChatInfoOut",
+        "type": "object"
+      },
+      "CheckItem": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "path",
+          "name"
+        ],
+        "title": "CheckItem",
         "type": "object"
       },
       "Citation": {
@@ -1843,6 +1925,362 @@
         "title": "EvidenceSummaryRow",
         "type": "object"
       },
+      "ExportIn": {
+        "properties": {
+          "fileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "includeCompliance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Includecompliance"
+          },
+          "includePdf": {
+            "default": true,
+            "title": "Includepdf",
+            "type": "boolean"
+          },
+          "includeRequirementText": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Includerequirementtext"
+          },
+          "kind": {
+            "default": "proposal",
+            "enum": [
+              "proposal",
+              "questionnaire"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverrideIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 100,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "title": "ExportIn",
+        "type": "object"
+      },
+      "ExportOptionsOut": {
+        "properties": {
+          "canExport": {
+            "title": "Canexport",
+            "type": "boolean"
+          },
+          "canOverride": {
+            "title": "Canoverride",
+            "type": "boolean"
+          },
+          "pdfAvailable": {
+            "title": "Pdfavailable",
+            "type": "boolean"
+          },
+          "questionnaires": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionnaireOption"
+            },
+            "title": "Questionnaires",
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateOption"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "templates",
+          "questionnaires",
+          "canExport",
+          "canOverride",
+          "pdfAvailable"
+        ],
+        "title": "ExportOptionsOut",
+        "type": "object"
+      },
+      "ExportOut": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "downloads": {
+            "items": {
+              "enum": [
+                "docx",
+                "pdf",
+                "xlsx"
+              ],
+              "type": "string"
+            },
+            "title": "Downloads",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "proposal",
+              "questionnaire"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
+          },
+          "outputSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outputsha256"
+          },
+          "overrideBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overrideReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overridereason"
+          },
+          "pdfStatus": {
+            "enum": [
+              "none",
+              "pending",
+              "ready",
+              "failed",
+              "unavailable"
+            ],
+            "title": "Pdfstatus",
+            "type": "string"
+          },
+          "publishedItemId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisheditemid"
+          },
+          "rfpId": {
+            "title": "Rfpid",
+            "type": "string"
+          },
+          "sourceFileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcefileid"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "title": "Stats",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "rendering",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "templateName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templatename"
+          },
+          "templateSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templatesha256"
+          },
+          "templateVersionNo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateversionno"
+          },
+          "validation": {
+            "additionalProperties": true,
+            "title": "Validation",
+            "type": "object"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rfpId",
+          "kind",
+          "versionNo",
+          "status",
+          "pdfStatus",
+          "templateId",
+          "templateName",
+          "templateVersionNo",
+          "templateSha256",
+          "sourceFileId",
+          "options",
+          "validation",
+          "overrideReason",
+          "overrideBy",
+          "stats",
+          "error",
+          "outputSha256",
+          "publishedItemId",
+          "createdAt",
+          "createdBy",
+          "finishedAt",
+          "downloads"
+        ],
+        "title": "ExportOut",
+        "type": "object"
+      },
       "ExtractIn": {
         "properties": {
           "fileIds": {
@@ -2142,6 +2580,19 @@
           "status"
         ],
         "title": "FindingOut",
+        "type": "object"
+      },
+      "FlagIn": {
+        "properties": {
+          "value": {
+            "title": "Value",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "FlagIn",
         "type": "object"
       },
       "FolderOut": {
@@ -3090,6 +3541,127 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "ManifestIn": {
+        "properties": {
+          "accept": {
+            "default": false,
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "boilerplate": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BoilerplateItem"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boilerplate"
+          },
+          "placeholders": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceholderEdit"
+            },
+            "maxItems": 200,
+            "title": "Placeholders",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionEdit"
+            },
+            "maxItems": 200,
+            "title": "Sections",
+            "type": "array"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ManifestIn",
+        "type": "object"
+      },
+      "ManifestOut": {
+        "properties": {
+          "bindings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Bindings",
+            "type": "object"
+          },
+          "boilerplate": {
+            "items": {
+              "$ref": "#/components/schemas/BoilerplateItem"
+            },
+            "title": "Boilerplate",
+            "type": "array"
+          },
+          "placeholders": {
+            "items": {
+              "$ref": "#/components/schemas/TemplatePlaceholderOut"
+            },
+            "title": "Placeholders",
+            "type": "array"
+          },
+          "requirementTypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirementtypes",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/TemplateSettings"
+          },
+          "styles": {
+            "additionalProperties": true,
+            "title": "Styles",
+            "type": "object"
+          },
+          "template": {
+            "$ref": "#/components/schemas/TemplateOut"
+          }
+        },
+        "required": [
+          "template",
+          "sections",
+          "placeholders",
+          "boilerplate",
+          "settings",
+          "bindings",
+          "requirementTypes",
+          "styles"
+        ],
+        "title": "ManifestOut",
+        "type": "object"
+      },
       "MarkReadIn": {
         "properties": {
           "all": {
@@ -3652,6 +4224,78 @@
         "title": "OutcomeRequest",
         "type": "object"
       },
+      "OutlineItem": {
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "type": {
+            "enum": [
+              "heading",
+              "p",
+              "table"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "OutlineItem",
+        "type": "object"
+      },
+      "OverrideIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "OverrideIn",
+        "type": "object"
+      },
       "PageOut": {
         "properties": {
           "fileId": {
@@ -3929,6 +4573,91 @@
         "title": "PermissionToggle",
         "type": "object"
       },
+      "PlaceholderEdit": {
+        "properties": {
+          "binding": {
+            "enum": [
+              "rfp.title",
+              "rfp.customer",
+              "rfp.reference_number",
+              "rfp.vertical",
+              "rfp.due_date",
+              "rfp.owner",
+              "rfp.domain",
+              "today",
+              "actor.name",
+              "export.version",
+              "ask",
+              "constant",
+              "remove"
+            ],
+            "title": "Binding",
+            "type": "string"
+          },
+          "constantValue": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constantvalue"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "binding"
+        ],
+        "title": "PlaceholderEdit",
+        "type": "object"
+      },
+      "PlaceholderValue": {
+        "properties": {
+          "binding": {
+            "title": "Binding",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "needsValue": {
+            "title": "Needsvalue",
+            "type": "boolean"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "token",
+          "label",
+          "binding",
+          "value",
+          "needsValue"
+        ],
+        "title": "PlaceholderValue",
+        "type": "object"
+      },
       "ProcessingOut": {
         "properties": {
           "filesFailed": {
@@ -4204,6 +4933,162 @@
         "title": "PublishIn",
         "type": "object"
       },
+      "QuestionnaireOption": {
+        "properties": {
+          "fileId": {
+            "title": "Fileid",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "requirements": {
+            "title": "Requirements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fileId",
+          "filename",
+          "requirements"
+        ],
+        "title": "QuestionnaireOption",
+        "type": "object"
+      },
+      "ReadinessCheck": {
+        "properties": {
+          "blocking": {
+            "title": "Blocking",
+            "type": "boolean"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CheckItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count",
+          "blocking",
+          "items"
+        ],
+        "title": "ReadinessCheck",
+        "type": "object"
+      },
+      "ReadinessOut": {
+        "properties": {
+          "aiEnabled": {
+            "title": "Aienabled",
+            "type": "boolean"
+          },
+          "canExport": {
+            "title": "Canexport",
+            "type": "boolean"
+          },
+          "canOverride": {
+            "title": "Canoverride",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "fileId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fileid"
+          },
+          "hardBlock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hardblock"
+          },
+          "kind": {
+            "enum": [
+              "proposal",
+              "questionnaire"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "placeholders": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceholderValue"
+            },
+            "title": "Placeholders",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "templateId",
+          "fileId",
+          "ready",
+          "hardBlock",
+          "checks",
+          "placeholders",
+          "warnings",
+          "canExport",
+          "canOverride",
+          "aiEnabled"
+        ],
+        "title": "ReadinessOut",
+        "type": "object"
+      },
       "ReassignIn": {
         "properties": {
           "fromUserId": {
@@ -4268,6 +5153,22 @@
           "instruction"
         ],
         "title": "RefineIn",
+        "type": "object"
+      },
+      "RegenerateIn": {
+        "properties": {
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverrideIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RegenerateIn",
         "type": "object"
       },
       "RequestReviewIn": {
@@ -5965,6 +6866,85 @@
         "title": "SectionDetail",
         "type": "object"
       },
+      "SectionEdit": {
+        "properties": {
+          "fillMode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "synthesise",
+                  "keep",
+                  "placeholders_only",
+                  "responses"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fillmode"
+          },
+          "guidance": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guidance"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isExcluded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isexcluded"
+          },
+          "isOptional": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isoptional"
+          },
+          "requirementTypes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirementtypes"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SectionEdit",
+        "type": "object"
+      },
       "SectionEvidenceOut": {
         "properties": {
           "canEdit": {
@@ -6670,6 +7650,496 @@
           }
         },
         "title": "TargetDateIn",
+        "type": "object"
+      },
+      "TemplateOption": {
+        "properties": {
+          "domainCode": {
+            "title": "Domaincode",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "isShared": {
+            "title": "Isshared",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "proposalTypeCodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Proposaltypecodes",
+            "type": "array"
+          },
+          "suggested": {
+            "title": "Suggested",
+            "type": "boolean"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "versionNo",
+          "domainCode",
+          "isShared",
+          "isDefault",
+          "proposalTypeCodes",
+          "suggested"
+        ],
+        "title": "TemplateOption",
+        "type": "object"
+      },
+      "TemplateOut": {
+        "properties": {
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptedat"
+          },
+          "acceptedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "analysisError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysiserror"
+          },
+          "archetype": {
+            "title": "Archetype",
+            "type": "string"
+          },
+          "archivedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archivedat"
+          },
+          "canManage": {
+            "title": "Canmanage",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/DomainRef"
+          },
+          "familyId": {
+            "title": "Familyid",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "isDefault": {
+            "title": "Isdefault",
+            "type": "boolean"
+          },
+          "isShared": {
+            "title": "Isshared",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placeholders": {
+            "title": "Placeholders",
+            "type": "integer"
+          },
+          "proposalTypeCodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Proposaltypecodes",
+            "type": "array"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "title": "Sizebytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "needs_review",
+              "ready",
+              "failed",
+              "unsupported"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versionNo": {
+            "title": "Versionno",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "familyId",
+          "versionNo",
+          "name",
+          "description",
+          "domain",
+          "isShared",
+          "proposalTypeCodes",
+          "filename",
+          "sizeBytes",
+          "sha256",
+          "status",
+          "analysisError",
+          "archetype",
+          "sections",
+          "placeholders",
+          "warnings",
+          "isActive",
+          "isDefault",
+          "createdAt",
+          "createdBy",
+          "acceptedAt",
+          "acceptedBy",
+          "archivedAt",
+          "version",
+          "canManage"
+        ],
+        "title": "TemplateOut",
+        "type": "object"
+      },
+      "TemplatePatch": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isShared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isshared"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "proposalTypeCodes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposaltypecodes"
+          }
+        },
+        "title": "TemplatePatch",
+        "type": "object"
+      },
+      "TemplatePlaceholderOut": {
+        "properties": {
+          "binding": {
+            "enum": [
+              "rfp.title",
+              "rfp.customer",
+              "rfp.reference_number",
+              "rfp.vertical",
+              "rfp.due_date",
+              "rfp.owner",
+              "rfp.domain",
+              "today",
+              "actor.name",
+              "export.version",
+              "ask",
+              "constant",
+              "remove"
+            ],
+            "title": "Binding",
+            "type": "string"
+          },
+          "constantValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constantvalue"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "occurrences": {
+            "title": "Occurrences",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "label",
+          "binding",
+          "constantValue",
+          "occurrences"
+        ],
+        "title": "TemplatePlaceholderOut",
+        "type": "object"
+      },
+      "TemplateSectionOut": {
+        "properties": {
+          "bodyChars": {
+            "title": "Bodychars",
+            "type": "integer"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "fillMode": {
+            "enum": [
+              "synthesise",
+              "keep",
+              "placeholders_only",
+              "responses"
+            ],
+            "title": "Fillmode",
+            "type": "string"
+          },
+          "guidance": {
+            "title": "Guidance",
+            "type": "string"
+          },
+          "guidanceSource": {
+            "enum": [
+              "title",
+              "ai",
+              "human"
+            ],
+            "title": "Guidancesource",
+            "type": "string"
+          },
+          "headingLevel": {
+            "title": "Headinglevel",
+            "type": "integer"
+          },
+          "headingText": {
+            "title": "Headingtext",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "isExcluded": {
+            "title": "Isexcluded",
+            "type": "boolean"
+          },
+          "isOptional": {
+            "title": "Isoptional",
+            "type": "boolean"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "requirementTypes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirementtypes",
+            "type": "array"
+          },
+          "styleName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stylename"
+          },
+          "subheadings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subheadings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "ordinal",
+          "headingText",
+          "headingLevel",
+          "styleName",
+          "bodyChars",
+          "subheadings",
+          "guidance",
+          "guidanceSource",
+          "fillMode",
+          "isOptional",
+          "isExcluded",
+          "requirementTypes",
+          "edited"
+        ],
+        "title": "TemplateSectionOut",
+        "type": "object"
+      },
+      "TemplateSettings": {
+        "properties": {
+          "chapterTitle": {
+            "default": "Response to Customer Requirements",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Chaptertitle",
+            "type": "string"
+          },
+          "includeCompliance": {
+            "default": false,
+            "title": "Includecompliance",
+            "type": "boolean"
+          },
+          "includeRequirementText": {
+            "default": true,
+            "title": "Includerequirementtext",
+            "type": "boolean"
+          },
+          "updateToc": {
+            "default": true,
+            "title": "Updatetoc",
+            "type": "boolean"
+          }
+        },
+        "title": "TemplateSettings",
         "type": "object"
       },
       "TenantSettingsOut": {
@@ -8765,6 +10235,1008 @@
         "summary": "Download Evidence",
         "tags": [
           "compliance"
+        ]
+      }
+    },
+    "/api/v1/export-templates": {
+      "get": {
+        "operationId": "list_templates_api_v1_export_templates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeArchived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Includearchived",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allVersions",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Allversions",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateOut"
+                  },
+                  "title": "Response List Templates Api V1 Export Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Templates",
+        "tags": [
+          "export"
+        ]
+      },
+      "post": {
+        "description": "Upload a Word master (.docx). It is analysed at once (status needs_review) and must be accepted.\nChapter guidance is inferred from titles; AI guidance is on demand (``suggest-guidance``).",
+        "operationId": "upload_template_api_v1_export_templates_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_template_api_v1_export_templates_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Template",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}": {
+      "get": {
+        "operationId": "get_template_api_v1_export_templates__template_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Template",
+        "tags": [
+          "export"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_template_api_v1_export_templates__template_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplatePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Template",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/activate": {
+      "post": {
+        "operationId": "activate_api_v1_export_templates__template_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/archive": {
+      "post": {
+        "operationId": "archive_api_v1_export_templates__template_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/default": {
+      "post": {
+        "operationId": "set_default_api_v1_export_templates__template_id__default_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Default",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/download": {
+      "get": {
+        "operationId": "template_download_api_v1_export_templates__template_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Template Download",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/manifest": {
+      "get": {
+        "operationId": "get_manifest_api_v1_export_templates__template_id__manifest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Manifest",
+        "tags": [
+          "export"
+        ]
+      },
+      "put": {
+        "description": "Save manifest edits; ``accept: true`` = Save & Accept (status ready; first accepted version becomes active).",
+        "operationId": "put_manifest_api_v1_export_templates__template_id__manifest_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Manifest",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/preview": {
+      "get": {
+        "operationId": "template_preview_api_v1_export_templates__template_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutlineItem"
+                  },
+                  "title": "Response Template Preview Api V1 Export Templates  Template Id  Preview Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Template Preview",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/reanalyse": {
+      "post": {
+        "description": "Analyse the file again; chapters and placeholders someone edited keep their settings.",
+        "operationId": "reanalyse_api_v1_export_templates__template_id__reanalyse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reanalyse",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/suggest-guidance": {
+      "post": {
+        "description": "AI guidance (light tier) for chapters nobody edited. On demand, so uploads never spend AI budget.",
+        "operationId": "suggest_guidance_api_v1_export_templates__template_id__suggest_guidance_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Suggest Guidance Api V1 Export Templates  Template Id  Suggest Guidance Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest Guidance",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/export-templates/{template_id}/versions": {
+      "get": {
+        "operationId": "template_versions_api_v1_export_templates__template_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateOut"
+                  },
+                  "title": "Response Template Versions Api V1 Export Templates  Template Id  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Template Versions",
+        "tags": [
+          "export"
+        ]
+      },
+      "post": {
+        "description": "Upload a new file for the template: a new version, analysed, to be accepted and activated.",
+        "operationId": "upload_version_api_v1_export_templates__template_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_version_api_v1_export_templates__template_id__versions_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Version",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_exports__export_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete",
+        "tags": [
+          "export"
+        ]
+      },
+      "get": {
+        "operationId": "get_export_api_v1_exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Export",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}/download": {
+      "get": {
+        "operationId": "download_api_v1_exports__export_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "docx",
+              "enum": [
+                "docx",
+                "pdf",
+                "xlsx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}/preview": {
+      "get": {
+        "operationId": "preview_api_v1_exports__export_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutlineItem"
+                  },
+                  "title": "Response Preview Api V1 Exports  Export Id  Preview Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}/publish": {
+      "post": {
+        "description": "Publish the Word export to the Content Library as a draft item (for curation and approval).",
+        "operationId": "publish_api_v1_exports__export_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}/regenerate": {
+      "post": {
+        "description": "A new version with the same template (its active version) and options, from the current answers.",
+        "operationId": "regenerate_api_v1_exports__export_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Regenerate",
+        "tags": [
+          "export"
         ]
       }
     },
@@ -11308,6 +13780,203 @@
         "summary": "Evidence Summary",
         "tags": [
           "compliance"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/export/options": {
+      "get": {
+        "description": "Templates usable for this RFP (suggested first) and Excel questionnaires that can be filled.",
+        "operationId": "export_options_api_v1_rfps__rfp_id__export_options_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Options",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/export/readiness": {
+      "post": {
+        "description": "Validation report for the chosen template / questionnaire (nothing is generated).",
+        "operationId": "export_readiness_api_v1_rfps__rfp_id__export_readiness_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Readiness",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/exports": {
+      "get": {
+        "operationId": "list_exports_api_v1_rfps__rfp_id__exports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportOut"
+                  },
+                  "title": "Response List Exports Api V1 Rfps  Rfp Id  Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Exports",
+        "tags": [
+          "export"
+        ]
+      },
+      "post": {
+        "description": "Generate a new export version. Blocked by open issues unless ``override.reason`` is given by a user with\n``override_export_validation`` (audited).",
+        "operationId": "create_export_api_v1_rfps__rfp_id__exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Export",
+        "tags": [
+          "export"
         ]
       }
     },

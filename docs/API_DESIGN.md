@@ -116,6 +116,8 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | DELETE | `/exports/{eid}` | Delete version |
 | POST | `/rfps/{id}/export/xlsx` | Fill original XLSX questionnaire |
 
+*Implemented in Phase 9 (D-080–D-087):* `GET /rfps/{id}/export/options` (usable templates, suggested first; Excel questionnaires that can be filled; `canExport`, `canOverride`, `pdfAvailable`), `POST /rfps/{id}/export/readiness {kind: proposal|questionnaire, templateId | fileId, includePdf, includeCompliance, includeRequirementText, values{token: text}}` (POST because of the values; nothing is generated), `POST /rfps/{id}/exports` (same body + `override{reason ≥ 10}`; 202, rendered by a job; 409 `export_blocked` / `export_not_possible`, 403 `override_not_permitted`), `GET /rfps/{id}/exports`, `GET /exports/{eid}`, `GET /exports/{eid}/download?format=docx|pdf|xlsx` (audited), `GET /exports/{eid}/preview` (outline), `POST /exports/{eid}/publish {name?}`, `POST /exports/{eid}/regenerate {override?}`, `DELETE /exports/{eid}` (soft). The questionnaire fill is `kind: questionnaire` on the same endpoints. Templates: `GET /export-templates?includeArchived&allVersions`, `POST /export-templates` (multipart `data` + `file`), `GET|PATCH /export-templates/{id}`, `GET|POST /export-templates/{id}/versions`, `GET|PUT /export-templates/{id}/manifest {version, sections[], placeholders[], boilerplate[], settings, accept}`, `POST /export-templates/{id}/reanalyse | activate | suggest-guidance`, `POST /export-templates/{id}/default {value}`, `POST /export-templates/{id}/archive {value}`, `GET /export-templates/{id}/preview | download`.
+
 ### 2.9 Chat
 | Method | Path | Purpose |
 |---|---|---|
@@ -149,7 +151,7 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | GET | `/analytics/win-loss?from=&to=&domain=` | Outcome stats from recorded outcomes |
 | GET/PATCH | `/settings/tenant` | Tenant settings |
 | CRUD | `/settings/eval-criteria[/{id}]`, POST `:distribute` | Criteria & pillars |
-| CRUD | `/settings/export-templates[/{id}]`, GET/PUT `/{id}/manifest`, POST `/{id}:reanalyse`, `:set-default`, `:activate` | Templates |
+| CRUD | `/settings/export-templates[/{id}]`, GET/PUT `/{id}/manifest`, POST `/{id}:reanalyse`, `:set-default`, `:activate` | Templates *(Phase 9: under `/export-templates`, see §2.8)* |
 | CRUD | `/users[/{id}]`, PUT `/users/{id}/domains` | Users + domain membership |
 | GET/PUT | `/permissions` | Role × permission matrix |
 | GET | `/audit?entity=&actor=&from=` | Audit viewer (Admin) |

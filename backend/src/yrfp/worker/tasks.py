@@ -403,3 +403,71 @@ def send_due_reminders(self: object) -> dict[str, int]:
         raise
     finally:
         db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.render_export", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def render_export(self: object, job_id: str) -> None:
+    """Phase 9: render one export version; failures are stored on the export (status failed, reason)."""
+    from yrfp.export import service as export_service
+
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        exp = export_service.run_export(
+            db, settings, get_storage(settings), get_ai_client(settings), uuid.UUID(job.payload["export_id"])
+        )
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_succeeded(db, job, {"status": exp.status, "pdf": exp.pdf_status})
+    except Exception as exc:
+        db.rollback()
+        log.warning("export_failed", job_id=job_id, error_type=type(exc).__name__)
+        from yrfp.models import Export
+
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            exp_row = db.get(Export, uuid.UUID(job.payload["export_id"]))
+            if exp_row is not None and exp_row.status in ("queued", "rendering"):
+                exp_row.status, exp_row.error = "failed", "The export could not be generated."
+                if exp_row.pdf_status == "pending":
+                    exp_row.pdf_status = "none"
+                db.commit()
+            jobs.mark_failed(db, job, type(exc).__name__)
+        raise
+    finally:
+        db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.template_guidance", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def template_guidance(self: object, job_id: str) -> None:
+    """Phase 9: AI guidance for an export template's chapters (skipped quietly when AI is off)."""
+    from yrfp.export import ai as export_ai
+    from yrfp.models import ExportTemplate
+
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        t = db.get(ExportTemplate, uuid.UUID(job.payload["template_id"]))
+        updated = 0
+        if t is not None and settings.ai_enabled:
+            updated = export_ai.suggest_guidance(db, get_ai_client(settings), t, job.created_by)
+            db.commit()
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_succeeded(db, job, {"updated": updated})
+    except Exception as exc:
+        db.rollback()
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_failed(db, job, type(exc).__name__)
+        raise
+    finally:
+        db.close()

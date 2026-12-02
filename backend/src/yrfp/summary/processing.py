@@ -161,3 +161,25 @@ def schedule_compliance(db: Session, *, tenant_id: uuid.UUID, run_id: uuid.UUID,
     )
     db.commit()
     return _enqueue(db, job, "assess_compliance")
+
+
+EXPORT_RENDER = "export_render"
+TEMPLATE_GUIDANCE = "template_guidance"
+
+
+def schedule_export(db: Session, *, tenant_id: uuid.UUID, export_id: uuid.UUID, user_id: uuid.UUID) -> Job:
+    """Phase 9: render an export version (DOCX + PDF, or the filled Excel questionnaire) on the default queue."""
+    job, _ = jobs.create_job(
+        db, tenant_id=tenant_id, type=EXPORT_RENDER, created_by=user_id, payload={"export_id": str(export_id)}
+    )
+    db.commit()
+    return _enqueue(db, job, "render_export")
+
+
+def schedule_template_guidance(db: Session, *, tenant_id: uuid.UUID, template_id: uuid.UUID, user_id: uuid.UUID) -> Job:
+    """Phase 9: AI guidance lines for a newly analysed export template (light tier, optional)."""
+    job, _ = jobs.create_job(
+        db, tenant_id=tenant_id, type=TEMPLATE_GUIDANCE, created_by=user_id, payload={"template_id": str(template_id)}
+    )
+    db.commit()
+    return _enqueue(db, job, "template_guidance")

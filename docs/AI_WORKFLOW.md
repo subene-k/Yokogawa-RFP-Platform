@@ -123,6 +123,8 @@ flowchart LR
 3. **Render (deterministic + AI only for `synthesise` sections):** fill placeholders; for each template section by fill mode — keep template content / placeholders only / synthesise from approved responses (AI, cited); append "Response to Customer Requirements" chapter (one heading per requirement, using the template's heading/body/table styles); optional compliance matrix; refresh TOC/fields; DOCX (+ PDF).
 4. **Fidelity tests:** golden-file comparison of styles, headers/footers, numbering, section breaks, images on Yokogawa sample templates (fictionalised).
 
+*Implemented in Phase 9 (D-080–D-086):* analysis is deterministic (headings by outline level, so custom heading styles work; placeholders `<<…>>`, `«…»`, `{{…}}`, `[[…]]` and tagged content controls in body, headers and footers; instructions to the author; binding suggestions); AI guidance per chapter is **on demand** (`template-analysis`, light tier). Readiness is deterministic and frozen in a snapshot. `synthesise` chapters use `export-synthesise` (standard tier, Sonnet 5.5) with only the RFP's **approved** answers of the mapped requirement types (all approved answers when none is mapped); no AI → template text kept and reported. Prices are never generated (commercial chapters default to "keep", optional). PDF: LibreOffice in the worker refreshes the table of contents first; the DOCX asks Word to refresh fields on opening. Golden tests run on three fictional masters (TMS, Blending, RSBM A1.1); the real Yokogawa masters are still needed (Q-23).
+
 ## 10. Evaluation plan
 
 | Skill | Dataset (from training packs, anonymised where needed) | Metrics | Initial gate (proposed) |

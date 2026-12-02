@@ -29,10 +29,12 @@ SKILL_TIERS: dict[str, Tier] = {
     "rfp-refine-response": "standard",
     "chat": "standard",
     "derive-key-dates": "standard",
+    "export-synthesise": "standard",  # Phase 9: export chapter written from approved answers, reviewed before sending
     # light: short descriptive or classification output
     "file-explainer": "light",
     "auto-tag": "light",
     "classify-section": "light",
+    "template-analysis": "light",  # Phase 9: one guidance line per template chapter
 }
 
 # Models that accept the server-side refusal fallback (beta ``server-side-fallback-2026-07-01``,

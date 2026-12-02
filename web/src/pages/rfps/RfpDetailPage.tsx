@@ -24,6 +24,7 @@ import { RequirementsTab } from './RequirementsTab'
 import { RfpSettingsTab } from './RfpSettingsTab'
 import { SummaryTab } from './SummaryTab'
 import { EditRfpModal } from './EditRfpModal'
+import { ExportTab } from './ExportTab'
 import { useRfp, useRfpAction } from './rfps.api'
 
 /** Typed as string: the RFP list route is generated from the navigation config. */
@@ -35,7 +36,7 @@ export const RFP_TABS = [
   { key: 'requirements', label: 'Requirements' },
   { key: 'assets', label: 'Assets' },
   { key: 'compliance', label: 'Compliance' },
-  { key: 'export', label: 'Export', phase: 9 },
+  { key: 'export', label: 'Export' },
   { key: 'chat', label: 'Chat' },
   { key: 'settings', label: 'Settings' },
 ] as const
@@ -81,6 +82,9 @@ export function RfpDetailPage() {
         </Tabs.Content>
         <Tabs.Content value="compliance">
           <ComplianceTab rfp={r} />
+        </Tabs.Content>
+        <Tabs.Content value="export">
+          <ExportTab rfp={r} />
         </Tabs.Content>
         <Tabs.Content value="chat">
           <ChatTab rfp={r} />

@@ -11,7 +11,7 @@ interface ModalProps {
   description?: string
   children: ReactNode
   footer?: ReactNode
-  size?: 'md' | 'lg'
+  size?: 'md' | 'lg' | 'xl'
 }
 
 /** Accessible modal dialog (focus trap, Escape to close, labelled by title). */
@@ -24,7 +24,7 @@ export function Modal({ open, onOpenChange, title, description, children, footer
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto',
             'rounded-lg bg-white shadow-xl focus:outline-none',
-            size === 'md' ? 'max-w-lg' : 'max-w-2xl',
+            size === 'md' ? 'max-w-lg' : size === 'lg' ? 'max-w-2xl' : 'max-w-5xl',
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">

@@ -18,8 +18,11 @@ from dataclasses import dataclass, field
 
 # Skills whose outputs may contain the original (un-masked) personal data.
 # Drafts may quote contact details from approved library content (Phase 5). Chat answers may quote the tender's
-# contact details to a user who can already open the tender (Phase 8, D-076).
-RESTORE_ALLOWED = frozenset({"rfp-summary", "file-explainer", "rfp-generator", "rfp-refine-response", "chat"})
+# contact details to a user who can already open the tender (Phase 8, D-076). Export chapters are written from the
+# RFP's own approved answers, which may contain contact details meant for the customer (Phase 9).
+RESTORE_ALLOWED = frozenset(
+    {"rfp-summary", "file-explainer", "rfp-generator", "rfp-refine-response", "chat", "export-synthesise"}
+)
 
 _INVISIBLE = re.compile("[​-‏‪-‮⁠-⁤﻿]")
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")

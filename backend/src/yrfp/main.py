@@ -19,6 +19,9 @@ from yrfp.core.middleware import CSRFMiddleware, RequestContextMiddleware, Secur
 from yrfp.domains.router import router as domains_router
 from yrfp.drafting.router import rfp_router as drafting_rfp_router
 from yrfp.drafting.router import section_router as drafting_section_router
+from yrfp.export.router import rfp_router as export_rfp_router
+from yrfp.export.router import router as export_router
+from yrfp.export.router import templates_router as export_templates_router
 from yrfp.health.router import router as health_router
 from yrfp.home.router import router as home_router
 from yrfp.iam.router import router as iam_router
@@ -81,6 +84,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         compliance_router,
         collab_router,
         chat_router,
+        export_templates_router,
+        export_rfp_router,
+        export_router,
         proposal_types_router,
         rfps_router,
     ):

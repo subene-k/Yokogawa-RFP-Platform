@@ -236,6 +236,33 @@ def test_anthropic_provider_refusal_and_truncation() -> None:
     assert exc2.value.code == "output_truncated"
 
 
+def _raising_client(exc: Exception) -> Any:
+    def stream(**kw: Any) -> Any:
+        raise exc
+
+    return SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=stream)))
+
+
+def test_anthropic_provider_error_details() -> None:
+    import anthropic
+    import httpx
+
+    resp = httpx.Response(400, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": "Your credit balance is too low."}}
+    no_credit = _raising_client(anthropic.BadRequestError("x", response=resp, body=body))
+    with pytest.raises(ProviderError) as exc:
+        AnthropicProvider("k", client=no_credit).complete(_call())
+    assert exc.value.code == "provider_no_credit" and "run out of credit" in exc.value.detail
+    # An error inside a stream arrives with HTTP 200: overloaded is reported as retryable, others with their type.
+    ok = httpx.Response(200, request=resp.request)
+    for kind, code, status in (("overloaded_error", "provider_overloaded", 503), ("api_error", "provider_error", 502)):
+        err = anthropic.APIStatusError("x", response=ok, body={"error": {"type": kind, "message": "Internal"}})
+        with pytest.raises(ProviderError) as exc2:
+            AnthropicProvider("k", client=_raising_client(err)).complete(_call())
+        assert (exc2.value.code, exc2.value.status) == (code, status)
+    assert "api_error" in exc2.value.detail
+
+
 def test_pricing() -> None:
     assert cost_usd("claude-opus-5-5", 1_000_000, 0) == 4.0
     assert cost_usd("claude-opus-5-5", 0, 0, cache_read=1_000_000) == 0.2
@@ -528,3 +555,26 @@ def test_mock_chat_cites_one_source_per_kind() -> None:
     assert [p["citations"] for p in out["paragraphs"]] == [["P1"], ["L1"], []]
     assert "Overfill protection shall be SIL 2" in out["paragraphs"][0]["text"]
     assert mock_chat([{"type": "text", "text": "QUESTION: ?"}])["found"] is False
+
+
+def test_phase9_export_skills_tiers_restore_and_mocks() -> None:
+    from yrfp_gateway.models import SKILL_TIERS
+    from yrfp_gateway.providers import mock_synthesis, mock_template_guidance
+
+    assert SKILL_TIERS["template-analysis"] == "light" and SKILL_TIERS["export-synthesise"] == "standard"
+    assert "export-synthesise" in policy.RESTORE_ALLOWED and "template-analysis" not in policy.RESTORE_ALLOWED
+
+    def doc(label: str, text: str) -> dict[str, Any]:
+        return {"type": "text", "text": f'<document label="{label}" title="x">\n{text}</document>'}
+
+    guidance = mock_template_guidance(
+        [doc("TEMPLATE", "1. Executive Summary [fill mode: synthesise]\n2. Scope of Supply [fill mode: keep]")]
+    )
+    assert [s["ordinal"] for s in guidance["sections"]] == [1, 2]
+    synth = mock_synthesis(
+        [doc("ANSWERS", "[[A1]] 1.1 Redundancy\nDual controllers. More.\n\n[[A2]] 2 Training\nFive days.")]
+    )
+    assert (
+        synth["paragraphs"][0].startswith("[MOCK synthesis]")
+        and "- 1.1 Redundancy: Dual controllers." in synth["paragraphs"]
+    )

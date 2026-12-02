@@ -22,7 +22,7 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 |---|---|---|---|---|
 | Q-08 | **Workflow reconciliation.** Brief's 17 steps vs Emplay: in Emplay the domain is not chosen at creation, assignment is per section (not per RFP), there is no explicit submit endpoint visible, compliance runs only after everything is drafted, and export requires "drafted" but not "approved". Adopt brief's order with Emplay mechanics + explicit submit/approve? Include pre-bid TQ loop and post-bid clarification rounds? | Yes; TQ/clarification rounds as later enhancement | SA / Y | OQ-BR-01, G-07 |
 | Q-09 | **Approvals:** in-app reviewer approval, or record external approval decisions only (Scopewright notes)? Is the Approver role used? May Admins approve? Self-approval ban with optional per-domain exception? | In-app approval; self-approval banned; Admin cannot approve by default | Y | FA-08, OQ-BR-06, RP-02–04 |
-| Q-10 | **Export gate:** block until all approved (with audited override), or warn only (Emplay)? | Block + audited override | Y | FA-09 |
+| Q-10 | *(Phase 9: default implemented, D-083)* **Export gate:** block until all approved (with audited override), or warn only (Emplay)? | Block + audited override | Y | FA-09 |
 | Q-11 | **Revision handling:** spec revisions R0–R4 and addenda that supersede clauses — track per-clause changes and precedence? Labelling R0 vs Rev 0; per chapter or per package? | Flag changed sections on addendum upload | Y | OQ-RSBM-15, AI_WORKFLOW §4 |
 | Q-12 | **Multilingual:** must Russian/Vietnamese/Korean sources be translated? Any non-English outputs? | Read/search multilingual; English outputs | Y-D / Y-R | OQ-BR-16, OQ-DES-10, OQ-RSBM-12 |
 | Q-13 | **Drawings/scans:** extract content (I/O counts, interfaces) or keep as reference only? OCR/vision budget? | Reference + OCR; vision on demand | Y | OQ-RSBM-11, OQ-DES-09 |
@@ -45,10 +45,10 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 
 | ID | Question | Proposed default | Owner | Refs |
 |---|---|---|---|---|
-| Q-23 | **Templates:** provide Word masters — RSBM A1.1/system descriptions/cover+ToC and standard exclusions; DES TLS (TMS) / AMB (Blending) masters or confirm "clone latest proposal" | Use fictionalised copies of Emplay's two Yokogawa templates | Y-R / Y-D | OQ-RSBM-05, OQ-DES-05 |
-| Q-24 | **Output packaging:** single DOCX vs per-chapter documents + PDF package; fill customer XLSX questionnaires/compliance sheets in place; branding | DOCX first; XLSX fill-in-place in Phase 9 | Y | OQ-RSBM-10 |
-| Q-25 | **Commercial/pricing:** fully out, or checklist/boilerplate only? Priced vs unpriced versions; restricted RSBM commercial sections | Out of scope; restricted section flag supported | Y | FA-11, OQ-RSBM-09, OQ-DES-08, RP-09 |
-| Q-26 | **DES intra-group flow:** generate the Yokogawa (YEA) → affiliate internal quote, the customer-facing document, or both? Strip internal notes/responsibility matrix how? | Customer-facing document; internal-note flag stripped at export | Y-D | FA-10, OQ-DES-06, OQ-DES-07 |
+| Q-23 | *(Phase 9 proceeds on the default, D-080; still open, see Q-56)* **Templates:** provide Word masters — RSBM A1.1/system descriptions/cover+ToC and standard exclusions; DES TLS (TMS) / AMB (Blending) masters or confirm "clone latest proposal" | Use fictionalised copies of Emplay's two Yokogawa templates | Y-R / Y-D | OQ-RSBM-05, OQ-DES-05 |
+| Q-24 | *(Phase 9: DOCX + PDF and Excel fill-in-place implemented, D-085/D-086; packages see Q-59)* **Output packaging:** single DOCX vs per-chapter documents + PDF package; fill customer XLSX questionnaires/compliance sheets in place; branding | DOCX first; XLSX fill-in-place in Phase 9 | Y | OQ-RSBM-10 |
+| Q-25 | *(Phase 9: prices never generated; commercial chapters kept as in the template, D-082)* **Commercial/pricing:** fully out, or checklist/boilerplate only? Priced vs unpriced versions; restricted RSBM commercial sections | Out of scope; restricted section flag supported | Y | FA-11, OQ-RSBM-09, OQ-DES-08, RP-09 |
+| Q-26 | *(Phase 9: customer-facing document; comments and instructions stripped, D-082)* **DES intra-group flow:** generate the Yokogawa (YEA) → affiliate internal quote, the customer-facing document, or both? Strip internal notes/responsibility matrix how? | Customer-facing document; internal-note flag stripped at export | Y-D | FA-10, OQ-DES-06, OQ-DES-07 |
 | Q-27 | **Engineering artefacts:** I/O summary, BOM, architecture diagram in pilot scope (RSBM A2–A4; late-Nov re-prioritisation of architecture diagram and Basis & Assumptions)? | Out of MVP; Basis & Assumptions via template section | Y-R / Y-D | OQ-RSBM-04 |
 
 ## 5. Later-phase scope decisions
@@ -126,3 +126,12 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 |---|---|---|---|---|
 | Q-54 | ~~**Chat answer quality on real tenders**~~ **Resolved 2 Dec 2026: yes** (run at the start of Phase 9; results to be marked by you). the CI evaluation checks retrieval only (fictional tender, recall@3). Should we run the 30-question answer evaluation (AI_WORKFLOW §10) on two real DES tenders with live AI (cost about $1–2), with you marking answers right / wrong? | Yes, on two tenders you pick | Y | D-075 |
 | Q-55 | **Chat privacy:** threads are private; nobody (not even Admin) can read others' chats unless `view_all_chat_threads` is switched on. Keep this default? | Keep | Y | D-077 |
+
+## 14. Raised in Phase 9
+
+| ID | Question | Proposed default | Owner | Refs |
+|---|---|---|---|---|
+| Q-56 | **Real Word masters** (Q-23 is still open): please provide the current DES TLS (TMS) and AMB (Blending) masters and the RSBM A1.1 / chapter masters, so the fidelity tests can run on them (fictionalised copies are enough). Phase 9 uses three fictional masters modelled on the training-pack proposals. | One master per proposal type | Y-R / Y-D | D-080, Q-23 |
+| Q-57 | **AI-written chapters in customer documents:** chapters marked "write from answers" (e.g. Executive Summary, Scope of Supply) are written by AI from approved answers only, and the bid team reviews the document before sending it. Keep this, or allow only human text in exports? | Keep (the template manager decides per chapter) | Y | D-084 |
+| Q-58 | **PDF rendition:** the PDF is produced with LibreOffice; fonts and line breaks can differ slightly from Word. Acceptable for the pilot, or must the PDF come from Word (for example a Microsoft 365 conversion service)? | Acceptable for the pilot; final PDFs saved from Word | Y-IT | D-086 |
+| Q-59 | **Per-chapter packages** (RSBM: one document + PDF per chapter, zipped) and **priced / unpriced variants** (Q-24, Q-25) are not built in Phase 9. Needed for the pilot? | Later; one document per export | Y-R | Q-24, Q-25 |

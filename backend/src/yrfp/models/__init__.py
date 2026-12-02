@@ -12,6 +12,7 @@ from yrfp.models.compliance import (
     SectionEvidence,
 )
 from yrfp.models.documents import AiCall, DocumentPage, RfpSummary
+from yrfp.models.export import Export, ExportTemplate, TemplatePlaceholder, TemplateSection
 from yrfp.models.iam import AppRole, DomainMembership, Permission, RolePermission, User, UserSession
 from yrfp.models.jobs import Job
 from yrfp.models.library import (
@@ -56,6 +57,8 @@ __all__ = [
     "DomainMembership",
     "DraftRun",
     "DueReminder",
+    "Export",
+    "ExportTemplate",
     "ExtractionFinding",
     "ExtractionRun",
     "ExtractionSnapshot",
@@ -86,6 +89,8 @@ __all__ = [
     "SectionResponse",
     "TagDimension",
     "TagValue",
+    "TemplatePlaceholder",
+    "TemplateSection",
     "Tenant",
     "TenantSettings",
     "User",

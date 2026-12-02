@@ -86,6 +86,12 @@ class AnthropicProvider:
             with self.client.beta.messages.stream(**params) as stream:
                 message = stream.get_final_message()
         except anthropic.BadRequestError as exc:
+            if "credit balance" in _error_info(exc)[1].lower():
+                raise ProviderError(
+                    502,
+                    "provider_no_credit",
+                    "The AI provider account has run out of credit. Ask your administrator to top it up.",
+                ) from exc
             raise ProviderError(
                 502, "provider_bad_request", f"The AI provider rejected the request: {exc.message}"
             ) from exc
@@ -98,7 +104,13 @@ class AnthropicProvider:
         except anthropic.RateLimitError as exc:
             raise ProviderError(429, "provider_rate_limited", "The AI provider is rate limiting requests.") from exc
         except anthropic.APIStatusError as exc:
-            raise ProviderError(502, "provider_error", f"AI provider error ({exc.status_code}).") from exc
+            # Errors that arrive inside a stream carry HTTP 200; the error type tells what happened (no content).
+            kind, msg = _error_info(exc)
+            if kind == "overloaded_error":
+                raise ProviderError(503, "provider_overloaded", "The AI provider is overloaded. Try again.") from exc
+            raise ProviderError(
+                502, "provider_error", f"AI provider error ({exc.status_code}, {kind}): {msg}"[:300]
+            ) from exc
         except anthropic.APIConnectionError as exc:
             raise ProviderError(503, "provider_unreachable", "The AI provider could not be reached.") from exc
 
@@ -123,6 +135,15 @@ class AnthropicProvider:
             cache_write_tokens=cache_write,
             cost_usd=cost_usd(message.model, u.input_tokens, u.output_tokens, cache_read, cache_write),
         )
+
+
+def _error_info(exc: Exception) -> tuple[str, str]:
+    """Error type and provider message from an Anthropic API error body (never request content)."""
+    body = getattr(exc, "body", None)
+    err = body.get("error") if isinstance(body, dict) else None
+    if isinstance(err, dict):
+        return str(err.get("type") or "unknown"), str(err.get("message") or "")
+    return "unknown", str(getattr(exc, "message", "") or "")
 
 
 def _placeholder(schema: dict[str, Any]) -> Any:
@@ -301,6 +322,30 @@ def mock_chat(content: list[dict[str, Any]]) -> dict[str, Any]:
     return {"paragraphs": paras, "found": True}
 
 
+_OUTLINE_LINE = re.compile(r"^(\d+)\. (.+?) \[fill mode", re.MULTILINE)
+_ANSWER_BLOCK = re.compile(r"\[\[(A\d+)\]\] ([^\n]*)\n([^\n]*)")
+
+
+def mock_template_guidance(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for template analysis: one guidance line per chapter, from its title."""
+    return {
+        "sections": [
+            {"ordinal": int(m.group(1)), "guidance": f"[MOCK guidance] Describe {m.group(2).strip().lower()}."}
+            for m in _OUTLINE_LINE.finditer(_doc(content, "TEMPLATE"))
+        ]
+    }
+
+
+def mock_synthesis(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for chapter synthesis: one paragraph naming the answers used, then their first sentences."""
+    blocks = _ANSWER_BLOCK.findall(_doc(content, "ANSWERS"))
+    paras = [f"[MOCK synthesis] This chapter summarises {len(blocks)} approved answer(s)."]
+    for _, name, text in blocks[:5]:
+        first = " ".join(text.split()).split(". ")[0].rstrip(".")[:200]
+        paras.append(f"- {name.strip()}: {first}.")
+    return {"paragraphs": paras}
+
+
 def mock_refine(content: list[dict[str, Any]]) -> dict[str, Any]:
     """Stand-in for refinement: keeps the current paragraphs and their citations and marks the instruction."""
     instruction = _instruction(content).split("INSTRUCTION:", 1)[-1].strip().splitlines()[0][:80]
@@ -389,6 +434,10 @@ class MockProvider:
             text = json.dumps(mock_refine(call.content))
         elif call.skill == "assess-compliance" and "items" in props and call.json_schema is not None:
             text = json.dumps(mock_compliance(call.content, call.json_schema))
+        elif call.skill == "template-analysis" and "sections" in props:
+            text = json.dumps(mock_template_guidance(call.content))
+        elif call.skill == "export-synthesise" and "paragraphs" in props:
+            text = json.dumps(mock_synthesis(call.content))
         elif call.skill == "auto-tag" and call.json_schema is not None:
             text = json.dumps(mock_tags(call.content, call.json_schema))
         elif call.json_schema is not None:
