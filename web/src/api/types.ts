@@ -130,3 +130,11 @@ export type Evidence = S['EvidenceOut']
 export type SectionEvidence = S['SectionEvidenceOut']
 export type EvidenceSummary = S['EvidenceSummary']
 export type SectionCompliance = S['SectionComplianceOut']
+
+// ---- Phase 7: assignments, notifications, audit
+export type Assignments = S['AssignmentsOut']
+export type AssignmentRow = S['AssignmentRow']
+export type ReviewHistoryItem = S['ReviewHistoryItem']
+export type NotificationItem = S['NotificationOut']
+export type Notifications = S['NotificationsOut']
+export type AuditEvent = S['AuditEventOut']

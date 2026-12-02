@@ -371,3 +371,18 @@ def assess_compliance(self: object, job_id: str) -> None:
             jobs.mark_failed(db, job, type(exc).__name__)
     finally:
         db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.send_notification_emails", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def send_notification_emails(self: object) -> None:
+    """Phase 7: deliver pending notification e-mails (SMTP); outcome stored on each notification."""
+    from yrfp.collab import mailer
+
+    db = session_factory()()
+    try:
+        mailer.send_pending(db, get_settings())
+    except Exception as exc:  # noqa: BLE001 - rows stay pending and go out with the next batch
+        log.warning("notification_email_batch_failed", error_type=type(exc).__name__)
+        db.rollback()
+    finally:
+        db.close()

@@ -124,7 +124,7 @@ function TenantSettingsForm({ initial }: { initial: TenantSettings }) {
         </Card>
 
         <Card>
-          <CardHeader title="Email & links" description="Outgoing notification emails are enabled in a later phase." />
+          <CardHeader title="Email & links" description="Notification e-mails (assignments, review requests, approvals, comments) use these sender details. In-app notifications are always on." />
           <CardBody className="grid gap-5 md:grid-cols-3">
             <Field label="Sender display name" error={fieldErrors.senderName}>
               {(id, d) => <Input id={id} aria-describedby={d} value={form.senderName ?? ''} onChange={(e) => set('senderName', e.target.value)} />}

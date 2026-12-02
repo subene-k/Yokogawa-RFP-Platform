@@ -760,7 +760,9 @@ def _ensure_team(db: Session, principal: Principal, rfp: Rfp, user: User, role: 
     )
 
 
-def _assign(db: Session, principal: Principal, rfp: Rfp, s: Section, user: User, role: str) -> bool:
+def _assign(
+    db: Session, principal: Principal, rfp: Rfp, s: Section, user: User, role: str, *, notify_user: bool = True
+) -> bool:
     existing = db.get(SectionAssignee, (s.id, user.id, role))
     if existing is not None:
         return False
@@ -776,6 +778,20 @@ def _assign(db: Session, principal: Principal, rfp: Rfp, s: Section, user: User,
     _ensure_team(db, principal, rfp, user, role)
     db.add(SectionAssignee(section_id=s.id, user_id=user.id, role=role, assigned_by=principal.user_id))
     _audit(db, principal, rfp, "section.assign", s.id, before=before, after={"user": str(user.id), "role": role})
+    from yrfp.collab import notify  # Phase 7
+
+    if not notify_user:
+        return True
+    notify.notify(
+        db,
+        rfp=rfp,
+        user_ids=[user.id],
+        kind="section_assigned",
+        title=f"Assigned as {role}: {s.path} {s.name}",
+        body=f'You were assigned in "{rfp.title}".',
+        section=s,
+        actor_id=principal.user_id,
+    )
     return True
 
 
@@ -944,6 +960,9 @@ def _review(
             section_id=s.id, response_id=response_id, action=action, actor_id=principal.user_id, comment=comment
         )
     )
+    from yrfp.collab import notify  # Phase 7: review requests, approvals, change requests
+
+    notify.on_review(db, rfp, s, action, principal.user_id, comment)
 
 
 def submit(db: Session, principal: Principal, section_id: uuid.UUID) -> SectionDetail:
@@ -1069,6 +1088,19 @@ def add_comment(db: Session, principal: Principal, section_id: uuid.UUID, body: 
     db.add(c)
     db.flush()
     _audit(db, principal, rfp, "section.comment", s.id, after={"comment": str(c.id)})
+    from yrfp.collab import notify  # Phase 7: everyone working on the section, and the answer's author
+
+    people = notify.section_people(db, s.id, ("owner", "contributor", "reviewer"))
+    notify.notify(
+        db,
+        rfp=rfp,
+        user_ids=[*people, notify.answer_author(db, s.id)],
+        kind="comment_added",
+        title=f"New comment: {s.path} {s.name}",
+        body=c.body[:500],
+        section=s,
+        actor_id=principal.user_id,
+    )
     db.commit()
     return _comment_out(c, _users(db, [c.author_id]))
 

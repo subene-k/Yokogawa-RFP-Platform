@@ -35,6 +35,7 @@ import {
 import { useLibraryMatches } from '@/pages/library/library.api'
 import { useAssignableUsers, useRfp } from './rfps.api'
 import { EvidenceCard, SectionComplianceCard } from './SectionCompliance'
+import { RequestReviewCard } from '@/pages/collab/ReviewCards'
 
 /** Emplay section detail: outline, requirement text from the RFP, response versions, review, assignees. */
 export function SectionDetailPage() {
@@ -127,6 +128,7 @@ function SectionView({ rfpId, d }: { rfpId: string; d: SectionDetail }) {
         </div>
         <div className="space-y-4">
           <AssigneesCard rfpId={rfpId} d={d} />
+          <RequestReviewCard rfpId={rfpId} d={d} />
           {s.nodeKind === 'leaf' && s.nodeRole === 'requirement' && <SectionComplianceCard rfpId={rfpId} sectionId={s.id} />}
           {s.nodeKind === 'leaf' && <EvidenceCard rfpId={rfpId} sectionId={s.id} />}
         </div>

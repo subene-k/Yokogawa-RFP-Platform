@@ -1,6 +1,7 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
 from yrfp.models.audit import AuditEvent
+from yrfp.models.collab import Notification
 from yrfp.models.compliance import (
     ComplianceRow,
     ComplianceRun,
@@ -60,6 +61,7 @@ __all__ = [
     "LibraryItemProposalType",
     "LibraryItemTag",
     "LibraryPage",
+    "Notification",
     "Permission",
     "ProposalType",
     "ResponseCitation",

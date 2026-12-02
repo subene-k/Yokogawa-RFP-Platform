@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API with credentials (CORS + CSRF origin check)
     allowed_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     public_base_url: str = "http://localhost:5173"
+    # Phase 7 notification e-mail (SMTP). No host = in-app notifications only (e-mails are marked "skipped").
+    smtp_host: str | None = None
+    smtp_port: int = 25
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = False
+    mail_from: str = "rfp-platform@localhost"
 
     # Authentication
     local_login_enabled: bool = False

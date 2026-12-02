@@ -13,6 +13,9 @@ const RUN = Date.now().toString(36)
 // when earlier runs left similar content in the library.
 const TERM = `Zentrix${RUN}`
 
+// Checks the mock provider's deterministic answers ([MOCK ...] text, fixed verdicts): run with E2E_AI=mock against a
+// stack started with YRFP_GW_PROVIDER=mock. Skipped against a live-AI stack (also avoids billed calls).
+test.skip(process.env.E2E_AI !== 'mock', 'Needs the mock AI provider: set E2E_AI=mock and YRFP_GW_PROVIDER=mock')
 test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from infra/docker/.env)')
 
 async function signIn(page: Page) {

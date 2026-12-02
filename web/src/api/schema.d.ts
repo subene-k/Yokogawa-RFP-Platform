@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assignments */
+        get: operations["assignments_api_v1_assignments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assignments/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reassign */
+        post: operations["reassign_api_v1_assignments_reassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -13,6 +47,43 @@ export interface paths {
         };
         /** List Audit */
         get: operations["list_audit_api_v1_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Actions
+         * @description Distinct action names (for the viewer's filter list).
+         */
+        get: operations["audit_actions_api_v1_audit_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Audit */
+        get: operations["export_audit_api_v1_audit_export_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -561,6 +632,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notifications */
+        get: operations["notifications_api_v1_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read_api_v1_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissions": {
         parameters: {
             query?: never;
@@ -1085,6 +1190,23 @@ export interface paths {
         put?: never;
         /** Restore Rfp */
         post: operations["restore_rfp_api_v1_rfps__rfp_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfps/{rfp_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review History */
+        get: operations["review_history_api_v1_rfps__rfp_id__reviews_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1623,6 +1745,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{section_id}/request-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Review */
+        post: operations["request_review_api_v1_sections__section_id__request_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{section_id}/responses": {
         parameters: {
             query?: never;
@@ -1862,6 +2001,23 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** AssignedSection */
+        AssignedSection: {
+            /** Due */
+            due: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Path */
+            path: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string | null;
+        };
         /** AssigneeOut */
         AssigneeOut: {
             /**
@@ -1872,6 +2028,51 @@ export interface components {
             /** Role */
             role: string;
             user: components["schemas"]["UserBrief"];
+        };
+        /** AssignmentRow */
+        AssignmentRow: {
+            /** Approved */
+            approved: number;
+            /** Canreassign */
+            canReassign: boolean;
+            /** Customer */
+            customer: string | null;
+            /** Domaincode */
+            domainCode: string | null;
+            /** Drafted */
+            drafted: number;
+            /** Nextdue */
+            nextDue: string | null;
+            /** Overdue */
+            overdue: number;
+            /** Reviewqueue */
+            reviewQueue: number;
+            /** Rfpdue */
+            rfpDue: string | null;
+            /** Rfpid */
+            rfpId: string;
+            /** Rfptitle */
+            rfpTitle: string;
+            /** Roles */
+            roles: string[];
+            /** Sections */
+            sections: components["schemas"]["AssignedSection"][];
+            /** Total */
+            total: number;
+            user: components["schemas"]["UserBrief"];
+        };
+        /** AssignmentsOut */
+        AssignmentsOut: {
+            /** Customers */
+            customers: string[];
+            /** Rfps */
+            rfps: components["schemas"]["Option"][];
+            /** Rows */
+            rows: components["schemas"]["AssignmentRow"][];
+            /** Totalrows */
+            totalRows: number;
+            /** Users */
+            users: components["schemas"]["Option"][];
         };
         /** AuditEventOut */
         AuditEventOut: {
@@ -1894,6 +2095,8 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
+            /** Domaincode */
+            domainCode: string | null;
             /** Entityid */
             entityId: string | null;
             /** Entitytype */
@@ -2648,6 +2851,21 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MarkReadIn */
+        MarkReadIn: {
+            /**
+             * All
+             * @default false
+             */
+            all: boolean;
+            /** Ids */
+            ids?: string[] | null;
+        };
+        /** MarkedOut */
+        MarkedOut: {
+            /** Marked */
+            marked: number;
+        };
         /** MatchOut */
         MatchOut: {
             /** Chunkid */
@@ -2723,6 +2941,45 @@ export interface components {
             /** Role */
             role: string;
             user: components["schemas"]["UserBrief"];
+        };
+        /** NotificationOut */
+        NotificationOut: {
+            actor: components["schemas"]["UserBrief"] | null;
+            /** Body */
+            body: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Link */
+            link: string | null;
+            /** Read */
+            read: boolean;
+            /** Rfpid */
+            rfpId: string | null;
+            /** Title */
+            title: string;
+        };
+        /** NotificationsOut */
+        NotificationsOut: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Total */
+            total: number;
+            /** Unread */
+            unread: number;
+        };
+        /** Option */
+        Option: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /** OutcomeRequest */
         OutcomeRequest: {
@@ -2908,10 +3165,33 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** ReassignIn */
+        ReassignIn: {
+            /** Fromuserid */
+            fromUserId: string;
+            /** Rfpid */
+            rfpId: string;
+            /** Sectionids */
+            sectionIds?: string[] | null;
+            /** Touserid */
+            toUserId: string;
+        };
+        /** ReassignOut */
+        ReassignOut: {
+            /** Moved */
+            moved: number;
+        };
         /** RefineIn */
         RefineIn: {
             /** Instruction */
             instruction: string;
+        };
+        /** RequestReviewIn */
+        RequestReviewIn: {
+            /** Message */
+            message?: string | null;
+            /** Userid */
+            userId: string;
         };
         /** RequirementStats */
         RequirementStats: {
@@ -3005,6 +3285,27 @@ export interface components {
         RestoreIn: {
             /** Sectionids */
             sectionIds?: string[];
+        };
+        /** ReviewHistoryItem */
+        ReviewHistoryItem: {
+            /** Action */
+            action: string;
+            actor: components["schemas"]["UserBrief"] | null;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Id */
+            id: string;
+            /** Sectionid */
+            sectionId: string;
+            /** Sectionname */
+            sectionName: string;
+            /** Sectionpath */
+            sectionPath: string;
         };
         /** ReviewIn */
         ReviewIn: {
@@ -3909,12 +4210,86 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    assignments_api_v1_assignments_get: {
+        parameters: {
+            query?: {
+                domain?: string | null;
+                rfpId?: string | null;
+                /** @description user id or "me" */
+                assignee?: string | null;
+                customer?: string | null;
+                role?: ("owner" | "contributor" | "reviewer") | null;
+                overdue?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reassign_api_v1_assignments_reassign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReassignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_api_v1_audit_get: {
         parameters: {
             query?: {
                 entityType?: string | null;
                 entityId?: string | null;
                 action?: string | null;
+                actor?: string | null;
+                domain?: string | null;
+                from?: string | null;
+                to?: string | null;
                 page?: number;
                 pageSize?: number;
             };
@@ -3931,6 +4306,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_actions_api_v1_audit_actions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    export_audit_api_v1_audit_export_csv_get: {
+        parameters: {
+            query?: {
+                entityType?: string | null;
+                action?: string | null;
+                actor?: string | null;
+                domain?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -4986,6 +5417,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DimensionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notifications_api_v1_notifications_get: {
+        parameters: {
+            query?: {
+                unreadOnly?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read_api_v1_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedOut"];
                 };
             };
             /** @description Validation Error */
@@ -6129,6 +6626,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfpDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_history_api_v1_rfps__rfp_id__reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewHistoryItem"][];
                 };
             };
             /** @description Validation Error */
@@ -7288,6 +7816,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SectionDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_review_api_v1_sections__section_id__request_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

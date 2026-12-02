@@ -257,6 +257,16 @@ Matrix guardrails: `users.manage`, `domains.manage`, `settings.manage`, `library
 | Compliance vocabularies | `manage_settings` |
 | Export the matrix | Anyone who can see the RFP (audited) |
 
+## 4.7 As implemented in Phase 7 (assignments, notifications, audit)
+
+| Action | Who (server-side) |
+|---|---|
+| Assignments page | Everyone; rows only for RFPs they can see |
+| Reassign work | RFP owner or `assign_sections` / `manage_rfps`; target must be in the RFP's domain |
+| Request a review on a section | Section owner / contributor, or whoever can assign |
+| Notifications | Each user sees and marks only their own |
+| Audit viewer and CSV export | `view_audit` (Admin) |
+
 ## 5. Enforcement rules
 
 1. **Backend is the only authority.** UI hiding is cosmetic. Every API route declares its permission key; a startup test fails if any business route lacks one.

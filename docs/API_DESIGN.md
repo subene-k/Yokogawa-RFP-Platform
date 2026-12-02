@@ -151,7 +151,7 @@ Status: **Phase 0 proposal.** The resource model deliberately mirrors the Emplay
 | CRUD | `/users[/{id}]`, PUT `/users/{id}/domains` | Users + domain membership |
 | GET/PUT | `/permissions` | Role × permission matrix |
 | GET | `/audit?entity=&actor=&from=` | Audit viewer (Admin) |
-| GET/PATCH | `/notifications` | In-app notifications |
+| GET/PATCH | `/notifications` | In-app notifications *(Phase 7: `GET /notifications?unreadOnly&limit&offset`, `POST /notifications/read {ids | all}`; also `GET /assignments?domain&rfpId&assignee=me|id&customer&role&overdue`, `POST /assignments/reassign`, `POST /sections/{sid}/request-review`, `GET /rfps/{id}/reviews`, `GET /audit?action&entityType&actor&domain&from&to`, `GET /audit/actions`, `GET /audit/export.csv`)* |
 | POST | `/feedback` | Send feedback |
 | GET | `/jobs/{id}`, GET `/events` (SSE) | Jobs & progress |
 

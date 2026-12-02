@@ -13,6 +13,9 @@ const RUN = Date.now().toString(36)
 const REVIEWER_EMAIL = `e2e.reviewer.${RUN}@example.com`
 const REVIEWER_PASSWORD = `E2e-${RUN}-Review-9x!`
 
+// Checks the mock provider's deterministic answers ([MOCK ...] text, fixed verdicts): run with E2E_AI=mock against a
+// stack started with YRFP_GW_PROVIDER=mock. Skipped against a live-AI stack (also avoids billed calls).
+test.skip(process.env.E2E_AI !== 'mock', 'Needs the mock AI provider: set E2E_AI=mock and YRFP_GW_PROVIDER=mock')
 test.skip(!ADMIN_PASSWORD, 'Set E2E_ADMIN_PASSWORD (dev admin password from infra/docker/.env)')
 
 /** Fictional multi-page PDF: one text line per entry, one page per array. */

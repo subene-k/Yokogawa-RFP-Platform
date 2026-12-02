@@ -24,6 +24,12 @@ x-api-env: &api-env
   YRFP_AI_ENABLED: ${YRFP_AI_ENABLED:-false}
   # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap.
   YRFP_AI_DAILY_BUDGET_USD: ${YRFP_AI_DAILY_BUDGET_USD:-20}
+  # Phase 7 notification e-mail. Dev default: the local Mailpit test mailbox (http://127.0.0.1:8025); production
+  # sets a real SMTP relay. Empty YRFP_SMTP_HOST = in-app notifications only.
+  YRFP_SMTP_HOST: ${YRFP_SMTP_HOST-mailpit}
+  YRFP_SMTP_PORT: ${YRFP_SMTP_PORT:-1025}
+  YRFP_SMTP_STARTTLS: ${YRFP_SMTP_STARTTLS:-false}
+  YRFP_MAIL_FROM: ${YRFP_MAIL_FROM:-rfp-platform@localhost}
 
 services:
   postgres:
@@ -149,6 +155,12 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       api: { condition: service_healthy }
+
+  # Dev-only test mailbox: catches notification e-mails (nothing leaves the machine). UI: http://127.0.0.1:8025
+  mailpit:
+    restart: unless-stopped
+    image: axllent/mailpit:v1.21.0
+    ports: ["127.0.0.1:8025:8025"]
 
 volumes:
   models:

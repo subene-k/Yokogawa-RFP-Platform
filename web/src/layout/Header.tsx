@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { Avatar, Badge } from '@/components/ui/Badge'
 import { initials } from '@/lib/cn'
 import { allLeaves } from './navigation'
+import { NotificationBell } from './NotificationBell'
 
 function useSectionTitle(): string {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -40,6 +41,7 @@ export function Header() {
             ))
           )}
         </div>
+        <NotificationBell />
         <span className="hidden text-sm text-muted sm:inline">Welcome back, {firstName}</span>
         <Menu.Root>
           <Menu.Trigger className="rounded-full" aria-label="Account menu">

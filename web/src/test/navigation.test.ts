@@ -12,7 +12,7 @@ describe('navigation', () => {
     ])
     expect(allLeaves().map((l) => l.label)).toEqual([
       'Home', 'RFPs', 'Content Library', 'Assignments', 'Usage and Impact', 'Win-Loss Analysis',
-      'Export Templates', 'RFP Eval Instructions', 'Manage Users', 'Tenant Settings', 'Tag Vocabulary',
+      'Export Templates', 'RFP Eval Instructions', 'Manage Users', 'Tenant Settings', 'Tag Vocabulary', 'Audit Log',
     ])
   })
 
@@ -20,7 +20,7 @@ describe('navigation', () => {
     expect(labels(() => true)).toEqual([
       'Home', 'RFPs', 'Content Library', 'Assignments',
       'Dashboard[Usage and Impact,Win-Loss Analysis]',
-      'RFP Settings[Export Templates,RFP Eval Instructions,Manage Users,Tenant Settings,Tag Vocabulary]',
+      'RFP Settings[Export Templates,RFP Eval Instructions,Manage Users,Tenant Settings,Tag Vocabulary,Audit Log]',
     ])
   })
 

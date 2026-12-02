@@ -121,6 +121,17 @@ $env:YRFP_SEED_ADMIN_PASSWORD = "<dev admin password>"
 Remove `--dry-run` to load. Files go through the normal upload API (scan, duplicate check, audit). Indexing runs in
 the `library-bulk-worker` service; `docker compose -f infra\docker\compose.yml stop library-bulk-worker` pauses a long load (browser uploads keep being indexed by `library-worker`).
 
+### Notification e-mail (dev)
+
+The Docker stack includes **Mailpit**, a local test mailbox: every notification e-mail lands at http://127.0.0.1:8025
+and nothing leaves the machine. Set `YRFP_SMTP_HOST` (and port / STARTTLS / sender) in `infra/docker/.env` for a real
+relay; an empty `YRFP_SMTP_HOST=` keeps notifications in-app only.
+
+### Browser tests and AI mode
+
+The stack can run with live AI (`YRFP_GW_PROVIDER=anthropic`). Browser tests that check the mock provider's fixed answers
+are skipped unless `E2E_AI=mock` is set and the gateway runs `YRFP_GW_PROVIDER=mock`, so normal test runs never bill AI.
+
 ## Tests and checks
 
 | Area | Commands (from the area's folder) |

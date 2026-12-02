@@ -13,6 +13,7 @@ import { formatDateTime } from '@/lib/cn'
 import { OUTCOME_LABEL } from '@/lib/rfp'
 import { isBusy, useRefreshSummary, useSummary } from './summary.api'
 import { TeamCard } from './TeamCard'
+import { ReviewHistoryCard } from '@/pages/collab/ReviewCards'
 
 const SOLICITATION_LABELS: [string, string][] = [
   ['rfpNumber', 'RFP number'],
@@ -44,6 +45,7 @@ export function SummaryTab({ rfp }: { rfp: RfpDetail }) {
         </div>
         <div className="space-y-6">
           <TeamCard rfp={rfp} />
+          <ReviewHistoryCard rfpId={rfp.id} />
         </div>
       </div>
     </SourceViewerProvider>

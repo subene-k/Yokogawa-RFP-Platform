@@ -2,10 +2,11 @@ import {
   BarChart3,
   BookOpen,
   ClipboardList,
-  FileText,
   FileStack,
+  FileText,
   Home,
   ListChecks,
+  ScrollText,
   Settings,
   SlidersHorizontal,
   Tags,
@@ -53,7 +54,6 @@ export const NAVIGATION: NavEntry[] = [
     label: 'Assignments',
     to: '/assignments',
     icon: ClipboardList,
-    phase: 7,
     description: "Who's working on what across all active RFPs.",
   },
   {
@@ -74,6 +74,7 @@ export const NAVIGATION: NavEntry[] = [
       { label: 'Manage Users', to: '/settings/users', icon: Users, permission: 'manage_users' },
       { label: 'Tenant Settings', to: '/settings/tenant', icon: SlidersHorizontal, permission: 'manage_settings' },
       { label: 'Tag Vocabulary', to: '/settings/tag-vocabulary', icon: Tags, permission: 'manage_settings' },
+      { label: 'Audit Log', to: '/settings/audit', icon: ScrollText, permission: 'view_audit' },
     ],
   },
 ]

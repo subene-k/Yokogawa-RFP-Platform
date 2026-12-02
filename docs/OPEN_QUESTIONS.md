@@ -111,3 +111,11 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 | Q-48 | **Who may verify compliance statements?** The Phase 0 matrix gives Admins no verify right by default ("cfg N"); Managers, Team Members (as section reviewer) and Approvers may verify, never the person who set the code. Should Admins verify too, and is four-eyes always required (unlike answer approval, where owners may self-approve, D-045)? | As implemented; Admins can enable it in Manage Users | Y | D-059 |
 | Q-49 | **Live compliance check:** the `assess-compliance` schema has not been checked against the live Anthropic API (mock only, D-039). Allow one live call on fictional content? | Mock only until you confirm | Y / SA | D-038, D-039 |
 | Q-50 | **Noted / CC:** "N" and "CC" count as "comply with clarification" (not plain comply) in the matrix and deviation logic. Confirm, and should "N" ever appear on the deviation list? | As implemented (not on the deviation list) | Y | Q-18, OQ-BR-05 |
+
+## 12. Raised in Phase 7
+
+| ID | Question | Proposed default | Owner | Refs |
+|---|---|---|---|---|
+| Q-51 | **E-mail preferences:** should users be able to switch notification e-mails off for themselves (or choose a daily digest), or is the tenant-wide switch enough? | Tenant switch only for the pilot | Y | D-067 |
+| Q-52 | **Due-date reminders:** send reminders N days before a section's target date and when overdue? Needs a scheduled job (Celery beat or cron). | Add in Phase 10 with analytics | Y | D-066, D-067 |
+| Q-53 | **Production mail relay:** which SMTP relay and sender address should the platform use at Yokogawa (Microsoft 365, internal relay)? | Configure at deployment | Y-IT | D-067 |

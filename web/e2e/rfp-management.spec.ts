@@ -111,7 +111,7 @@ test.describe.serial('RFP management', () => {
     const rsbmId = (await rsbm.json()).rfp.id as string
     await page.getByRole('button', { name: 'Account menu' }).click()
     await page.getByRole('menuitem', { name: 'Sign out' }).click()
-    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+    await expect(page.getByLabel('Email address')).toBeVisible()
 
     await signIn(page, MEMBER_EMAIL, MEMBER_PASSWORD)
     await expect(page.getByRole('button', { name: 'New RFP' })).toHaveCount(0)

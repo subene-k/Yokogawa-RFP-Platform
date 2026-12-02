@@ -87,6 +87,7 @@ _TABLES = [
     "compliance_rows",
     "rfp_compliance",
     "compliance_vocabularies",
+    "notifications",
     "draft_runs",
     "rfp_guidelines",
     "domain_guidelines",

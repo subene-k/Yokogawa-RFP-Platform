@@ -57,8 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiFetch<void>('/auth/logout', { method: 'POST', silent401: true })
     } finally {
-      qc.clear()
+      // Set "signed out" first, then drop every other cached query. (qc.clear() removed the ME query too, which
+      // detached the mounted observer, so the screen kept showing the app until the next navigation.)
       qc.setQueryData(ME_KEY, null)
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] })
     }
   }, [qc])
 
