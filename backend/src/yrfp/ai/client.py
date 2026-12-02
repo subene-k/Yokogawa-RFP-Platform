@@ -129,7 +129,20 @@ class GatewayClient:
             raise AiUnavailable("No AI provider is configured in the gateway.")
         if resp.status_code != 200:
             code = str(body.get("code") or f"http_{resp.status_code}")
-            _record(db, req, status="error", error_code=code)
+            spent = body.get("usage") or {}  # e.g. a cut-off answer is still billed (D-090)
+            _record(
+                db,
+                req,
+                status="error",
+                error_code=code,
+                provider="anthropic" if spent else None,
+                model=spent.get("model"),
+                input_tokens=int(spent.get("inputTokens", 0) or 0),
+                output_tokens=int(spent.get("outputTokens", 0) or 0),
+                cache_read=int(spent.get("cacheReadTokens", 0) or 0),
+                cache_write=int(spent.get("cacheWriteTokens", 0) or 0),
+                cost=float(spent.get("costUsd", 0.0) or 0.0),
+            )
             raise AiError(code, str(body.get("detail") or "The AI request failed."))
         usage = body.get("usage", {})
         _record(

@@ -762,3 +762,18 @@ def test_edge_cases_and_denials(
     # Removing an assignee that does not exist -> 404.
     r = as_admin.delete(f"/api/v1/sections/{leaf}/assignees/{seeded.member.id}", params={"role": "reviewer"})
     assert r.status_code == 404
+
+
+def test_dense_chunk_is_split_by_pages_when_the_answer_is_cut_off() -> None:
+    """D-097: a chunk whose extraction exceeds one answer is split in two by its page markers."""
+    from yrfp.ai.client import AiDocument
+    from yrfp.requirements.extraction import Chunk, split_chunk
+
+    text = "".join(f"[[F1 p.{n}]]\nThe system shall do thing {n}.\n" for n in range(1, 6))
+    halves = split_chunk(Chunk([AiDocument(label="F1", title="spec.pdf", text=text)], "F1 p.1", "F1 p.5"))
+    assert halves is not None
+    a, b = halves
+    assert (a.first, a.last, b.first, b.last) == ("F1 p.1", "F1 p.2", "F1 p.3", "F1 p.5")
+    assert "thing 2" in a.documents[0].text and "thing 3" in b.documents[0].text
+    single = Chunk([AiDocument(label="F1", title="x", text="[[F1 p.1]]\nOnly one page.")], "F1 p.1", "F1 p.1")
+    assert split_chunk(single) is None

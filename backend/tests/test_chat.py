@@ -326,3 +326,11 @@ def test_table_of_contents_pages_rank_below_content() -> None:
     toc = "TABLE OF CONTENTS\n" + "\n".join(f"4.{i} PCS I/O module spare capacity ........ {10 + i}" for i in range(9))
     assert retrieval.is_toc_page(toc)
     assert not retrieval.is_toc_page("4.6.2 I/O Module Spare\nThe PCS I/O modules shall have 30% installed spares.")
+
+
+def test_excerpt_takes_the_window_where_the_question_words_are() -> None:
+    """D-098: on a long page the figure asked for sits far below the first mention of a question word."""
+    page = "Gasoline blending unit overview. " + "Filler text about tanks and pumps. " * 60
+    page += "The gasoline unit is designed for a maximum of 1,000 m3/h blend flow."
+    out = retrieval.excerpt(page, "What is the maximum blend flow of the gasoline unit?", width=300)
+    assert "1,000 m3/h" in out and len(out) <= 300

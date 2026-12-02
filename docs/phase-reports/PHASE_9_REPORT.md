@@ -1,6 +1,6 @@
 # Phase 9 Report — Export Templates & Export
 
-Branch `phase/9-export` (from `main` at `phase-8-frozen`). Status: **delivered 2 Dec 2026, awaiting approval.**
+Branch `phase/9-export` (from `main` at `phase-8-frozen`). Status: **approved with corrections and frozen 2 Dec 2026** (tag `phase-9-frozen`, D-099).
 All code is an unverified draft: the engineering team remains accountable for review, static analysis (SAST) and
 sandbox testing before any merge to staging or production.
 
@@ -121,3 +121,32 @@ a mock provider for tests and Haiku as the development model.
 9 tokens/s. A chat answer with compact context takes about 1–3 minutes; a template chapter about 1 minute; a full
 tender extraction would take far too long locally, so it stays on Claude (when credit is available). The first test
 showed the background library indexing flooding the local model with tagging requests — tagging is now keyword-based.
+
+**Found and fixed while testing on the real tenders:** dense specifications overflowed one extraction answer —
+chunks are now split adaptively (D-097, TBBM: 959 requirements from 55 pages); a cut-off answer is now metered
+(it is still billed); Content Library and chat page search ranked common-word pages and contents pages first
+(D-096); chat excerpts are taken where the question's words are densest and prompt caching is limited to reused
+documents (D-098); the Requirements tab did not refresh when it opened just before the automatic extraction.
+
+**Q-54 (live answer evaluation, done):** 30 questions on the two real tenders, Claude Sonnet 5.5 (chat temporarily
+routed to Claude for the run, then back to local). Marking sheet: `customer-data/q54/results.xlsx` (git-ignored, real
+tender content). Engineer's first read: about 25 right, 3 partly right, 2 wrong; every question the tenders do not
+answer was answered "not found"; no invented figures. Still missed: the HMI / PCS power supply clause (§4.16), which
+loses against ESD power pages. AI cost of today's evaluation work: about US$2 (summaries, extraction with Haiku,
+Sonnet chat).
+
+
+**Final test results (after all corrections, 2 Dec 2026):**
+
+| Check | Result |
+|---|---|
+| Backend tests | **243 passed** (export 19, chat 9, requirements 19, library 28, AI usage 1, …) |
+| Gateway tests | **49 passed** (local provider, hybrid routing and fallback, response cache, prompt-cache scope, model profile, realistic mock fixtures) |
+| Web unit tests, tsc, ESLint, build | 45 passed; clean |
+| ruff, mypy, bandit | clean (bandit: only the existing low-severity asserts) |
+| Browser E2E, live hybrid stack | all pass (12 incl. export; 6 mock-only / performance skipped) after the timing fixes |
+| Browser E2E, mock provider | 7 of 7 pass (chat, compliance, export ×2, library drafting, requirements) |
+| Local model on the real tender | answers (cost US$0); about 26 tokens/s read, 9 tokens/s write on this laptop |
+
+Phase 9 was approved by you together with these corrections ("after all corrections and check / test all cases start
+phase 10"); it is frozen as `phase-9-frozen` (D-099).

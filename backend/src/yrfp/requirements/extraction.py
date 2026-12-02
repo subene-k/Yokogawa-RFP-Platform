@@ -23,7 +23,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from yrfp.ai.client import AiClient, AiDocument, AiRequest
+from yrfp.ai.client import AiClient, AiDocument, AiError, AiRequest
 from yrfp.audit import service as audit
 from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
@@ -180,6 +180,35 @@ def build_chunks(db: Session, files: list[RfpFile], settings: Settings) -> Chunk
     if not truncated:
         flush_chunk()
     return ChunkedCorpus(chunks, meta, truncated)
+
+
+MAX_SPLITS = 12
+_PAGE_START = re.compile(r"(?=\[\[F\d+ p\.\d+)")
+
+
+def split_chunk(chunk: Chunk) -> tuple[Chunk, Chunk] | None:
+    """Split a chunk into two halves by pages (page markers ``[[F1 p.12]]``); None if it has a single page."""
+    blocks: list[tuple[str, str, str]] = []  # (doc label, doc title, page block)
+    for d in chunk.documents:
+        for part in _PAGE_START.split(d.text):
+            if part.strip().startswith("[["):
+                blocks.append((d.label, d.title, part))
+    if len(blocks) < 2:
+        return None
+    mid = len(blocks) // 2
+
+    def build(part: list[tuple[str, str, str]]) -> Chunk:
+        docs: list[AiDocument] = []
+        for label, title, text in part:
+            if docs and docs[-1].label == label:
+                docs[-1] = AiDocument(label=label, title=title, text=docs[-1].text + text)
+            else:
+                docs.append(AiDocument(label=label, title=title, text=text))
+        first = part[0][2].split("]]", 1)[0].strip("[ ")
+        last = part[-1][2].split("]]", 1)[0].strip("[ ")
+        return Chunk(docs, first, last)
+
+    return build(blocks[:mid]), build(blocks[mid:])
 
 
 # ---------------------------------------------------------------------------------------------- prompting
@@ -639,26 +668,42 @@ def run_extraction(
     results: list[dict[str, Any]] = []
     model = provider = None
     try:
-        for i, chunk in enumerate(corpus.chunks, start=1):
+        queue = list(corpus.chunks)
+        splits = 0
+        i = 0
+        while queue:
+            chunk = queue.pop(0)
+            i += 1
             roots_so_far, _ = merge_nodes(results, corpus.files) if results else ([], {})
-            system, instruction = _prompts(rfp, context, company, i, len(corpus.chunks), _open_headings(roots_so_far))
-            result = ai.complete(
-                db,
-                AiRequest(
-                    skill=SKILL,
-                    tier="heavy",
-                    system=system,
-                    instruction=instruction,
-                    documents=chunk.documents,
-                    json_schema=EXTRACTION_SCHEMA,
-                    max_tokens=32000,
-                    tenant_id=rfp.tenant_id,
-                    rfp_id=rfp.id,
-                    user_id=user_id,
-                    business_domain_id=rfp.business_domain_id,
-                    business_domain_code=domain.code if domain else None,
-                ),
-            )
+            total = i + len(queue)
+            system, instruction = _prompts(rfp, context, company, i, total, _open_headings(roots_so_far))
+            try:
+                result = ai.complete(
+                    db,
+                    AiRequest(
+                        skill=SKILL,
+                        tier="heavy",
+                        system=system,
+                        instruction=instruction,
+                        documents=chunk.documents,
+                        json_schema=EXTRACTION_SCHEMA,
+                        max_tokens=32000,
+                        tenant_id=rfp.tenant_id,
+                        rfp_id=rfp.id,
+                        user_id=user_id,
+                        business_domain_id=rfp.business_domain_id,
+                        business_domain_code=domain.code if domain else None,
+                    ),
+                )
+            except AiError as exc:
+                # D-097: a dense chunk can need more output than one answer allows. Split it by pages and retry.
+                halves = split_chunk(chunk) if exc.code == "output_truncated" and splits < MAX_SPLITS else None
+                if halves is None:
+                    raise
+                splits += 1
+                i -= 1
+                queue[0:0] = list(halves)
+                continue
             results.append(result.data or {})
             model, provider = result.model, result.provider
             db.commit()  # keep the ai_calls record of each chunk

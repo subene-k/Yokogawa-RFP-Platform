@@ -57,14 +57,24 @@ class Source:
 
 
 def excerpt(text: str, query: str, width: int = EXCERPT) -> str:
-    """The part of a long page around the first query term (pages can be whole spreadsheet sheets)."""
+    """The part of a long page where the question's words are densest (D-098): every occurrence of a query word
+    (stem) is a hit; the window of ``width`` characters with the most distinct words, then most hits, wins. Pages
+    can be whole spreadsheet sheets, so only a window is sent."""
     if len(text) <= width:
         return text
-    terms = [t.lower() for t in _TERM.findall(query)]
     low = text.lower()
-    hits = [i for i in (low.find(t) for t in terms) if i >= 0]
-    start = max(0, min(hits) - width // 4) if hits else 0
-    return text[start : start + width]
+    stems = {t.rstrip(":*") for t in stem_query(query).split(" | ") if t}
+    hits = sorted((m.start(), st) for st in stems if st for m in re.finditer(re.escape(st), low))
+    if not hits:
+        return text[:width]
+    best, best_score = 0, (-1, -1)
+    for k, (pos, _) in enumerate(hits):
+        start = max(0, pos - width // 5)
+        inside = [st for p2, st in hits[k:] if p2 < start + width]
+        score = (len(set(inside)), len(inside))
+        if score > best_score:
+            best, best_score = start, score
+    return text[best : best + width]
 
 
 _TOC_LINE = re.compile(r"(\.{4,}|…{2,})\s*\d{1,4}\s*$")

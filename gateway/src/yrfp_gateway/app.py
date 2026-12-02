@@ -65,6 +65,8 @@ class GatewaySettings(BaseSettings):
     local_skills: list[str] = []  # extra skills forced local
     cloud_skills: list[str] = []  # skills forced to Claude
     fallback_to_local: bool = True
+    # Claude prompt caching of the document prefix, for skills that resend the same documents.
+    prompt_cache_skills: list[str] = ["rfp-summary", "extract-rfp-requirements", "assess-compliance"]
     # Identical requests of deterministic skills are answered from a small in-memory cache (no tokens spent).
     response_cache_size: int = 256
     cacheable_skills: list[str] = [
@@ -142,8 +144,8 @@ def get_gateway_settings() -> GatewaySettings:
 
 
 class GatewayError(Exception):
-    def __init__(self, status: int, code: str, detail: str) -> None:
-        self.status, self.code, self.detail = status, code, detail
+    def __init__(self, status: int, code: str, detail: str, usage: dict[str, Any] | None = None) -> None:
+        self.status, self.code, self.detail, self.usage = status, code, detail, usage
 
 
 def require_service_token(
@@ -222,8 +224,10 @@ def prepare(
         content.append(
             {"type": "image", "source": {"type": "base64", "media_type": img.media_type, "data": img.data_b64}}
         )
-    if content:
-        # Cache the (large, stable) document prefix: repeated analyses of the same tender reuse it.
+    if content and body.skill in settings.prompt_cache_skills:
+        # Cache the (large, stable) document prefix only where it is reused (re-analysis of the same tender, batches
+        # over the same documents). A cache write costs 25% more than plain input, so one-off prompts (chat, drafts,
+        # tags) are not cached (D-090).
         content[-1]["cache_control"] = {"type": "ephemeral"}
     instruction = policy.normalise(body.instruction)
     content.append({"type": "text", "text": redactor.mask(instruction)})
@@ -260,9 +264,10 @@ def create_app(
 
     @app.exception_handler(GatewayError)
     async def _err(_request: object, exc: GatewayError) -> JSONResponse:
-        return JSONResponse(
-            {"code": exc.code, "detail": exc.detail}, status_code=exc.status, media_type="application/problem+json"
-        )
+        body: dict[str, Any] = {"code": exc.code, "detail": exc.detail}
+        if exc.usage:
+            body["usage"] = exc.usage  # billed although unusable: the backend meters it
+        return JSONResponse(body, status_code=exc.status, media_type="application/problem+json")
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -350,7 +355,7 @@ def create_app(
                 result = active.complete(call)
             except ProviderError as exc:
                 log.warning("ai_call_failed", skill=body.skill, code=exc.code, request_id=request_id)
-                raise GatewayError(exc.status, exc.code, exc.detail) from exc
+                raise GatewayError(exc.status, exc.code, exc.detail, getattr(exc, "usage", None)) from exc
             if key:
                 cache[key] = result
                 while len(cache) > settings.response_cache_size:

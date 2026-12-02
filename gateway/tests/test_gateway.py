@@ -242,6 +242,7 @@ def test_anthropic_provider_refusal_and_truncation() -> None:
     with pytest.raises(ProviderError) as exc2:
         AnthropicProvider("k", client=_fake_client(_message("max_tokens"), {})).complete(_call())
     assert exc2.value.code == "output_truncated"
+    assert exc2.value.usage is not None and exc2.value.usage["outputTokens"] == 100_000  # still billed, still metered
 
 
 def _raising_client(exc: Exception) -> Any:
@@ -588,3 +589,12 @@ def test_phase9_export_skills_tiers_restore_and_mocks() -> None:
         synth["paragraphs"][0].startswith("This chapter describes")
         and "- Redundancy: Dual controllers." in synth["paragraphs"]
     )
+
+
+def test_prompt_cache_only_for_skills_that_reuse_documents() -> None:
+    settings = _settings()
+    cached, _ = prepare(CompletionRequest.model_validate(BODY), settings, policy.Redactor())
+    assert cached.content[0].get("cache_control") == {"type": "ephemeral"}  # tender summary: reused prefix
+    chat = CompletionRequest.model_validate({**BODY, "skill": "chat", "tier": "standard"})
+    one_off, _ = prepare(chat, settings, policy.Redactor())
+    assert all("cache_control" not in c for c in one_off.content)  # a cache write would cost 25% more

@@ -47,9 +47,10 @@ class ProviderResult:
 
 
 class ProviderError(Exception):
-    def __init__(self, status: int, code: str, detail: str) -> None:
+    def __init__(self, status: int, code: str, detail: str, usage: dict[str, Any] | None = None) -> None:
         super().__init__(detail)
         self.status, self.code, self.detail = status, code, detail
+        self.usage = usage  # tokens and cost of a billed but unusable answer (e.g. cut off), for metering
 
 
 class Provider(Protocol):
@@ -122,7 +123,22 @@ class AnthropicProvider:
             category = getattr(details, "category", None) if details else None
             raise ProviderError(422, "provider_refusal", f"The model declined this request (category: {category}).")
         if stop == "max_tokens":
-            raise ProviderError(502, "output_truncated", "The AI response was cut off before it finished.")
+            u0 = message.usage
+            read = getattr(u0, "cache_read_input_tokens", 0) or 0
+            write = getattr(u0, "cache_creation_input_tokens", 0) or 0
+            raise ProviderError(
+                502,
+                "output_truncated",
+                "The AI response was cut off before it finished.",
+                usage={
+                    "model": message.model,
+                    "inputTokens": u0.input_tokens,
+                    "outputTokens": u0.output_tokens,
+                    "cacheReadTokens": read,
+                    "cacheWriteTokens": write,
+                    "costUsd": cost_usd(message.model, u0.input_tokens, u0.output_tokens, read, write),
+                },
+            )
         text = "".join(str(getattr(b, "text", "")) for b in message.content if getattr(b, "type", "") == "text")
         u = message.usage
         cache_read = getattr(u, "cache_read_input_tokens", 0) or 0
