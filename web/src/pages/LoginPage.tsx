@@ -39,10 +39,18 @@ export function LoginPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    // Read the form itself: browser autofill can fill the fields without a change event reaching React state.
+    const form = new FormData(e.currentTarget as HTMLFormElement)
+    const emailValue = String(form.get('email') ?? email).trim()
+    const passwordValue = String(form.get('password') ?? password)
+    if (!emailValue || !passwordValue) {
+      setError('Enter your email address and password.')
+      return
+    }
     setError(null)
     setSubmitting(true)
     try {
-      await apiFetch<void>('/auth/login', { method: 'POST', body: { email, password }, silent401: true })
+      await apiFetch<void>('/auth/login', { method: 'POST', body: { email: emailValue, password: passwordValue }, silent401: true })
       // Refreshing the session makes this page render <Navigate> to the target. A second imperative
       // navigate() here would race with it (it caused a redirect loop), so there is exactly one redirect.
       await qc.invalidateQueries({ queryKey: ME_KEY })
@@ -93,15 +101,15 @@ export function LoginPage() {
                 {cfg.oidcEnabled && <p className="text-center text-xs text-muted">or use a development account</p>}
                 <Field label="Email address" required>
                   {(id, d) => (
-                    <Input id={id} aria-describedby={d} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+                    <Input id={id} aria-describedby={d} type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
                   )}
                 </Field>
                 <Field label="Password" required>
                   {(id, d) => (
-                    <Input id={id} aria-describedby={d} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <Input id={id} aria-describedby={d} type="password" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
                   )}
                 </Field>
-                <Button type="submit" variant={cfg.oidcEnabled ? 'secondary' : 'primary'} className="w-full" loading={submitting} disabled={!email || !password}>
+                <Button type="submit" variant={cfg.oidcEnabled ? 'secondary' : 'primary'} className="w-full" loading={submitting}>
                   Sign in
                 </Button>
               </form>
