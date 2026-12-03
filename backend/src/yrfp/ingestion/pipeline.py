@@ -16,6 +16,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from yrfp.ai.client import AiClient, AiDocument, AiError, AiRequest, AiUnavailable
+from yrfp.ai.guard import has_enough_text
 from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
 from yrfp.files import scanner
@@ -246,6 +247,9 @@ def generate_explainers(
             .all()
         )
         sample = "\n\n".join(pages)[:12000]
+        if not has_enough_text(sample):
+            log.info("explainer_skipped", file_id=str(f.id), reason="insufficient_text")
+            continue
         try:
             res = ai.complete(
                 db,

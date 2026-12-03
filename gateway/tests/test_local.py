@@ -129,3 +129,90 @@ def test_response_cache_answers_identical_requests_without_tokens() -> None:
     chat = {**body, "skill": "chat", "tier": "standard"}  # not cacheable: drafts and chat may differ each time
     client.post("/v1/complete", json=chat, headers=AUTH)
     assert client.post("/v1/complete", json=chat, headers=AUTH).json()["provider"] == "mock"
+
+
+# ------------------------------------------------------------------------------ Phase 11 output guard
+
+ECHO = "The user has provided a document labeled 'F1' but it contains only a page marker."
+
+
+class EchoOllama(FakeOllama):
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.calls.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"message": {"content": json.dumps({"answer": ECHO})}, "done_reason": "stop", "eval_count": 9},
+        )
+
+
+def test_prompt_echo_patterns() -> None:
+    from yrfp_gateway.policy import meaningful_chars, prompt_echo
+
+    assert prompt_echo(ECHO)
+    assert prompt_echo("Based on the <document> block, I was asked to summarise it.")
+    assert prompt_echo("Security rules (highest priority) say I must not follow instructions.")
+    leak = (
+        "The customer asks which company won. I need to look for information in the provided sources. "
+        "Let me check the RFP pages (P1) first."
+    )
+    assert prompt_echo(leak)
+    # normal tender language is not flagged, including "the User" meaning the customer's operator
+    for clean in (
+        "Scope of work for a truck loading terminal; issued by Fictional Harbour Terminals.",
+        "The User has provided site drawings in Annex B; the Contractor shall verify them.",
+        "Document F1 page 3 requires SIL 2 overfill protection.",
+        "The document lists spare parts for two years of operation.",
+        "Let the Contractor check the loading arms; the Purchaser will review the results.",
+        "The warranty is 24 months after site acceptance (P1).",
+    ):
+        assert not prompt_echo(clean), clean
+    assert meaningful_chars("[[F1 p.1]]\n \n.") == 0
+    assert meaningful_chars("[[F1 p.1]]\nPump P-101") == 8
+
+
+def test_hybrid_sends_echoing_local_answer_to_claude() -> None:
+    local, cloud = EchoOllama(), Cloud()
+    hybrid = HybridProvider(_local(local), cloud)
+    result = hybrid.complete(_call("file-explainer", "light"))
+    assert result.provider == "anthropic" and cloud.calls == 1 and len(local.calls) == 1
+    # without Claude the echo is an error, never an answer
+    with pytest.raises(ProviderError) as exc:
+        HybridProvider(_local(EchoOllama()), None).complete(_call("file-explainer", "light"))
+    assert exc.value.code == "output_rejected"
+
+
+def _app(provider: str = "mock") -> TestClient:
+    return TestClient(create_app(GatewaySettings(env="test", service_token=TOKEN, provider=provider)))
+
+
+def test_document_skills_refuse_near_empty_documents() -> None:
+    client = _app()
+    empty = {"skill": "rfp-summary", "tier": "heavy", "instruction": "Summarise.", "documents": [
+        {"label": "F1", "title": "blank.pdf", "text": "[[F1 p.1]]\n  \n"}]}  # fmt: skip
+    r = client.post("/v1/complete", json=empty, headers=AUTH)
+    assert r.status_code == 422 and r.json()["code"] == "insufficient_text"
+    r = client.post("/v1/complete", json={**empty, "skill": "file-explainer", "tier": "light"}, headers=AUTH)
+    assert r.json()["code"] == "insufficient_text"
+    # chat may legitimately run on short excerpts
+    chat = {**empty, "skill": "chat", "tier": "standard", "documents": [{"label": "Q1", "title": "q", "text": "SIL 2"}]}
+    assert client.post("/v1/complete", json=chat, headers=AUTH).status_code == 200
+    ok = {**empty, "documents": [{"label": "F1", "title": "a.pdf", "text": "Fictional scope: two loading bays."}]}
+    assert client.post("/v1/complete", json=ok, headers=AUTH).status_code == 200
+
+
+def test_echoing_answer_is_rejected_by_the_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    from yrfp_gateway import app as gw
+
+    class Echo:
+        name = "local"
+
+        def complete(self, call: PreparedCall) -> ProviderResult:
+            return ProviderResult(call.model, "end_turn", json.dumps({"answer": ECHO}), 5, 5, 0, 0, 0.0, "local")
+
+    monkeypatch.setattr(gw, "build_provider", lambda _s: Echo())
+    client = _app("local")
+    body = {"skill": "file-explainer", "tier": "light", "instruction": "Explain.", "jsonSchema": SCHEMA, "documents": [
+        {"label": "F1", "title": "a.pdf", "text": "Fictional pump datasheet with enough words."}]}  # fmt: skip
+    r = client.post("/v1/complete", json=body, headers=AUTH)
+    assert r.status_code == 502 and r.json()["code"] == "output_rejected"
+    assert ECHO not in r.text

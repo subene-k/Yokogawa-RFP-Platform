@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from yrfp.ai.client import AiClient, AiDocument, AiError, AiRequest
+from yrfp.ai.guard import has_enough_text
 from yrfp.audit import service as audit
 from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
@@ -42,7 +43,7 @@ from yrfp.models import (
 from yrfp.models.requirements import NODE_ROLES, RESPONSE_FORMATS, SECTION_TYPES
 from yrfp.requirements import completeness
 from yrfp.rfps import proposal_types
-from yrfp.rfps.status import can_transition
+from yrfp.rfps.status import can_transition, roll_up_review_status
 from yrfp.summary.service import _clean_citations
 
 SKILL = "extract-rfp-requirements"
@@ -626,6 +627,23 @@ def _open_headings(roots: list[Node]) -> str:
     return "; ".join(trail) or "none"
 
 
+# "acknowledged" is set by extraction itself (informational rows), so it is no sign of human review.
+_REVIEW_PROGRESS = ("submitted", "changes_requested", "approved", "confirmed")
+
+
+def _roll_up_if_reviewed(db: Session, rfp: Rfp) -> None:
+    """Phase 11 fix: review actions taken while extraction was running were not rolled up (D-105 skips
+    "extracting"), so a fully approved RFP stayed "extracted" after extraction finished. Once any section has
+    review progress, the RFP follows its sections again."""
+    reviewed = db.execute(
+        select(Section.id)
+        .where(Section.rfp_id == rfp.id, Section.deleted_at.is_(None), Section.status.in_(_REVIEW_PROGRESS))
+        .limit(1)
+    ).first()
+    if reviewed:
+        roll_up_review_status(db, rfp)
+
+
 def run_extraction(
     db: Session,
     settings: Settings,
@@ -651,10 +669,11 @@ def run_extraction(
         target = previous_status if previous_status != "extracting" else "new"
         if r.status == "extracting" and can_transition("extracting", target):
             r.status = target
+        _roll_up_if_reviewed(db, r)
 
     files = extraction_files(db, rfp_id, file_ids)
     corpus = build_chunks(db, files, settings)
-    if not corpus.chunks:
+    if not corpus.chunks or not has_enough_text(*(d.text for c in corpus.chunks for d in c.documents)):
         run.status = "failed"
         run.error = "No processed tender text is available. Upload the main document and wait for processing."
         restore_status(rfp)
@@ -749,6 +768,7 @@ def run_extraction(
         target = "extracted" if previous_status in ("new", "extracting", "extracted") else previous_status
         if can_transition("extracting", target):
             rfp.status = target
+    _roll_up_if_reviewed(db, rfp)
     audit.record(
         db,
         tenant_id=rfp.tenant_id,

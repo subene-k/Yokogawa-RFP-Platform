@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from yrfp.ai.client import AiError, AiUnavailable, get_ai_client
+from yrfp.ai.guard import has_enough_text
 from yrfp.audit import service as audit
 from yrfp.auth.deps import AppSettings, CurrentPrincipal, DbSession
 from yrfp.core.errors import AppError, Conflict, NotFound
@@ -215,6 +216,12 @@ def suggest_explainer(
         raise NotFound()
     if f.parse_status != "parsed" or not f.text_chars:
         raise Conflict("This file has no processed text yet.", code="not_processed")
+    texts = db.execute(select(DocumentPage.text).where(DocumentPage.file_id == file_id)).scalars().all()
+    if not has_enough_text(*(t or "" for t in texts)):
+        raise Conflict(
+            "This file has too little readable text for an AI description. Please describe it yourself.",
+            code="insufficient_text",
+        )
     try:
         done = pipeline.generate_explainers(db, settings, get_ai_client(settings), rfp_id, principal.user_id, [file_id])
     except AiUnavailable as exc:

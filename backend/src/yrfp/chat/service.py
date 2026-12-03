@@ -257,7 +257,13 @@ def _system(db: Session, rfp: Rfp) -> str:
 
 def _docs(sources: list[Source], history: list[ChatMessage]) -> list[AiDocument]:
     docs: list[AiDocument] = []
-    groups = (("rfp", "RFP", "RFP pages"), ("requirement", "REQ", "Requirements"), ("library", "LIB", "Library"))
+    # Phase 11: group titles say whose words each source is (the eval found the local model answering "How long is
+    # the warranty?" from our past proposals instead of the tender).
+    groups = (
+        ("rfp", "RFP", "RFP pages - the customer's tender: what the customer requires"),
+        ("requirement", "REQ", "Requirements extracted from the customer's tender"),
+        ("library", "LIB", "Our library (past proposals, standard texts): what we can offer, NOT the customer's terms"),
+    )
     for kind, label, title in groups:
         items = [s for s in sources if s.kind == kind]
         if not items:

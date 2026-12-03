@@ -159,9 +159,13 @@ def test_pii_restored_only_for_allowed_skills() -> None:
         name = "echo"
 
         def complete(self, call: PreparedCall) -> Any:
+            import re
+
             from yrfp_gateway.providers import ProviderResult
 
-            return ProviderResult("m", "end_turn", call.content[0]["text"], 1, 1, 0, 0, 0.0)
+            # echo the document body (without its <document> wrapper, which the Phase 11 output guard rejects)
+            body = re.sub(r"</?document[^>]*>", "", call.content[0]["text"])
+            return ProviderResult("m", "end_turn", body, 1, 1, 0, 0, 0.0)
 
     client = TestClient(create_app(_settings(), provider=Echo()))
     allowed = client.post("/v1/complete", json={**BODY, "restorePii": True}, headers=AUTH).json()

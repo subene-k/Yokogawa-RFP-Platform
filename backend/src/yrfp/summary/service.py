@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from yrfp.ai.client import AiClient, AiDocument, AiRequest
+from yrfp.ai.guard import has_enough_text
 from yrfp.audit import service as audit
 from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
@@ -302,7 +303,7 @@ def generate_summary(
     ts = db.get(TenantSettings, rfp.tenant_id)
     company = (ts.responding_company if ts else "") or "Yokogawa"
     corpus = build_corpus(db, rfp, settings.summary_max_chars)
-    if not corpus.documents:
+    if not corpus.documents or not has_enough_text(*(d.text for d in corpus.documents)):
         summary.status = "failed"
         summary.error = "No processed tender text is available. Upload the main document and wait for processing."
         db.commit()

@@ -98,6 +98,8 @@ class GatewaySettings(BaseSettings):
     skill_models: dict[str, str] = {}
     skill_efforts: dict[str, Effort] = {"extract-rfp-requirements": "high"}
     max_request_chars: int = 2_500_000
+    # Phase 11 guard: document skills need at least this many letters / digits of document text.
+    min_document_chars: int = 12
     # Embeddings (Phase 5, D-048): self-hosted bge-m3 behind the internal embedder service, or the dev/test mock.
     embed_provider: Literal["disabled", "mock", "local"] = "disabled"
     embedder_url: str = "http://embedder:8200"
@@ -332,6 +334,15 @@ def create_app(
                 503, "provider_not_configured", "No AI provider is configured. AI features are unavailable."
             )
 
+        if (
+            body.skill in policy.DOCUMENT_SKILLS
+            and sum(policy.meaningful_chars(d.text) for d in body.documents) < settings.min_document_chars
+        ):
+            log.info("ai_call_refused", skill=body.skill, reason="insufficient_text", request_id=request_id)
+            raise GatewayError(
+                422, "insufficient_text", "The document has too little readable text for the AI to work with."
+            )
+
         redactor = policy.Redactor()
         call, flags = prepare(body, settings, redactor)
         start = time.perf_counter()
@@ -362,6 +373,18 @@ def create_app(
                     cache.popitem(last=False)
         latency = int((time.perf_counter() - start) * 1000)
         provider_name = result.provider or active.name
+        echo = policy.prompt_echo(result.text)
+        if echo:
+            if key:
+                cache.pop(key, None)
+            log.warning(
+                "ai_output_rejected",
+                skill=body.skill,
+                provider=provider_name,
+                patterns=len(echo),
+                request_id=request_id,
+            )
+            raise GatewayError(502, "output_rejected", "The AI answer described the request instead of the document.")
 
         text = result.text
         restore = body.restore_pii and body.skill in policy.RESTORE_ALLOWED

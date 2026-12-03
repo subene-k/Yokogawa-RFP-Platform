@@ -285,3 +285,17 @@ def test_string_page_markers_are_parsed_and_verified() -> None:
     assert [c["page"] for c in data["executiveSummary"]["citations"]] == [2, 3]  # duplicates merged
     assert dropped == 3  # unknown file, page out of range, unparseable marker
     assert data["solicitation"]["rfpNumber"] == {"value": None, "citations": []}
+
+
+def test_near_empty_document_gets_no_ai_call(as_admin: TestClient, gateway: FakeGateway, db: Session) -> None:
+    """Phase 11 guard: a PDF with only a few characters is neither summarised nor explained by the model."""
+    rfp = create_rfp(as_admin, files=[("blank.pdf", text_pdf(["F1", ""]))])["rfp"]
+    s = as_admin.get(f"/api/v1/rfps/{rfp['id']}/summary").json()
+    assert s["status"] == "failed" and s["data"] is None
+    skills = [r.get("skill") for r in gateway.requests]
+    assert "rfp-summary" not in skills and "file-explainer" not in skills
+    f = as_admin.get(f"/api/v1/rfps/{rfp['id']}").json()["files"][0]
+    assert f["explainer"] is None
+    r = as_admin.post(f"/api/v1/rfps/{rfp['id']}/files/{f['id']}/explainer/suggest")
+    assert r.status_code == 409 and r.json()["code"] == "insufficient_text"
+    assert not [c.skill for c in db.execute(select(AiCall)).scalars().all() if c.skill != "embed"]

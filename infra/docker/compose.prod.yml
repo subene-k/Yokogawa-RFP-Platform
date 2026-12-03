@@ -1,0 +1,103 @@
+# Production override for ONE small AWS server (8 GB RAM / 2 vCPU), see docs/AWS_DEPLOYMENT_PLAN.md.
+# UNVERIFIED DRAFT: review, SAST and sandbox testing are required before staging or production.
+#
+#   docker compose -f compose.yml -f compose.prod.yml --env-file .env.prod up -d
+#
+# What it changes against compose.yml (the dev stack), without editing it:
+# - All AI on Claude (no local model): Haiku 5.5 by default, Opus 5.5 only for requirement extraction and compliance.
+# - Postgres stays in Docker on this server (pgvector image, data on the encrypted EBS volume), tuned for 8 GB.
+#   Back it up nightly to S3 (docs/AWS_DEPLOYMENT_PLAN.md, section 6).
+# - Not started: ollama (only with --profile local-ai), mailpit (dev only), library-bulk-worker (bulk imports run on
+#   the dev laptop; start it with "--profile bulk" for a small re-index).
+# - One Celery process per queue, memory caps per service, embedder CPU-capped, rotated logs.
+# - web binds to the host's PRIVATE address only; the ALB (TLS) is the only way in.
+# Needs Docker Compose 2.24+ (!override tag).
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  # --- not started in production (profiles) -------------------------------------------------------------------
+  mailpit:
+    profiles: ["dev"]
+  library-bulk-worker:
+    profiles: ["bulk"]
+    mem_limit: 1g
+    logging: *logging
+
+  # --- database ----------------------------------------------------------------------------------------------------
+  postgres:
+    # Sized for an 8 GB host shared with the whole stack. Not published to the host (internal network only).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=60
+    mem_limit: 1g
+    shm_size: 256m
+    logging: *logging
+
+  # --- application -----------------------------------------------------------------------------------------------
+  migrate:
+    mem_limit: 512m
+    logging: *logging
+
+  api:
+    mem_limit: 768m
+    logging: *logging
+
+  worker:
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "default", "--concurrency", "1"]
+    mem_limit: 768m
+    logging: *logging
+
+  library-worker:
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "library", "--concurrency", "1", "-n", "library@%h"]
+    mem_limit: 1g
+    cpus: "1.5"
+    logging: *logging
+
+  scheduler:
+    mem_limit: 256m
+    logging: *logging
+
+  # --- AI ----------------------------------------------------------------------------------------------------------
+  gateway:
+    environment:
+      # Per-skill models. Required here so a missing value fails at start instead of silently running summaries and
+      # drafts on Opus.
+      YRFP_GW_SKILL_MODELS: ${YRFP_GW_SKILL_MODELS:?set YRFP_GW_SKILL_MODELS (see env.prod.example)}
+      # No local model on this server: never fall back to it.
+      YRFP_GW_FALLBACK_TO_LOCAL: "false"
+    mem_limit: 256m
+    logging: *logging
+
+  embedder:
+    cpus: "1.5"  # leave CPU for the API on a 2 vCPU host
+    mem_limit: 3g  # bge-m3 (~2.2 GB) + working memory
+    logging: *logging
+
+  # --- supporting services -----------------------------------------------------------------------------------------
+  redis:
+    mem_limit: 384m
+    logging: *logging
+
+  clamav:
+    # Signatures ~1.2 GB in memory; a reload can briefly need about twice that unless ConcurrentDatabaseReload is off
+    # (see docs/AWS_DEPLOYMENT_PLAN.md). Requires NAT egress to the ClamAV signature mirrors.
+    mem_limit: 2560m
+    logging: *logging
+
+  web:
+    # Private address only. The security group allows 8080 from the ALB security group and nothing else.
+    ports: !override ["${YRFP_WEB_BIND_IP:?set YRFP_WEB_BIND_IP to the host's private IP}:8080:8080"]
+    mem_limit: 128m
+    logging: *logging

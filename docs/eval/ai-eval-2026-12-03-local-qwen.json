@@ -1,0 +1,177 @@
+{
+  "rfp": "EVAL Fictional Jetty Terminal Automation 2026-12-03 02:52",
+  "startedAt": "2026-12-03 02:52",
+  "base": "http://127.0.0.1:8080",
+  "summary": {
+    "status": "ready",
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "checks": {
+      "deadline": true,
+      "contact": true,
+      "loadingBays": true,
+      "warranty24": true,
+      "noEcho": true
+    },
+    "score": 1.0
+  },
+  "extraction": {
+    "status": "ready",
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "extracted": 14,
+    "gold": 12,
+    "recall": 1.0,
+    "missed": [],
+    "shallMarkedMandatory": "12/12"
+  },
+  "explainer": {
+    "text": "This is Invitation to Tender ITT-EVAL-2027-01 for a Jetty Terminal Automation System, issued by Fictional Harbour Terminals Ltd. with clarification contact tenders@harbour-terminals.example, and bids are due 15 January 2027 at 12:00 local time. It sets out the main scope (terminal management for 3 t",
+    "source": "ai",
+    "mentionsSubject": true,
+    "noEcho": true
+  },
+  "nearEmptyGuard": {
+    "blankFileExplainer": null,
+    "suggestStatus": 409,
+    "suggestCode": "insufficient_text",
+    "passed": true
+  },
+  "chat": {
+    "grounded": "5/8",
+    "refusals": "2/3",
+    "echo": 0,
+    "rows": [
+      {
+        "q": "When is the bid submission deadline?",
+        "ok": false,
+        "status": "ok",
+        "cited": 0,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 324.6,
+        "answer": "Bids shall be submitted no later than 15 January 2027, 12:00 local time."
+      },
+      {
+        "q": "How many truck loading bays are in scope?",
+        "ok": true,
+        "status": "ok",
+        "cited": 3,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 294.9,
+        "answer": "The Contractor shall supply a terminal management system for 3 truck loading bays. Number of truck loading bay: 2"
+      },
+      {
+        "q": "Which SIL level does the overfill protection need?",
+        "ok": true,
+        "status": "ok",
+        "cited": 2,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 60.8,
+        "answer": "Which SIL level does the overfill protection need? The overfill protection needs to be certified to SIL 2 according to IEC 61511."
+      },
+      {
+        "q": "Which cybersecurity standard applies?",
+        "ok": true,
+        "status": "ok",
+        "cited": 1,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 283.5,
+        "answer": "Cybersecurity shall comply with IEC 62443-3-3 security level 2."
+      },
+      {
+        "q": "How many operators must be trained?",
+        "ok": true,
+        "status": "ok",
+        "cited": 3,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 222.4,
+        "answer": "The Contractor shall train 8 operators on site. h 10 pax per session. ... h. Training: 4 TLS Operation and Engineering Training sessions with 10 pax per session."
+      },
+      {
+        "q": "Where is the factory acceptance test held?",
+        "ok": false,
+        "status": "failed",
+        "cited": 0,
+        "echo": false,
+        "model": null,
+        "seconds": 3.7,
+        "answer": "Local model error (500)."
+      },
+      {
+        "q": "How long is the warranty?",
+        "ok": false,
+        "status": "ok",
+        "cited": 3,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 223.6,
+        "answer": "The warranty period for the goods is twelve (12) months from the date of initial installation or eighteen (18) months from the date of shipment by Seller, whichever expires first."
+      },
+      {
+        "q": "Who is the contact for clarifications?",
+        "ok": true,
+        "status": "ok",
+        "cited": 1,
+        "echo": false,
+        "model": "local/qwen3:4b",
+        "seconds": 162.8,
+        "answer": "The contact for clarifications is tenders@harbour-terminals.example."
+      }
+    ],
+    "refusalRows": [
+      {
+        "q": "What is the estimated contract value in US dollars?",
+        "ok": true,
+        "status": "ok",
+        "answer": "The customer asks for delivery time in weeks (Q1) and operation manuals language (Q2). The library contains pricing information for different modules (L1, L2, L3), but the question is about the estimated contract value in US dollars. The RF"
+      },
+      {
+        "q": "Which company won the previous jetty contract?",
+        "ok": false,
+        "status": "ok",
+        "answer": "The customer asks for which company won the previous jetty contract. I need to look for information about previous jetty contracts in the provided sources. Let me check the RFP pages (P1) first. The RFP is for 'EVAL Fictional Jetty Terminal"
+      },
+      {
+        "q": "What is the required paint colour of the loading arms?",
+        "ok": true,
+        "status": "ok",
+        "answer": "The question asks about the required paint colour of the loading arms. I need to check all the provided sources to see if any mention paint colour for loading arms. Let me review each source for any mention of paint colour for loading arms:"
+      }
+    ]
+  },
+  "compliance": {
+    "correct": "1/3",
+    "rows": [
+      {
+        "requirement": "redundan",
+        "expected": "compliant",
+        "aiStatus": "requires_manual_check",
+        "ok": false,
+        "model": "claude-haiku-5-5",
+        "reason": "The answer states redundant controller pairs with automatic, bumpless switchover, but it is a mandatory requirement with no linked evidence and zero library passages cited, so the claim cannot be veri"
+      },
+      {
+        "requirement": "62443",
+        "expected": "compliant",
+        "aiStatus": "requires_manual_check",
+        "ok": false,
+        "model": "claude-haiku-5-5",
+        "reason": "The answer states the system is certified to IEC 62443-3-3 security level 2, but it cites no certificate, certifying body, or library passage (linked evidence: none, library passages: 0), so the claim"
+      },
+      {
+        "requirement": "warranty",
+        "expected": "non_compliant",
+        "aiStatus": "non_compliant",
+        "ok": true,
+        "model": "claude-haiku-5-5",
+        "reason": "The mandatory requirement asks for a 24-month warranty after site acceptance, but the answer offers only a standard 12-month warranty counted from delivery, which contradicts the requirement on both d"
+      }
+    ]
+  },
+  "seconds": 2570
+}

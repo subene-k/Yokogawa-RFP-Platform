@@ -166,11 +166,18 @@ services:
       # Per-skill routing overrides (JSON lists), e.g. YRFP_GW_CLOUD_SKILLS=["chat"] sends chat to Claude.
       YRFP_GW_LOCAL_SKILLS: ${YRFP_GW_LOCAL_SKILLS:-[]}
       YRFP_GW_CLOUD_SKILLS: ${YRFP_GW_CLOUD_SKILLS:-[]}
+      # Per-skill Claude model (JSON object), e.g. {"rfp-summary":"claude-haiku-5-5"}; {} = the tier's model.
+      YRFP_GW_SKILL_MODELS: ${YRFP_GW_SKILL_MODELS:-{}}
+      # Fall back to the local model when Claude fails (hybrid only). Without the ollama service, set false.
+      YRFP_GW_FALLBACK_TO_LOCAL: ${YRFP_GW_FALLBACK_TO_LOCAL:-true}
 
-  # D-089: local open-weight model runtime (Ollama, MIT). Model weights live in the ollama-models volume; pull once with
+  # D-089: local open-weight model runtime (Ollama, MIT). OPTIONAL: not started by default (all AI on Claude with
+  # YRFP_GW_PROVIDER=anthropic). Only for YRFP_GW_PROVIDER=hybrid or local, start it with the "local-ai" profile:
+  #   docker compose --profile local-ai up -d ollama
   #   docker compose exec ollama ollama pull qwen3:4b
-  # Internal only (no published port); CPU inference. One model loaded, one request at a time.
+  # Model weights live in the ollama-models volume. Internal only (no published port); CPU inference.
   ollama:
+    profiles: ["local-ai"]
     restart: unless-stopped
     image: ollama/ollama:${YRFP_OLLAMA_TAG:-0.40.19}
     # Memory cap: model 2.5 GB + 8k-token cache (q8) ~0.6 GB; keeps the rest of the stack responsive.

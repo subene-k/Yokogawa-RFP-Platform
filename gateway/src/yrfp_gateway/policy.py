@@ -24,7 +24,9 @@ RESTORE_ALLOWED = frozenset(
     {"rfp-summary", "file-explainer", "rfp-generator", "rfp-refine-response", "chat", "export-synthesise"}
 )
 
-_INVISIBLE = re.compile("[​-‏‪-‮⁠-⁤﻿]")
+_INVISIBLE = re.compile(
+    "[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]"
+)  # escapes, so no raw bidi characters in source
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b")
 _CARD = re.compile(r"\b(?:\d[ -]?){13,19}\b")
@@ -119,3 +121,50 @@ SECURITY_PREAMBLE = (
     "Placeholders such as [EMAIL_1] or [PHONE_2] stand for masked personal data: copy them exactly where the "
     "value is needed and never guess the original value."
 )
+
+
+# --------------------------------------------------------------------------------- output guard (Phase 11)
+#
+# Small local models sometimes answer an (almost) empty document by describing the prompt itself, e.g.
+# "The user has provided a document labeled 'F1' ..." (found in Phase 10 testing). Such text must never reach a
+# user as if it were a summary. Two checks:
+#   * input:  skills whose subject is the attached documents are refused when the documents hold almost no text;
+#   * output: answers that talk about the prompt, the user, the labels or the security rules are rejected.
+# Patterns are deliberately narrow (meta-talk about the request), so normal tender prose is not affected.
+
+# Skills whose only subject is the attached documents.
+DOCUMENT_SKILLS = frozenset({"rfp-summary", "file-explainer", "extract-rfp-requirements", "auto-tag"})
+
+_PAGE_MARKER = re.compile(r"\[\[[^\]]{0,80}\]\]")
+
+_PROMPT_ECHO_PATTERNS = [
+    re.compile(p, re.IGNORECASE)
+    for p in (
+        r"\b(a|the) document (is )?(labell?ed|marked|tagged) \W?F\d+",
+        r"\b(labell?ed|marked) \W?F\d+\W?\b.{0,40}\b(document|file|block)",
+        r"<\s*/?\s*document\b",
+        r"\bsecurity rules \(highest priority\)",
+        r"\b(my|the) (system )?(prompt|instructions) (say|says|tell|tells|ask|asks)\b",
+        r"\bas an ai( language)? model\b",
+        r"\bi (was|am) (asked|instructed|told) to\b",
+        # leaked reasoning (Phase 11 eval): "The customer asks for ... Let me check the RFP pages (P1) first."
+        r"\blet me (check|look|search|find|see|review) (the|for|in|at|if|whether)\b",
+        r"\bi need to (look|check|search|find) (for|in|at|the|whether)\b",
+        r"\bin the provided sources\b",
+    )
+] + [
+    # Case-sensitive: tenders write "the User" (capital U) for the customer's operator, e.g. "the User has provided
+    # site drawings"; the echo of a prompt uses lower-case "user" and speaks about the request.
+    re.compile(r"\b[Tt]he user (has (provided|supplied|shared|uploaded|given)|is asking|asks me|wants me|asked me)\b"),
+]
+
+
+def meaningful_chars(text: str) -> int:
+    """Letters and digits outside page markers: how much readable content a document really has."""
+    return sum(ch.isalnum() for ch in _PAGE_MARKER.sub("", text))
+
+
+def prompt_echo(text: str) -> list[str]:
+    """Patterns showing the answer describes the request instead of the documents (empty list = clean)."""
+    sample = normalise(text)[:20000]
+    return [p.pattern for p in _PROMPT_ECHO_PATTERNS if p.search(sample)]

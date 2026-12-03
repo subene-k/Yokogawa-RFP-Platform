@@ -18,6 +18,7 @@ from typing import Any
 
 import httpx
 
+from yrfp_gateway.policy import prompt_echo
 from yrfp_gateway.providers import PreparedCall, Provider, ProviderError, ProviderResult
 
 _THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
@@ -34,7 +35,9 @@ FALLBACK_CODES = frozenset(
     }
 )
 # Local failures after which a local request may go to the cloud instead.
-TO_CLOUD_CODES = frozenset({"local_context_exceeded", "local_no_images", "local_unreachable", "local_model_missing"})
+TO_CLOUD_CODES = frozenset(
+    {"local_context_exceeded", "local_no_images", "local_unreachable", "local_model_missing", "output_rejected"}
+)
 CHARS_PER_TOKEN = 3.2  # conservative estimate for mixed English / technical text
 
 
@@ -139,7 +142,11 @@ class HybridProvider:
         if local_first:
             assert self.local is not None
             try:
-                return self.local.complete(call)
+                local_result = self.local.complete(call)
+                if prompt_echo(local_result.text):
+                    # Phase 11 output guard: the small model described the prompt instead of the documents.
+                    raise ProviderError(502, "output_rejected", "The AI answer did not describe the document.")
+                return local_result
             except ProviderError as exc:
                 if self.cloud is None or exc.code not in TO_CLOUD_CODES:
                     raise

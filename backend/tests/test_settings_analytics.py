@@ -234,3 +234,26 @@ def test_review_roll_up_lets_an_approved_rfp_be_submitted(as_admin: TestClient) 
     assert r.status_code == 200 and r.json()["status"] == "submitted"
     as_admin.post(f"/api/v1/sections/{a}/request-changes", json={"comment": "Late change"})
     assert status() == "submitted"  # never moved out of submitted by the roll-up
+
+
+def test_review_during_extraction_is_rolled_up_when_extraction_ends(as_admin: TestClient, db: Session) -> None:
+    """Phase 11 defect: approvals made while extraction ran left the RFP "extracted" instead of "approved"."""
+    import uuid as _uuid
+
+    from yrfp.ai.client import get_ai_client
+    from yrfp.core.config import get_settings
+    from yrfp.models import Rfp
+    from yrfp.requirements.extraction import run_extraction
+
+    rid = create_rfp(as_admin, types=["DES-TMS"])["rfp"]["id"]
+    sid = as_admin.post(f"/api/v1/rfps/{rid}/sections", json={"name": "A", "requirementText": "Shall A."}).json()["id"]
+    rfp = db.get(Rfp, _uuid.UUID(rid))
+    assert rfp is not None
+    rfp.status = "extracting"  # an extraction is running
+    db.commit()
+    as_admin.post(f"/api/v1/sections/{sid}/responses", json={"body": "Answer A."})
+    as_admin.post(f"/api/v1/sections/{sid}/approve", json={})
+    assert as_admin.get(f"/api/v1/rfps/{rid}").json()["status"] == "extracting"  # roll-up waits for extraction
+    settings = get_settings()
+    run_extraction(db, settings, get_ai_client(settings), _uuid.UUID(rid), None)
+    assert as_admin.get(f"/api/v1/rfps/{rid}").json()["status"] == "approved"

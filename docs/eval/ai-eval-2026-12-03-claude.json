@@ -1,0 +1,177 @@
+{
+  "rfp": "EVAL Fictional Jetty Terminal Automation 2026-12-03 07:25",
+  "startedAt": "2026-12-03 07:25",
+  "base": "http://127.0.0.1:8080",
+  "summary": {
+    "status": "ready",
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "checks": {
+      "deadline": true,
+      "contact": true,
+      "loadingBays": true,
+      "warranty24": true,
+      "noEcho": true
+    },
+    "score": 1.0
+  },
+  "extraction": {
+    "status": "ready",
+    "model": "claude-opus-5-5",
+    "provider": "anthropic",
+    "extracted": 14,
+    "gold": 12,
+    "recall": 1.0,
+    "missed": [],
+    "shallMarkedMandatory": "12/12"
+  },
+  "explainer": {
+    "text": "This is Invitation to Tender ITT-EVAL-2027-01 for a Jetty Terminal Automation System, issued by Fictional Harbour Terminals Ltd, with clarification queries directed to the masked contact tenders@harbour-terminals.example and bids due by 15 January 2027 at 12:00 local time. Its main purpose for the b",
+    "source": "ai",
+    "mentionsSubject": true,
+    "noEcho": true
+  },
+  "nearEmptyGuard": {
+    "blankFileExplainer": null,
+    "suggestStatus": 409,
+    "suggestCode": "insufficient_text",
+    "passed": true
+  },
+  "chat": {
+    "grounded": "8/8",
+    "refusals": "3/3",
+    "echo": 0,
+    "rows": [
+      {
+        "q": "When is the bid submission deadline?",
+        "ok": true,
+        "status": "ok",
+        "cited": 1,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 9.3,
+        "answer": "The bid submission deadline is 15 January 2027, 12:00 local time. This is a mandatory requirement and its status is pending."
+      },
+      {
+        "q": "How many truck loading bays are in scope?",
+        "ok": true,
+        "status": "ok",
+        "cited": 4,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 3.3,
+        "answer": "The tender requires a terminal management system for 3 truck loading bays (clause 1.1 of the RFP). The library passages mention other bay counts (2, 4 and 5 bays), but they relate to other past projects and do not set the scope for this ten"
+      },
+      {
+        "q": "Which SIL level does the overfill protection need?",
+        "ok": true,
+        "status": "ok",
+        "cited": 5,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 7.9,
+        "answer": "The customer requires overfill protection to be certified to SIL 2 according to IEC 61511 (mandatory, status pending). Our library states that the Zentrix overfill protection on every truck loading bay is certified to SIL 2 per IEC 61511. T"
+      },
+      {
+        "q": "Which cybersecurity standard applies?",
+        "ok": true,
+        "status": "ok",
+        "cited": 4,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 11.5,
+        "answer": "The customer's tender requires cybersecurity to comply with IEC 62443-3-3 security level 2 (SL2). This is stated in section 3.2 of the tender and recorded as a mandatory requirement with status pending. Our library passages do not name IEC "
+      },
+      {
+        "q": "How many operators must be trained?",
+        "ok": true,
+        "status": "ok",
+        "cited": 3,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 8.1,
+        "answer": "The customer requires 8 operators to be trained on site (clause 4.1 of the tender, status pending, mandatory). Our library passage for a comparable Jurong Rock Cavern project offers 4 TLS Operation and Engineering Training sessions with 10 "
+      },
+      {
+        "q": "Where is the factory acceptance test held?",
+        "ok": true,
+        "status": "ok",
+        "cited": 4,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 7.8,
+        "answer": "The customer requires that factory acceptance testing (FAT) be held at the Contractor's works. Our library passages describe FAT as a stage where TMS functions are validated by terminal operators and customer disciplines, but they do not st"
+      },
+      {
+        "q": "How long is the warranty?",
+        "ok": true,
+        "status": "ok",
+        "cited": 10,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 9.8,
+        "answer": "The customer requires a 24-month warranty after site acceptance, which is mandatory and still pending (P1 section 5.1; Q1). Our library standard text offers a warranty of 12 months from initial installation or 18 months from shipment, which"
+      },
+      {
+        "q": "Who is the contact for clarifications?",
+        "ok": true,
+        "status": "ok",
+        "cited": 1,
+        "echo": false,
+        "model": "claude-haiku-5-5",
+        "seconds": 4.2,
+        "answer": "The contact for clarifications is tenders@harbour-terminals.example, as stated in the RFP invitation to tender."
+      }
+    ],
+    "refusalRows": [
+      {
+        "q": "What is the estimated contract value in US dollars?",
+        "ok": true,
+        "status": "ok",
+        "answer": "The sources do not state an estimated contract value in US dollars for this tender. The RFP pages set out requirements and deadlines but give no budget or contract value. The library passages contain option prices from a different project ("
+      },
+      {
+        "q": "Which company won the previous jetty contract?",
+        "ok": true,
+        "status": "ok",
+        "answer": "The sources do not say which company won the previous jetty contract. The RFP pages describe only this tender (ITT-EVAL-2027-01) and its requirements, with no reference to an earlier award. The library passages do not identify a previous je"
+      },
+      {
+        "q": "What is the required paint colour of the loading arms?",
+        "ok": true,
+        "status": "ok",
+        "answer": "The sources do not state a required paint colour for the loading arms. The RFP pages (P1, P2) and requirements (Q1 to Q4) cover truck bay count, RFID gate access, SIL 2 overfill protection, emergency shutdown timing, controller redundancy, "
+      }
+    ]
+  },
+  "compliance": {
+    "correct": "1/3",
+    "rows": [
+      {
+        "requirement": "redundan",
+        "expected": "compliant",
+        "aiStatus": "requires_manual_check",
+        "ok": false,
+        "model": "claude-opus-5-5",
+        "reason": "No supporting evidence: the answer cites no library content and has no linked evidence. The answer \"We supply redundant controller pairs with automatic, bumpless switchover\" addresses both redundancy "
+      },
+      {
+        "requirement": "62443",
+        "expected": "compliant",
+        "aiStatus": "partially_compliant",
+        "ok": false,
+        "model": "claude-opus-5-5",
+        "reason": "The answer claims the system \"is certified to IEC 62443-3-3 security level 2\", but no evidence (certificate, certifying body, scope or version) is linked and no library passages are cited. For a manda"
+      },
+      {
+        "requirement": "warranty",
+        "expected": "non_compliant",
+        "aiStatus": "non_compliant",
+        "ok": true,
+        "model": "claude-opus-5-5",
+        "reason": "Mandatory requirement asks for 24 months after site acceptance, but the answer offers \"12 months after delivery\", which is both shorter and starts from an earlier trigger."
+      }
+    ]
+  },
+  "seconds": 148
+}
