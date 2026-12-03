@@ -80,7 +80,7 @@ crossing (D-034); the audit log is admin-only. **Pass.**
 | Bandit (`backend/src`, `gateway/src`) | no medium or high findings (the B613 bidi finding was fixed, D-112) |
 | pip-audit (backend requirements) | 0 known vulnerabilities |
 | npm audit `--omit=dev` (web) | 0 vulnerabilities |
-| pip-audit (gateway requirements) | not run: the tool rejected the file format (open item) |
+| pip-audit (gateway project, `pyproject.toml`) | 0 known vulnerabilities |
 | ruff, mypy, eslint, tsc | clean |
 
 ## 6. Known gaps
@@ -88,7 +88,6 @@ crossing (D-034); the audit log is admin-only. **Pass.**
 - Compliance is conservative when no evidence is linked (see §1); acceptable, a reviewer decides.
 - The 300 fictional performance RFPs are archived; their review actions and AI call records are append-only and stay
   in the **dev** database, so dev dashboards show that fictional history. Never seed staging or production.
-- pip-audit for `gateway/requirements.txt` still to be run in a form the tool accepts.
 - RP-07 (who sees Win-Loss) is still open; the tested default is Admin + Manager.
 - Person names are not masked (no NER model, known since Phase 3).
 - Library search slows down sharply while the bulk worker re-indexes (shared CPU embedder); see §2.

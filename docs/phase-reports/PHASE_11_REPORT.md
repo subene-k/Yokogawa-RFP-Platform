@@ -1,7 +1,7 @@
 # Phase 11 Report — Integration & Stabilisation
 
-Branch `phase/11-integration-stabilisation` (from `main` at `phase-10-frozen`). Status: **awaiting approval** (not
-merged, not tagged).
+Branch `phase/11-integration-stabilisation` (from `main` at `phase-10-frozen`). Status: **approved and frozen 3 Dec 2026** (tag
+`phase-11-frozen`, D-116).
 All code is an unverified draft: the engineering team remains accountable for review, static analysis (SAST) and
 sandbox testing before any merge to staging or production.
 
@@ -63,7 +63,7 @@ the gateway answers 422 `insufficient_text` and 502 `output_rejected`.
 | E2E mock AI (`E2E_AI=mock`, all specs) | **21 passed**, 1 skipped; gateway restored to `anthropic` afterwards |
 | AI accuracy evaluation (Claude) | summary 100 %, extraction 12/12, chat 8/8, "not found" 3/3, compliance 3/3 safe (1/3 exact) |
 | Performance (idle stack) | all endpoints p95 ≤ 1 s (library search 919 ms) |
-| Bandit / pip-audit (backend) / npm audit | no medium-high findings; 0 vulnerabilities; 0 vulnerabilities |
+| Bandit / pip-audit (backend, gateway) / npm audit | no medium-high findings; 0 vulnerabilities; 0 vulnerabilities |
 
 Open critical / high defects: **none** (D-111 was found and fixed in this phase).
 
@@ -72,7 +72,6 @@ Open critical / high defects: **none** (D-111 was found and fixed in this phase)
 - Compliance assessment is conservative without linked evidence (1/3 exact, 3/3 safe); a reviewer decides.
 - Dev database keeps the fictional history of the 300 archived performance RFPs (append-only records); dev dashboards
   show it. Never run `seed_volume.py` on staging or production.
-- pip-audit could not read `gateway/requirements.txt`; to be re-run.
 - RP-07 (who sees Win-Loss) still open; default Admin + Manager is tested.
 - Library search slows down sharply (seconds) while the library bulk worker re-indexes a backlog on the shared CPU
   embedder; schedule bulk indexing off-hours or give the embedder its own CPUs.
@@ -94,4 +93,4 @@ Full backend, gateway, web unit, live E2E and mock E2E suites (§7). No earlier 
 
 ## 11. Approval
 
-Waiting for the user's approval. Not merged, not tagged.
+Approved 3 Dec 2026 (user: "Approve Phase 11"). Merged to `main` (fast-forward), tagged `phase-11-frozen` (D-116).
