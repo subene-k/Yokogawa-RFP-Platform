@@ -8,7 +8,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -65,9 +65,9 @@ def _filtered(
     if domain:
         stmt = stmt.where(BusinessDomain.code == domain)
     if date_from:
-        stmt = stmt.where(AuditEvent.created_at >= datetime.combine(date_from, time.min).astimezone())
+        stmt = stmt.where(AuditEvent.created_at >= datetime.combine(date_from, time.min, tzinfo=UTC))
     if date_to:
-        stmt = stmt.where(AuditEvent.created_at < datetime.combine(date_to + timedelta(days=1), time.min).astimezone())
+        stmt = stmt.where(AuditEvent.created_at < datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=UTC))
     return stmt
 
 

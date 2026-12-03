@@ -1,6 +1,6 @@
 # Phase 10 Report — Settings & Analytics
 
-Branch `phase/10-settings-analytics` (from `main` at `phase-9-frozen`). Status: **delivered 3 Dec 2026, awaiting approval**.
+Branch `phase/10-settings-analytics` (from `main` at `phase-9-frozen`). Status: **approved and frozen 3 Dec 2026** (tag `phase-10-frozen`, D-107).
 All code is an unverified draft: the engineering team remains accountable for review, static analysis (SAST) and
 sandbox testing before any merge to staging or production.
 
@@ -58,7 +58,7 @@ live database (head `0012`).
 | Suite | Result |
 |---|---|
 | Backend lint / format / mypy (133 files) | clean |
-| Backend full suite (final, 3 Dec) | **248 passed, 1 failed**: `test_collab::test_audit_viewer_filters_and_csv`, the time-zone issue in §8 (earlier work, fails only 18:30–24:00 UTC) |
+| Backend full suite (final, 3 Dec, after the audit time-zone fix D-106) | **250 passed** |
 | Gateway | 49 passed |
 | Web type-check, lint, unit tests | clean; 45 passed |
 | E2E live (hybrid stack, all specs) | 13 passed, 6 skipped (mock-only); one `rfp-management` locator also matched AI summary text that quotes the file name → made exact; re-run of `rfp-management` + `settings-analytics`: 5 passed |
@@ -66,7 +66,7 @@ live database (head `0012`).
 
 ## 8. Known issues and gaps
 
-- `test_collab::test_audit_viewer_filters_and_csv` fails between 18:30 and 24:00 UTC: the audit date filter is read in
+- ~~Audit date filter read in the server's local time zone~~ — fixed (D-106): `from` / `to` are UTC days; regression test `test_audit_date_filter_uses_utc_days` (fails on the old code, passes now).
   the server's local time zone (IST) while the test builds the date in UTC. Pre-existing (Phase 7); not changed here.
 - The scorecard card is hidden while the tenant's Deal review feature is off (it is off by default; the live dev stack
   has it on because the E2E switched it on).
@@ -92,5 +92,5 @@ opens its page instead of "Scheduled for Phase 10".
 
 ## 11. Approval
 
-Awaiting the user's approval of Phase 10. On approval: merge to `main`, tag `phase-10-frozen`, start Phase 11
-(Integration & stabilisation).
+Approved 3 Dec 2026 (user: fix the remaining time-zone test "and continue"). Merged to `main`, tagged
+`phase-10-frozen`. Phase 11 (Integration & stabilisation) starts in a new session to save tokens.

@@ -416,3 +416,18 @@ def test_mandrill_transport_payload_and_outcomes(
     n = send()
     assert n.email_status == "failed" and n.email_error == "Mandrill Invalid_Key (HTTP 500)"
     assert "test-key-not-real" not in (n.email_error or "")
+
+
+def test_audit_date_filter_uses_utc_days(as_admin: TestClient, seeded: Seeded, db: Session) -> None:
+    """Dates in the audit filter are UTC days, whatever the server's local time zone (an event at 23:30 UTC on
+    10 Jan belongs to 10 Jan, not to 11 Jan as it would in IST)."""
+    at = datetime(2026, 1, 10, 23, 30, tzinfo=UTC)
+    db.add(AuditEvent(tenant_id=seeded.tenant_id, action="tz.check", entity_type="test", created_at=at))
+    db.commit()
+
+    def total(**params: str) -> int:
+        return int(as_admin.get("/api/v1/audit", params={"action": "tz.check", **params}).json()["total"])
+
+    assert total(**{"from": "2026-01-10", "to": "2026-01-10"}) == 1
+    assert total(**{"from": "2026-01-11"}) == 0
+    assert total(to="2026-01-09") == 0
