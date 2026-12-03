@@ -60,7 +60,7 @@ Legend: **B** = blocking (phase noted) · **D** = proposed default applies if no
 | Q-30 | Anomaly / contradiction check across tender files | Later phase | SA | FA-02 |
 | Q-31 | What do RFP Eval Instructions (criteria & pillars) drive in the MVP? (Emplay: "used to generate AI evaluation metrics… shared with Proposal Evaluation app" — not visible on any RFP screen) | Stored + used as drafting guidance only | SA / Y | FA-07 |
 | Q-32 | Enterprise integrations (approval system, CRM, ERP, SharePoint) | None in MVP | Y-IT | OQ-BR-10 |
-| Q-33 | Analytics visibility: may Managers see AI cost? may Team Members see analytics? download exports? | Managers yes; Team Members no | Y | RP-07, RP-08 |
+| Q-33 | **Resolved 3 Dec 2026 (user: "Admin and Manager only required", D-117):** analytics, Win-Loss and AI usage / cost are visible to Admin and Manager only; Team Members see no analytics and cannot download exports. Analytics visibility: may Managers see AI cost? may Team Members see analytics? download exports? | Managers yes; Team Members no | Y | RP-07, RP-08 |
 
 ## 6. Data handling and retention
 

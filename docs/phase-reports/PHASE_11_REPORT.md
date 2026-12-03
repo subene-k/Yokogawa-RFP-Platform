@@ -72,7 +72,7 @@ Open critical / high defects: **none** (D-111 was found and fixed in this phase)
 - Compliance assessment is conservative without linked evidence (1/3 exact, 3/3 safe); a reviewer decides.
 - Dev database keeps the fictional history of the 300 archived performance RFPs (append-only records); dev dashboards
   show it. Never run `seed_volume.py` on staging or production.
-- RP-07 (who sees Win-Loss) still open; default Admin + Manager is tested.
+- RP-07 / RP-08 resolved after approval (D-117): Admin and Manager only; no code change needed.
 - Library search slows down sharply (seconds) while the library bulk worker re-indexes a backlog on the shared CPU
   embedder; schedule bulk indexing off-hours or give the embedder its own CPUs.
 - Person names are not masked (no NER model).

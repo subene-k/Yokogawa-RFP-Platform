@@ -181,8 +181,8 @@ Use it only with a GPU server or when data must not leave the host.
   (RSBM / DES). Domain membership decides what a user can see. Anything outside the user's domains answers 404.
 * **Leaver:** deactivate the user in Manage Users (their sessions are revoked at once), and disable them in the identity provider. Then reassign their open sections
   (Assignments → Reassign).
-* **Permission matrix** (Settings → Permissions) changes are audited. RP-07 (who sees analytics and AI cost) is still
-  open. The default is Admin + Manager, not Team Member (tested in `test_security.py`).
+* **Permission matrix** (Settings → Permissions) changes are audited. Analytics and AI cost are visible to
+  Admin and Manager only (D-117, tested in `test_security.py`); Team Members cannot download exports.
 * **Audit log:** Admin → Audit, with CSV export. The log is append-only.
 
 ---

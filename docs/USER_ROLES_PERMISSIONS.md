@@ -353,8 +353,8 @@ Matrix guardrails: `users.manage`, `domains.manage`, `settings.manage`, `library
 | RP-04 | Is Approver a real role at Yokogawa (bid sign-off), and do approvals happen inside the platform or are external decisions only recorded? |
 | RP-05 | Who may edit SHARED library items: Admin only, or also Library Curators of either domain? |
 | RP-06 | Is "Library Curator" (content repo owner) a separate capability as proposed, or an app role? |
-| RP-07 | Should Managers see AI cost data, and should Team Members see any analytics? |
-| RP-08 | Can Team Members download export versions of RFPs they contribute to? |
+| RP-07 | **Resolved (D-117):** Admin and Manager see analytics, Win-Loss and AI cost; Team Members see no analytics. Should Managers see AI cost data, and should Team Members see any analytics? |
+| RP-08 | **Resolved (D-117):** no; export and download need `export_rfp` (Admin, Manager, Approver). Can Team Members download export versions of RFPs they contribute to? |
 | RP-09 | Do RSBM commercial sections need restricted access (commercial-only contributors) beyond section assignment? |
 | RP-10 | Do we need a read-only "Viewer" role (e.g. management or affiliate staff)? |
 | RP-11 | DES intra-group bids: do affiliate staff (e.g. the customer-facing bidder entity) get platform access, and in which role? |

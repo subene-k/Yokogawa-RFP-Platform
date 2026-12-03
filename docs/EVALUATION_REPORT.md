@@ -63,7 +63,7 @@ searches wait for the embedder. Mitigation: run bulk indexing off-hours or give 
 | Vertical privilege (admin-only routes, role self-escalation) | pass |
 | Uploads: renamed executables, OLE, macros, HTML, SVG, zip bomb, path traversal | rejected / not downloadable |
 | SQL injection in filters and sort, stored markup, CSV formula injection, error leaks | pass |
-| RP-07 default (Admin and Manager see analytics; Team Member does not) | pass (RP-07 itself still open) |
+| RP-07 default (Admin and Manager see analytics; Team Member does not) | pass (RP-07 resolved: Admin + Manager only, D-117) |
 
 No defect was found in the existing access checks.
 
@@ -88,7 +88,6 @@ crossing (D-034); the audit log is admin-only. **Pass.**
 - Compliance is conservative when no evidence is linked (see §1); acceptable, a reviewer decides.
 - The 300 fictional performance RFPs are archived; their review actions and AI call records are append-only and stay
   in the **dev** database, so dev dashboards show that fictional history. Never seed staging or production.
-- RP-07 (who sees Win-Loss) is still open; the tested default is Admin + Manager.
 - Person names are not masked (no NER model, known since Phase 3).
 - Library search slows down sharply while the bulk worker re-indexes (shared CPU embedder); see §2.
 - A larger local model needs a GPU server; not needed while Claude is the default.
