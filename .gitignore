@@ -35,3 +35,7 @@ Thumbs.db
 .vscode/
 test-results/
 playwright-report/
+
+# Database / file-store exports for server migration (customer data, never commit)
+*.dump
+*.tgz
