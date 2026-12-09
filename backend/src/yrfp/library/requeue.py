@@ -27,6 +27,9 @@ TRANSIENT_ERRORS = (
     "The embedding service could not be reached.",
     "The embedding model is still loading. Try again shortly.",
     "The AI gateway could not be reached.",
+    # A configuration state, not a property of the file: items indexed while YRFP_AI_ENABLED was false (e.g. a
+    # restored backup on a new server) must be retried once AI is switched on.
+    "AI features are switched off for this deployment.",
 )
 
 

@@ -812,6 +812,48 @@ def test_requeue_moves_queued_jobs_and_resets_stale_running(
     assert db.get(LibraryItem, row.id).index_status == "pending"  # type: ignore[union-attr]
 
 
+def test_retry_failed_requeues_items_indexed_while_ai_was_off(
+    as_admin: TestClient, gateway: FakeGateway, db: Session, monkeypatch, capsys
+) -> None:  # type: ignore[no-untyped-def]
+    """A restored backup on a server that started with AI off marks queued items failed ("AI features are switched
+    off"). Once AI is on, --retry-failed must index them again; a file that really cannot be read stays failed."""
+    import sys
+    import uuid
+
+    from yrfp.library import requeue
+    from yrfp.worker import tasks
+    from yrfp.worker.celery_app import celery_app
+
+    off = upload(as_admin, [("off.txt", b"Indexed while AI was off.")])["items"][0]
+    bad = upload(as_admin, [("bad.txt", b"Really unreadable.")])["items"][0]
+    for iid, err in ((off["id"], "AI features are switched off for this deployment."),
+                     (bad["id"], "No text could be read from this file.")):  # fmt: skip
+        row = db.get(LibraryItem, uuid.UUID(iid))
+        assert row is not None
+        row.index_status, row.index_error = "failed", err
+    db.commit()
+
+    class _Conn:
+        class default_channel:  # mimics kombu's attribute
+            @staticmethod
+            def queue_purge(name: str) -> int:
+                return 0
+
+        def __enter__(self) -> _Conn:
+            return self
+
+        def __exit__(self, *a: object) -> None: ...
+
+    monkeypatch.setattr(celery_app, "connection_for_write", lambda: _Conn())
+    monkeypatch.setattr(tasks.index_library_item, "apply_async", lambda args, queue=None: None)
+    monkeypatch.setattr(sys, "argv", ["requeue", "--retry-failed"])
+    requeue.main()
+    assert "re-indexing 1 failed item(s)" in capsys.readouterr().out
+    db.expire_all()
+    assert db.get(LibraryItem, uuid.UUID(off["id"])).index_status == "pending"  # type: ignore[union-attr]
+    assert db.get(LibraryItem, uuid.UUID(bad["id"])).index_status == "failed"  # type: ignore[union-attr]
+
+
 def test_reupload_of_archived_file_is_a_clear_rejection_not_a_failed_batch(
     as_admin: TestClient, gateway: FakeGateway
 ) -> None:
