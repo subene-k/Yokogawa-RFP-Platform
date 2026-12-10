@@ -1,0 +1,2023 @@
+{
+ "id": "des-tms",
+ "version": 1,
+ "name": "DES TMS Master Proposal TOC",
+ "proposalType": "DES-TMS",
+ "issued": "2026-12-07",
+ "groups": {
+  "A": "Tender administration & commercial",
+  "B": "Project context & scope",
+  "C": "System architecture & infrastructure",
+  "D": "TMS functional requirements",
+  "E": "Interfaces & integration",
+  "F": "Cyber security & IT operations",
+  "G": "HMI & user interface",
+  "H": "Project execution & services",
+  "R": "Response-only sections (Yokogawa proposal structure)",
+  "X": "Adjacent scope (outside TMS core)",
+  "U": "Unmapped & new requirements"
+ },
+ "codes": [
+  {
+   "code": "A1",
+   "subject": "Instructions to bidders & proposal submission requirements",
+   "group": "A"
+  },
+  {
+   "code": "C7",
+   "subject": "Performance & sizing",
+   "group": "C"
+  },
+  {
+   "code": "H1.3",
+   "subject": "Schedule & timeline",
+   "group": "H"
+  },
+  {
+   "code": "A1.1",
+   "subject": "Required proposal content & format",
+   "group": "A"
+  },
+  {
+   "code": "C8",
+   "subject": "Time synchronisation",
+   "group": "C"
+  },
+  {
+   "code": "H2",
+   "subject": "Engineering & design documents (FDS, HDS)",
+   "group": "H"
+  },
+  {
+   "code": "A2",
+   "subject": "Bid evaluation criteria",
+   "group": "A"
+  },
+  {
+   "code": "C9",
+   "subject": "Network & communication infrastructure",
+   "group": "C"
+  },
+  {
+   "code": "H3",
+   "subject": "Inspection & testing (FAT, SAT, integration)",
+   "group": "H"
+  },
+  {
+   "code": "A3",
+   "subject": "Pricing, bill of quantities & price schedule",
+   "group": "A"
+  },
+  {
+   "code": "D1",
+   "subject": "Order, nomination & scheduling management",
+   "group": "D"
+  },
+  {
+   "code": "H4",
+   "subject": "Installation, commissioning, site support & cut-over",
+   "group": "H"
+  },
+  {
+   "code": "A3.1",
+   "subject": "Price schedule / BOQ in buyer format",
+   "group": "A"
+  },
+  {
+   "code": "D2",
+   "subject": "Gate, site access & driver/vehicle verification",
+   "group": "D"
+  },
+  {
+   "code": "H4.3",
+   "subject": "Data migration & cut-over from legacy system",
+   "group": "H"
+  },
+  {
+   "code": "A3.2",
+   "subject": "Unit rates & optional items",
+   "group": "A"
+  },
+  {
+   "code": "D3",
+   "subject": "Truck loading & bay control",
+   "group": "D"
+  },
+  {
+   "code": "H5",
+   "subject": "Training",
+   "group": "H"
+  },
+  {
+   "code": "A4",
+   "subject": "Compliance statement, deviations & clarifications",
+   "group": "A"
+  },
+  {
+   "code": "D4",
+   "subject": "Weighbridge / weighing scale management",
+   "group": "D"
+  },
+  {
+   "code": "H6",
+   "subject": "Documentation & vendor data requirements",
+   "group": "H"
+  },
+  {
+   "code": "A4.3",
+   "subject": "Bidding clarifications & technical queries",
+   "group": "A"
+  },
+  {
+   "code": "D5",
+   "subject": "Marine / jetty loading & unloading",
+   "group": "D"
+  },
+  {
+   "code": "H7",
+   "subject": "Quality assurance",
+   "group": "H"
+  },
+  {
+   "code": "A5",
+   "subject": "Commercial & contract terms (payment, validity, liabilities)",
+   "group": "A"
+  },
+  {
+   "code": "D6",
+   "subject": "Pipeline receipt/delivery & tank-to-tank transfers",
+   "group": "D"
+  },
+  {
+   "code": "H8",
+   "subject": "Packing, shipping & delivery",
+   "group": "H"
+  },
+  {
+   "code": "A6",
+   "subject": "Bidder qualification, experience & references",
+   "group": "A"
+  },
+  {
+   "code": "D7",
+   "subject": "Tank & inventory management",
+   "group": "D"
+  },
+  {
+   "code": "H9",
+   "subject": "Spare parts & special tools",
+   "group": "H"
+  },
+  {
+   "code": "A6.1",
+   "subject": "Experience & track-record thresholds",
+   "group": "A"
+  },
+  {
+   "code": "D8",
+   "subject": "Custody metering & quantity calculation",
+   "group": "D"
+  },
+  {
+   "code": "H10",
+   "subject": "Warranty & guarantee",
+   "group": "H"
+  },
+  {
+   "code": "A6.2",
+   "subject": "Local presence",
+   "group": "A"
+  },
+  {
+   "code": "D9",
+   "subject": "Additive injection / in-line blending interface",
+   "group": "D"
+  },
+  {
+   "code": "H10.1",
+   "subject": "Warranty",
+   "group": "H"
+  },
+  {
+   "code": "A6.3",
+   "subject": "Key personnel, manpower & CVs",
+   "group": "A"
+  },
+  {
+   "code": "D10",
+   "subject": "Transaction documents (BOL, delivery notes, certificates)",
+   "group": "D"
+  },
+  {
+   "code": "H11",
+   "subject": "Maintenance & post-implementation support (SLA)",
+   "group": "H"
+  },
+  {
+   "code": "A7",
+   "subject": "HSE / SHE and conduct requirements",
+   "group": "A"
+  },
+  {
+   "code": "D11",
+   "subject": "Reports & dashboards",
+   "group": "D"
+  },
+  {
+   "code": "H11.1",
+   "subject": "Support contract & post-implementation support",
+   "group": "H"
+  },
+  {
+   "code": "B1",
+   "subject": "Project background & facility description",
+   "group": "B"
+  },
+  {
+   "code": "D12",
+   "subject": "Alarm, event & notification management",
+   "group": "D"
+  },
+  {
+   "code": "H11.2",
+   "subject": "Incident priority & service levels",
+   "group": "H"
+  },
+  {
+   "code": "B1.2",
+   "subject": "Existing systems & brownfield context",
+   "group": "B"
+  },
+  {
+   "code": "D13",
+   "subject": "Master data management",
+   "group": "D"
+  },
+  {
+   "code": "R1",
+   "subject": "Executive summary & introduction",
+   "group": "R"
+  },
+  {
+   "code": "B2",
+   "subject": "Scope of supply & work",
+   "group": "B"
+  },
+  {
+   "code": "D14",
+   "subject": "User access, roles & audit trail",
+   "group": "D"
+  },
+  {
+   "code": "R2",
+   "subject": "Company profile",
+   "group": "R"
+  },
+  {
+   "code": "B2.2",
+   "subject": "Services scope",
+   "group": "B"
+  },
+  {
+   "code": "D15",
+   "subject": "Quality / laboratory (LIMS) integration",
+   "group": "D"
+  },
+  {
+   "code": "R3",
+   "subject": "Project execution team",
+   "group": "R"
+  },
+  {
+   "code": "B2.3",
+   "subject": "Deliverables list",
+   "group": "B"
+  },
+  {
+   "code": "D16",
+   "subject": "Gate & bay field equipment (card readers, barriers, traffic lights, grounding, push-buttons)",
+   "group": "D"
+  },
+  {
+   "code": "R4",
+   "subject": "Solution overview & module structure",
+   "group": "R"
+  },
+  {
+   "code": "B3",
+   "subject": "Exclusions, purchaser scope & responsibility split",
+   "group": "B"
+  },
+  {
+   "code": "D17",
+   "subject": "Operating philosophy & process workflow",
+   "group": "D"
+  },
+  {
+   "code": "R5",
+   "subject": "Proposal basis & assumptions",
+   "group": "R"
+  },
+  {
+   "code": "B3.1",
+   "subject": "Exclusions & items by others",
+   "group": "B"
+  },
+  {
+   "code": "E1",
+   "subject": "ERP / SAP / host system interface",
+   "group": "E"
+  },
+  {
+   "code": "R6",
+   "subject": "Customer inputs & responsibilities",
+   "group": "R"
+  },
+  {
+   "code": "B3.2",
+   "subject": "Owner/purchaser obligations",
+   "group": "B"
+  },
+  {
+   "code": "E2",
+   "subject": "Control system interface (DCS / PLC / ESD)",
+   "group": "E"
+  },
+  {
+   "code": "R7",
+   "subject": "Project references",
+   "group": "R"
+  },
+  {
+   "code": "B3.3",
+   "subject": "Responsibility matrix",
+   "group": "B"
+  },
+  {
+   "code": "E3",
+   "subject": "Field subsystem interfaces (batch controllers, ATG, weighbridge, flow computers)",
+   "group": "E"
+  },
+  {
+   "code": "R8",
+   "subject": "Per-diem rates & optional items",
+   "group": "R"
+  },
+  {
+   "code": "B4",
+   "subject": "Definitions & abbreviations",
+   "group": "B"
+  },
+  {
+   "code": "E4",
+   "subject": "Ancillary systems interface (CCTV, access control, fire & gas, fire alarm)",
+   "group": "E"
+  },
+  {
+   "code": "R9",
+   "subject": "TMS solution appendix (module descriptions)",
+   "group": "R"
+  },
+  {
+   "code": "B5",
+   "subject": "Codes, standards, reference documents & order of precedence",
+   "group": "B"
+  },
+  {
+   "code": "E5",
+   "subject": "Communication protocols & interface documents",
+   "group": "E"
+  },
+  {
+   "code": "X1",
+   "subject": "Safety systems design (SIS / ESD / F&G)",
+   "group": "X"
+  },
+  {
+   "code": "B6",
+   "subject": "Site, environmental & hazardous-area conditions",
+   "group": "B"
+  },
+  {
+   "code": "F1",
+   "subject": "Cyber security",
+   "group": "F"
+  },
+  {
+   "code": "X2",
+   "subject": "Operator training simulator (OTS)",
+   "group": "X"
+  },
+  {
+   "code": "C1",
+   "subject": "System architecture & topology",
+   "group": "C"
+  },
+  {
+   "code": "F2",
+   "subject": "Backup & recovery",
+   "group": "F"
+  },
+  {
+   "code": "X3",
+   "subject": "Field instrumentation & valve design criteria",
+   "group": "X"
+  },
+  {
+   "code": "C2",
+   "subject": "Redundancy, availability & disaster recovery",
+   "group": "C"
+  },
+  {
+   "code": "F3",
+   "subject": "Remote & browser-based access",
+   "group": "F"
+  },
+  {
+   "code": "X4",
+   "subject": "LIMS system supply",
+   "group": "X"
+  },
+  {
+   "code": "C3",
+   "subject": "IT hardware: servers, workstations, network equipment, cabinets, printers",
+   "group": "C"
+  },
+  {
+   "code": "G1",
+   "subject": "HMI & operator interface",
+   "group": "G"
+  },
+  {
+   "code": "U1",
+   "subject": "Unmapped requirement (holding)",
+   "group": "U"
+  },
+  {
+   "code": "C4",
+   "subject": "Power supply, UPS & earthing",
+   "group": "C"
+  },
+  {
+   "code": "H1",
+   "subject": "Project management, execution plan & schedule",
+   "group": "H"
+  },
+  {
+   "code": "U2",
+   "subject": "Candidate new master section",
+   "group": "U"
+  },
+  {
+   "code": "C5",
+   "subject": "System & application software, database, licences",
+   "group": "C"
+  },
+  {
+   "code": "H1.1",
+   "subject": "Execution approach & methodology",
+   "group": "H"
+  },
+  {
+   "code": "U3",
+   "subject": "Out of pilot scope (e.g. blending system, RSBM content)",
+   "group": "U"
+  },
+  {
+   "code": "C6",
+   "subject": "Expandability, spare capacity & upgradability",
+   "group": "C"
+  },
+  {
+   "code": "H1.2",
+   "subject": "Organisation & key personnel",
+   "group": "H"
+  }
+ ],
+ "primary": {
+  "A1": null,
+  "A1.1": "App. C",
+  "A2": "1.4",
+  "A3": "6",
+  "A3.1": "6.1",
+  "A3.2": "6.2",
+  "A4": "7",
+  "A4.3": "App. D",
+  "A5": "6.4",
+  "A6": "8",
+  "A6.1": "8.4",
+  "A6.2": "1.4",
+  "A6.3": "8.2",
+  "A7": "3.8",
+  "B1": "1.1",
+  "B1.2": "3.6",
+  "B2": "4",
+  "B2.2": "4.3",
+  "B2.3": "3.4",
+  "B3": "2.10",
+  "B3.1": "2.9",
+  "B3.2": "2.10",
+  "B3.3": "2.11",
+  "B4": "1.5",
+  "B5": "1.6",
+  "B6": null,
+  "C1": "2.1",
+  "C2": "2.7",
+  "C3": "4.1",
+  "C4": "2.7",
+  "C5": "4.2",
+  "C6": "2.7",
+  "C7": "2.7",
+  "C8": "2.7",
+  "C9": "2.1",
+  "D1": "2.4.1",
+  "D2": "2.4.2",
+  "D3": "2.4.3",
+  "D4": "2.4.4",
+  "D5": "2.4.5",
+  "D6": "2.4.6",
+  "D7": "2.4.7",
+  "D8": "2.4.8",
+  "D9": "2.4.9",
+  "D10": "2.4.10",
+  "D11": "2.4.11",
+  "D12": "2.4.12",
+  "D13": "2.4.13",
+  "D14": "2.4.14",
+  "D15": "2.4.15",
+  "D16": "2.4.16",
+  "D17": "2.3",
+  "E1": "2.5",
+  "E2": "2.5",
+  "E3": "2.5",
+  "E4": "2.5",
+  "E5": "2.5",
+  "F1": "2.6",
+  "F2": "2.6",
+  "F3": "2.6",
+  "G1": "2.8",
+  "H1": "3",
+  "H1.1": "3.1",
+  "H1.2": "8.1",
+  "H1.3": "3.2",
+  "H2": "3.3",
+  "H3": "3.3",
+  "H4": "4.4",
+  "H4.3": "3.6",
+  "H5": "4.5",
+  "H6": "3.4",
+  "H7": "3.5",
+  "H8": "3.7",
+  "H9": "4.6",
+  "H10": "5.1",
+  "H10.1": "5.1",
+  "H11": "5",
+  "H11.1": "5.2",
+  "H11.2": "5.4",
+  "X1": "9",
+  "X2": "9",
+  "X3": "9",
+  "X4": "9",
+  "U1": null,
+  "U2": null,
+  "U3": null,
+  "R1": null,
+  "R2": null,
+  "R3": null,
+  "R4": null,
+  "R5": null,
+  "R6": null,
+  "R7": null,
+  "R8": null,
+  "R9": null
+ },
+ "sections": [
+  {
+   "number": "1",
+   "title": "Executive Summary",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R1"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Generated (from the tender) + Standard",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "1.1",
+   "title": "Introduction and Understanding of Requirements",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R1",
+    "B1",
+    "B2"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Generated (understanding of the tender) + Standard (TLSVP introduction)",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "1.2",
+   "title": "Company Profile",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R2"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Standard",
+   "evidence": "10/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "1.3",
+   "title": "Project Execution Team (overview)",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R3",
+    "H1.2"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Standard",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "1.4",
+   "title": "Qualification and Mandatory Criteria",
+   "level": 2,
+   "include": "core",
+   "when": "Always. Answers the tender's criteria where stated; otherwise uses the standard qualification statement and asks the bid team to confirm",
+   "triggers": [],
+   "codes": [
+    "A2",
+    "A6.1",
+    "A6.2"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Bid team (evidence) + Generated (criteria list from the tender) + Standard (default statement)",
+   "evidence": "4/12 tenders state criteria explicitly",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "1.5",
+   "title": "Definitions and Abbreviations",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "B4"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Standard (glossary) + Generated (tender terms)",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "1.6",
+   "title": "Reference Documents",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "B5"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Generated (tender document list)",
+   "evidence": "10/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2",
+   "title": "Proposed Solution",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R4"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering + Generated + Standard",
+   "evidence": "11/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.1",
+   "title": "Solution Overview and System Architecture",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "C1",
+    "C2",
+    "C9"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Generated (best-effort drawing from the closest past proposal; description) + Engineering (corrects the drawing) + Standard (ISA-95 framing)",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.2",
+   "title": "Proposed TMS Solution and Module Structure",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R4",
+    "C5"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (module selection) + Standard (module text)",
+   "evidence": "10/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.3",
+   "title": "Proposed Operation Flow",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender describes an operating philosophy or sequence (D17)",
+   "triggers": [
+    "D17"
+   ],
+   "codes": [
+    "D17"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Generated (draft from the tender's sequence) + Engineering (review)",
+   "evidence": "9/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4",
+   "title": "Functional Requirements Response",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14",
+    "D15",
+    "D16"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "12/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.1",
+   "title": "Order, Nomination and Scheduling Management",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D1"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.2",
+   "title": "Gate, Site Access and Driver/Vehicle Verification",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has gate, site access and driver/vehicle verification requirements (D2).",
+   "triggers": [
+    "D2"
+   ],
+   "codes": [
+    "D2"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "7/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.3",
+   "title": "Truck Loading and Bay Control",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D3"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.4",
+   "title": "Weighbridge Management",
+   "level": 3,
+   "include": "conditional",
+   "when": "The tender has weighbridge management requirements (D4).",
+   "triggers": [
+    "D4"
+   ],
+   "codes": [
+    "D4"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "3/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.5",
+   "title": "Marine / Jetty Loading and Unloading",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has marine/jetty loading and unloading requirements (D5)",
+   "triggers": [
+    "D5"
+   ],
+   "codes": [
+    "D5"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "7/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.6",
+   "title": "Pipeline Receipt/Delivery and Tank Transfers",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has pipeline receipt/delivery and tank transfers requirements (D6)",
+   "triggers": [
+    "D6"
+   ],
+   "codes": [
+    "D6"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "8/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.7",
+   "title": "Tank and Inventory Management",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D7"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.8",
+   "title": "Custody Metering and Quantity Calculation",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has custody metering and quantity calculation requirements (D8)",
+   "triggers": [
+    "D8"
+   ],
+   "codes": [
+    "D8"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "6/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.9",
+   "title": "Additive Injection / In-line Blending Interface",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has additive injection / in-line blending interface requirements (D9)",
+   "triggers": [
+    "D9"
+   ],
+   "codes": [
+    "D9"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "4/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.10",
+   "title": "Transaction Documents (BOL, delivery notes, certificates)",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D10"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.11",
+   "title": "Reports and Dashboards",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D11"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "12/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.12",
+   "title": "Alarm, Event and Notification Management",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D12"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "9/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.13",
+   "title": "Master Data Management",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has master data management requirements (D13)",
+   "triggers": [
+    "D13"
+   ],
+   "codes": [
+    "D13"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "3/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.14",
+   "title": "User Access, Roles and Audit Trail",
+   "level": 3,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "D14"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "10/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.15",
+   "title": "Quality / Laboratory (LIMS) Integration",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has quality / laboratory (lims) integration requirements (D15)",
+   "triggers": [
+    "D15"
+   ],
+   "codes": [
+    "D15"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "3/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.4.16",
+   "title": "Gate and Bay Field Equipment",
+   "level": 3,
+   "include": "conditional",
+   "when": "Tender has gate and bay field equipment requirements (D16)",
+   "triggers": [
+    "D16"
+   ],
+   "codes": [
+    "D16"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (compliance decisions) + Generated (draft answers) + Standard (module text)",
+   "evidence": "6/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.5",
+   "title": "Interfaces and Integration",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "E1",
+    "E2",
+    "E3",
+    "E4",
+    "E5"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (interface design) + Generated (interface list from the tender) + Standard (OPC / tank gauging text)",
+   "evidence": "12/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.6",
+   "title": "Cyber Security, Backup and Remote Access",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (cyber specialist) + Generated (clause-by-clause list)",
+   "evidence": "9/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.7",
+   "title": "System Infrastructure, Performance and Availability",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "C2",
+    "C4",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (sizing, redundancy, figures) + Generated (requirement checklist)",
+   "evidence": "10/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.8",
+   "title": "HMI and User Interface",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "G1"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (screens, graphics count) + Generated + Standard",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.9",
+   "title": "Proposal Basis and Assumptions",
+   "level": 2,
+   "include": "core",
+   "when": "Removed when the tender forbids assumptions or deviations (e.g., pass/fail full-compliance rule); raise them as pre-bid queries instead.",
+   "triggers": [],
+   "codes": [
+    "R5",
+    "B3.1"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Bid team (assumptions agreed with engineering) + Generated (from 'by others' items) + Standard (exclusions)",
+   "evidence": "12/13 proposals",
+   "removal": "assumptions_or_deviations_forbidden",
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.10",
+   "title": "Customer Scope of Work and Inputs",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R6",
+    "B3.2"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Standard (customer obligations) + Generated (buyer's own scope)",
+   "evidence": "9/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "2.11",
+   "title": "Responsibility Matrix",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "B3.3"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Bid team (split depends on the partner) + Standard (row template)",
+   "evidence": "10/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3",
+   "title": "Project Execution Plan",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H1"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Project manager + Standard",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.1",
+   "title": "Execution Approach and Organisation",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H1.1",
+    "H1.2"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Project manager (approach, staffing) + Standard + Generated",
+   "evidence": "9/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.2",
+   "title": "Project Schedule",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H1.3"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Project manager (schedule) + Standard (KOM note)",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.3",
+   "title": "Project Execution Steps",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H2",
+    "H3",
+    "H4"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Standard (reviewed by the project manager)",
+   "evidence": "10/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.4",
+   "title": "Documentation and Deliverables",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H6",
+    "B2.3"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Generated (from the tender's document list) + Standard (document set)",
+   "evidence": "11/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.5",
+   "title": "Quality Assurance",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender asks for a quality plan or certificates (H7)",
+   "triggers": [
+    "H7"
+   ],
+   "codes": [
+    "H7"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Standard (quality system) + Generated",
+   "evidence": "8/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.6",
+   "title": "Data Migration and Cut-over",
+   "level": 2,
+   "include": "conditional",
+   "when": "An existing system is replaced or integrated (brownfield, B1.2)",
+   "triggers": [
+    "B1.2",
+    "H4.3"
+   ],
+   "codes": [
+    "H4.3",
+    "B1.2"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (migration approach) + Generated",
+   "evidence": "4/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.7",
+   "title": "Packing, Shipping and Delivery",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender has shipping or delivery requirements (H8)",
+   "triggers": [
+    "H8"
+   ],
+   "codes": [
+    "H8"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Generated + Project manager",
+   "evidence": "7/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "3.8",
+   "title": "Health, Safety and Environment",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender includes HSE / SHE obligations (A7)",
+   "triggers": [
+    "A7"
+   ],
+   "codes": [
+    "A7"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Bid team (cost-bearing obligations) + Generated",
+   "evidence": "4/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4",
+   "title": "Scope of Supply",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "B2"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering + Standard",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4.1",
+   "title": "Hardware",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "C3",
+    "D16"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (bill of materials) + Standard (specification layout)",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4.2",
+   "title": "Software",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "C5"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (licences, quantities) + Standard (package description)",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4.2.1",
+   "title": "Third-Party Software and Licences",
+   "level": 3,
+   "include": "conditional",
+   "when": "Third-party software or licences are part of the offer (client note on the TOC; BAPCO lists them separately)",
+   "triggers": [],
+   "keywordTrigger": {
+    "codes": [
+     "C5",
+     "C3"
+    ],
+    "pattern": "third[- ]party"
+   },
+   "codes": [
+    "C5"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (third-party packages, licence counts) + Standard (package description)",
+   "evidence": "client note",
+   "removal": null
+  },
+  {
+   "number": "4.3",
+   "title": "Engineering Services",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H2",
+    "B2.2"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (scope, man-days) + Standard (terms)",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4.4",
+   "title": "Site Services",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H4"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Project manager (days on site) + Standard (terms)",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4.5",
+   "title": "Training",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H5"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Standard (courses, terms) + Generated (tender curriculum) + Project manager (sessions)",
+   "evidence": "8/12 tenders; 12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "4.6",
+   "title": "Spare Parts and Special Tools",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender asks for commissioning or operating spares, or special tools (H9)",
+   "triggers": [
+    "H9"
+   ],
+   "codes": [
+    "H9"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Engineering (spares list)",
+   "evidence": "8/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "5",
+   "title": "Warranty, Support and Maintenance",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H10",
+    "H11"
+   ],
+   "owners": [
+    "service_manager"
+   ],
+   "source": "Standard + Service manager",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "5.1",
+   "title": "Warranty",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H10.1"
+   ],
+   "owners": [
+    "commercial"
+   ],
+   "source": "Standard (warranty terms) + Commercial (tender warranty clause)",
+   "evidence": "8/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "5.2",
+   "title": "Services Covered by the Annual Maintenance Contract",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H11.1"
+   ],
+   "owners": [
+    "service_manager"
+   ],
+   "source": "Standard",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "5.3",
+   "title": "Services Not Covered by the Annual Maintenance Contract",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H11.1"
+   ],
+   "owners": [
+    "service_manager"
+   ],
+   "source": "Standard",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "5.4",
+   "title": "Service Levels and Response Times",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender defines incident priorities, response or resolution times (H11.2)",
+   "triggers": [
+    "H11.2"
+   ],
+   "codes": [
+    "H11.2"
+   ],
+   "owners": [
+    "service_manager"
+   ],
+   "source": "Service manager (response times) + Generated (buyer's SLA table)",
+   "evidence": "1/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "6",
+   "title": "Commercial",
+   "level": 1,
+   "include": "core",
+   "when": "Issued as a separate priced volume when the tender requires separate technical and commercial submissions; otherwise, included within the main proposal. Follow the tender's required structure and submission instructions.",
+   "triggers": [],
+   "codes": [
+    "A3",
+    "A5"
+   ],
+   "owners": [
+    "commercial"
+   ],
+   "source": "Commercial + Standard",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "6.1",
+   "title": "Price Summary",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "A3.1"
+   ],
+   "owners": [
+    "commercial"
+   ],
+   "source": "Commercial (prices) + Standard (price notes)",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "6.2",
+   "title": "Optional Items",
+   "level": 2,
+   "include": "conditional",
+   "when": "Options offered, and the tender allows them",
+   "triggers": [
+    "A3.2"
+   ],
+   "codes": [
+    "A3.2"
+   ],
+   "owners": [
+    "commercial"
+   ],
+   "source": "Commercial",
+   "evidence": "3/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "6.3",
+   "title": "Per Diem Rates",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R8"
+   ],
+   "owners": [
+    "commercial"
+   ],
+   "source": "Commercial (rates) + Standard (notes)",
+   "evidence": "13/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "6.4",
+   "title": "Terms and Conditions",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "A5"
+   ],
+   "owners": [
+    "legal"
+   ],
+   "source": "Standard (approved terms) + Legal (buyer's terms)",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "7",
+   "title": "Compliance Statement and Deviation List",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "A4"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Format (learned compliance table, or the buyer's form) + Generated (matrix from the mapping) + Engineering (compliance decisions)",
+   "evidence": "8/12 tenders ask; 3/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "8",
+   "title": "Team, Experience and References",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H1.2",
+    "A6",
+    "R3",
+    "R7"
+   ],
+   "owners": [
+    "project_manager",
+    "resource_manager"
+   ],
+   "source": "Bid team + Standard",
+   "evidence": "5/12 tenders ask",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "8.1",
+   "title": "Project Organisation",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "H1.2",
+    "R3"
+   ],
+   "owners": [
+    "project_manager"
+   ],
+   "source": "Project manager (names) + Standard (roles)",
+   "evidence": "12/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "8.2",
+   "title": "Key Personnel Summary",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender asks for CVs, manpower or named roles; uses the buyer's form when one is given",
+   "triggers": [
+    "A6.3"
+   ],
+   "codes": [
+    "A6.3"
+   ],
+   "owners": [
+    "project_manager",
+    "resource_manager"
+   ],
+   "source": "Format (learned CV / personnel table, or the buyer's form) + Bid team (fills names and details)",
+   "evidence": "2/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "8.3",
+   "title": "Résumés",
+   "level": 2,
+   "include": "conditional",
+   "when": "Tender asks for CVs or résumés (may move to Appendix B)",
+   "triggers": [
+    "A6.3"
+   ],
+   "codes": [
+    "A6.3"
+   ],
+   "owners": [
+    "project_manager",
+    "resource_manager"
+   ],
+   "source": "Format (learned CV / personnel table, or the buyer's form) + Bid team (fills names and details)",
+   "evidence": "2/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "8.4",
+   "title": "Company Experience and Reference Projects",
+   "level": 2,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "A6.1",
+    "R7"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Format (learned reference table, or the buyer's form) + Bid team (selects projects) + Generated (relevance to this tender)",
+   "evidence": "3/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "9",
+   "title": "Adjacent Scope Statement",
+   "level": 1,
+   "include": "conditional",
+   "when": "Tender bundles scope outside TMS: SIS/ESD/F&G, OTS, field instrumentation, DCS, LIMS (group X)",
+   "triggers": [
+    "X1",
+    "X2",
+    "X3",
+    "X4"
+   ],
+   "codes": [
+    "X1",
+    "X2",
+    "X3",
+    "X4",
+    "U2"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Generated (adjacent items found) + Proposal manager (routing)",
+   "evidence": "10/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "App. A",
+   "title": "TMS Solution Description (module by module)",
+   "level": 1,
+   "include": "core",
+   "when": "Always",
+   "triggers": [],
+   "codes": [
+    "R9"
+   ],
+   "owners": [
+    "solution_engineer"
+   ],
+   "source": "Standard (module library)",
+   "evidence": "11/13 proposals",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "App. B",
+   "title": "Résumés",
+   "level": 1,
+   "include": "conditional",
+   "when": "CVs are long or the tender wants them as an attachment",
+   "triggers": [
+    "A6.3"
+   ],
+   "codes": [
+    "A6.3"
+   ],
+   "owners": [
+    "project_manager",
+    "resource_manager"
+   ],
+   "source": "Format (learned CV / personnel table, or the buyer's form) + Bid team (fills names and details)",
+   "evidence": "2/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "App. C",
+   "title": "Buyer Forms and Schedules",
+   "level": 1,
+   "include": "conditional",
+   "when": "Tender supplies forms to be filled and returned (A1.1)",
+   "triggers": [
+    "A1.1"
+   ],
+   "codes": [
+    "A1.1"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Buyer form",
+   "evidence": "4/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  },
+  {
+   "number": "App. D",
+   "title": "Clarifications and Technical Queries",
+   "level": 1,
+   "include": "conditional",
+   "when": "Clarifications were exchanged during bidding (A4.3)",
+   "triggers": [
+    "A4.3"
+   ],
+   "codes": [
+    "A4.3"
+   ],
+   "owners": [
+    "proposal_manager"
+   ],
+   "source": "Generated (TQ register)",
+   "evidence": "5/12 tenders",
+   "removal": null,
+   "keywordTrigger": null
+  }
+ ]
+}

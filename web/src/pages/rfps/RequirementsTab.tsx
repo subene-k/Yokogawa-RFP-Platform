@@ -3,7 +3,7 @@ import { AlertTriangle, Bot, ChevronDown, ChevronRight, ListChecks, Plus, Refres
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ApiError } from '@/api/client'
-import type { RfpDetail, SectionItem, SectionList } from '@/api/types'
+import type { MasterCatalog, RfpDetail, SectionItem, SectionList } from '@/api/types'
 import { SourceViewerProvider } from '@/components/rfp/Citations'
 import { Avatar, Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -11,10 +11,11 @@ import { Card, CardBody } from '@/components/ui/Card'
 import { Field, Input, Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { Spinner } from '@/components/ui/Spinner'
-import { EmptyState, ErrorState } from '@/components/ui/States'
+import { EmptyState, ErrorState, errorMessage } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { formatDateTime, initials } from '@/lib/cn'
 import { formatDate } from '@/lib/rfp'
+import { useMasterCatalog, useOutline, useSetMasterCode } from '@/pages/outline/outline.api'
 import {
   extractionBusy,
   LEVEL_LABEL,
@@ -85,7 +86,21 @@ function SectionsView({
   const [bulk, setBulk] = useState(false)
   const [reextract, setReextract] = useState(false)
   const [findingsOpen, setFindingsOpen] = useState(false)
-  const rows = useMemo(() => visibleRows(data.items, collapsed), [data.items, collapsed])
+  const [codeFilter, setCodeFilter] = useState('')
+  const outline = useOutline(rfp.id)
+  const catalog = useMasterCatalog(outline.data?.catalogId)
+  const codes = catalog.data?.codes ?? null
+  const canCode = !!outline.data?.canEdit
+  const tree = useMemo(() => visibleRows(data.items, collapsed), [data.items, collapsed])
+  const rows = useMemo(
+    () =>
+      !codeFilter
+        ? tree
+        : data.items.filter(
+            (r) => r.nodeKind !== 'group' && (codeFilter === '__held' ? !r.masterCode || r.masterCode === 'U1' || r.masterCode === 'U2' : (r.masterCode ?? '').split('.')[0] === codeFilter),
+          ),
+    [tree, data.items, codeFilter],
+  )
   const leaves = selectableLeaves(data.items, selected)
   const s = data.stats
   const ex = data.extraction
@@ -175,6 +190,13 @@ function SectionsView({
               <option value="">All types</option>
               {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
+            {codes && (
+              <Select aria-label="Filter by master code" className="h-8 w-52" value={codeFilter} onChange={(e) => setCodeFilter(e.target.value)}>
+                <option value="">All master codes</option>
+                <option value="__held">Unmapped or untagged</option>
+                {codes.filter((c) => !c.code.includes('.')).map((c) => <option key={c.code} value={c.code}>{c.code} {c.subject}</option>)}
+              </Select>
+            )}
             <Select aria-label="Filter by status" className="h-8 w-44" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
               <option value="">All statuses</option>
               {['pending', 'drafted', 'submitted', 'changes_requested', 'approved', 'acknowledged', 'confirmed'].map((k) => (
@@ -207,7 +229,7 @@ function SectionsView({
               description={filtering ? 'Change or clear the filters.' : 'Requirements appear here after extraction, or add sections by hand.'}
             />
           ) : (
-            <SectionsTable rows={rows} collapsed={collapsed} toggle={toggle} selected={selected} select={select} open={open} canSelect={data.canAssign} />
+            <SectionsTable rows={rows} collapsed={collapsed} toggle={toggle} selected={selected} select={select} open={open} canSelect={data.canAssign} codes={codes} canCode={canCode} rfpId={rfp.id} />
           )}
         </CardBody>
       </Card>
@@ -222,6 +244,8 @@ function SectionsView({
 /** Above this many visible rows the grid renders only the rows in view (fixed row height), so very large tenders
  * stay fast (M05: 2,000 rows with expand/collapse under 1 s). Smaller trees render every row. */
 export const VIRTUAL_THRESHOLD = 200
+type MasterCode = MasterCatalog['codes'][number]
+
 const ROW_H = 44
 const OVERSCAN = 12
 
@@ -233,6 +257,9 @@ function SectionsTable({
   select,
   open,
   canSelect,
+  codes,
+  canCode,
+  rfpId,
 }: {
   rows: SectionItem[]
   collapsed: Set<string>
@@ -241,7 +268,17 @@ function SectionsTable({
   select: (id: string, on: boolean) => void
   open: (i: SectionItem) => void
   canSelect: boolean
+  codes: MasterCode[] | null
+  canCode: boolean
+  rfpId: string
 }) {
+  const setCode = useSetMasterCode(rfpId)
+  const toast = useToast()
+  const onCode = useCallback(
+    (sectionId: string, code: string) => setCode.mutate({ sectionId, code }, { onError: (e) => toast.error(errorMessage(e)) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rfpId],
+  )
   const virtual = rows.length > VIRTUAL_THRESHOLD
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -270,6 +307,7 @@ function SectionsTable({
           <tr>
             <th className="w-8 px-2 py-2"><span className="sr-only">Select</span></th>
             <th className="px-2 py-2">Section</th>
+            {codes && <th className="px-2 py-2">Master code</th>}
             <th className="px-2 py-2">Type</th>
             <th className="px-2 py-2">Level</th>
             <th className="px-2 py-2">Status</th>
@@ -293,6 +331,8 @@ function SectionsTable({
               toggle={toggle}
               select={select}
               open={open}
+              codes={codes}
+              onCode={canCode ? onCode : null}
             />
           ))}
           {virtual && end < rows.length && <tr aria-hidden style={{ height: (rows.length - end) * ROW_H }} />}
@@ -312,6 +352,8 @@ const SectionRow = memo(function SectionRow({
   toggle,
   select,
   open,
+  codes,
+  onCode,
 }: {
   r: SectionItem
   index: number
@@ -322,6 +364,8 @@ const SectionRow = memo(function SectionRow({
   toggle: (id: string) => void
   select: (id: string, on: boolean) => void
   open: (i: SectionItem) => void
+  codes: MasterCode[] | null
+  onCode: ((sectionId: string, code: string) => void) | null
 }) {
   const group = r.nodeKind === 'group'
   // Compact rows (large trees) have a fixed height: one line per cell.
@@ -372,6 +416,20 @@ const SectionRow = memo(function SectionRow({
           )}
         </div>
       </td>
+      {codes && (
+        <td className={cell} onClick={(e) => e.stopPropagation()}>
+          {group ? '—' : onCode ? (
+            <select aria-label={`Master code of ${r.path}`} className="h-7 rounded border border-border bg-white px-1 text-xs" value={r.masterCode ?? ''} title={r.masterCodeSource === 'ai' && !r.masterCodeReviewed ? 'Suggested by AI' : undefined}
+              onChange={(e) => e.target.value && onCode(r.id, e.target.value)}>
+              <option value="">—</option>
+              {codes.filter((c) => !c.code.startsWith('R')).map((c) => <option key={c.code} value={c.code}>{c.code} {c.subject.slice(0, 40)}</option>)}
+            </select>
+          ) : (
+            <Badge tone={r.masterCode === 'U1' || r.masterCode === 'U2' ? 'warning' : 'neutral'}>{r.masterCode ?? '—'}</Badge>
+          )}
+          {r.masterCodeSource === 'ai' && !r.masterCodeReviewed && <span className="ml-1 text-[10px] text-muted">AI</span>}
+        </td>
+      )}
       <td className={cell}>{group ? '—' : ROLE_LABEL[r.nodeRole] ?? r.nodeRole}</td>
       <td className={cell}>{!group && r.requiredLevel ? <Badge tone={r.requiredLevel === 'mandatory' ? 'danger' : 'neutral'}>{LEVEL_LABEL[r.requiredLevel]}</Badge> : '—'}</td>
       <td className={cell}>

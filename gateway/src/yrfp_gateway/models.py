@@ -25,12 +25,14 @@ SKILL_TIERS: dict[str, Tier] = {
     "extract-rfp-requirements": "heavy",
     "assess-compliance": "heavy",
     "rfp-generator": "heavy",
+    "tag-master-codes": "heavy",  # Phase 12: tender clause -> master proposal section (Q-61: Opus)
     # standard: routine, single-section, human-reviewed straight away
     "rfp-refine-response": "standard",
     "chat": "standard",
     "derive-key-dates": "standard",
     "export-synthesise": "standard",  # Phase 9: export chapter written from approved answers, reviewed before sending
     "bid-fit": "standard",  # Phase 10: bid / no-bid scorecard suggestion
+    "draft-outline-section": "standard",  # Phase 12: 'Generated' text of a master-TOC section
     # light: short descriptive or classification output
     "file-explainer": "light",
     "auto-tag": "light",

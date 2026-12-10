@@ -85,6 +85,206 @@
         "title": "AncestorOut",
         "type": "object"
       },
+      "ApplyOwnersOut": {
+        "properties": {
+          "assigned": {
+            "title": "Assigned",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assigned",
+          "skipped"
+        ],
+        "title": "ApplyOwnersOut",
+        "type": "object"
+      },
+      "ArchitectureCandidate": {
+        "properties": {
+          "assetId": {
+            "title": "Assetid",
+            "type": "string"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "flaggedNames": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flaggednames",
+            "type": "array"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "itemName": {
+            "title": "Itemname",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "assetId",
+          "itemId",
+          "itemName",
+          "caption",
+          "heading",
+          "score",
+          "flaggedNames"
+        ],
+        "title": "ArchitectureCandidate",
+        "type": "object"
+      },
+      "ArchitectureChoiceIn": {
+        "properties": {
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assetid"
+          },
+          "reviewed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed"
+          }
+        },
+        "title": "ArchitectureChoiceIn",
+        "type": "object"
+      },
+      "ArchitectureOut": {
+        "properties": {
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assetid"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseOut"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "flaggedNames": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flaggednames",
+            "type": "array"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "boolean"
+          },
+          "reviewed": {
+            "title": "Reviewed",
+            "type": "boolean"
+          },
+          "reviewedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewedby"
+          },
+          "sourceItemId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceitemid"
+          },
+          "sourceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcename"
+          }
+        },
+        "required": [
+          "assetId",
+          "sourceItemId",
+          "sourceName",
+          "caption",
+          "replaced",
+          "reviewed",
+          "reviewedBy",
+          "flaggedNames",
+          "checklist"
+        ],
+        "title": "ArchitectureOut",
+        "type": "object"
+      },
       "AskIn": {
         "properties": {
           "question": {
@@ -686,6 +886,20 @@
         "title": "Body_upload_api_v1_library_items_post",
         "type": "object"
       },
+      "Body_upload_architecture_api_v1_rfps__rfp_id__outline_architecture_upload_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_architecture_api_v1_rfps__rfp_id__outline_architecture_upload_post",
+        "type": "object"
+      },
       "Body_upload_file_api_v1_sections__section_id__evidence_files_post": {
         "properties": {
           "file": {
@@ -923,6 +1137,51 @@
         "title": "BusinessDomainOut",
         "type": "object"
       },
+      "BuyerChapterIn": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "ownerId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownerid"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "BuyerChapterIn",
+        "type": "object"
+      },
       "CanonicalOut": {
         "properties": {
           "key": {
@@ -939,6 +1198,125 @@
           "label"
         ],
         "title": "CanonicalOut",
+        "type": "object"
+      },
+      "CatalogOut": {
+        "properties": {
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/MasterCodeOut"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "groups": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "proposalType": {
+            "title": "Proposaltype",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "proposalType",
+          "groups",
+          "codes",
+          "sections"
+        ],
+        "title": "CatalogOut",
+        "type": "object"
+      },
+      "CatalogSectionOut": {
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "include": {
+            "title": "Include",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "owners": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Owners",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "triggers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Triggers",
+            "type": "array"
+          },
+          "when": {
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "level",
+          "include",
+          "when",
+          "triggers",
+          "codes",
+          "owners",
+          "source",
+          "evidence"
+        ],
+        "title": "CatalogSectionOut",
         "type": "object"
       },
       "ChatInfoOut": {
@@ -1027,6 +1405,45 @@
           "page"
         ],
         "title": "Citation",
+        "type": "object"
+      },
+      "ClauseOut": {
+        "properties": {
+          "clause": {
+            "title": "Clause",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "id",
+          "clause",
+          "name",
+          "code"
+        ],
+        "title": "ClauseOut",
         "type": "object"
       },
       "CommentIn": {
@@ -1845,6 +2262,53 @@
         "title": "CriterionOut",
         "type": "object"
       },
+      "CrossRefOut": {
+        "properties": {
+          "clause": {
+            "title": "Clause",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outlineKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlinekey"
+          },
+          "outlineNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlinenumber"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "clause",
+          "name",
+          "outlineKey",
+          "outlineNumber"
+        ],
+        "title": "CrossRefOut",
+        "type": "object"
+      },
       "DimensionOut": {
         "properties": {
           "key": {
@@ -2343,7 +2807,8 @@
               "enum": [
                 "docx",
                 "pdf",
-                "xlsx"
+                "xlsx",
+                "commercial"
               ],
               "type": "string"
             },
@@ -4135,6 +4600,56 @@
         "title": "MarkedOut",
         "type": "object"
       },
+      "MasterCodeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "MasterCodeIn",
+        "type": "object"
+      },
+      "MasterCodeOut": {
+        "properties": {
+          "answeredIn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answeredin"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "subject",
+          "group",
+          "answeredIn"
+        ],
+        "title": "MasterCodeOut",
+        "type": "object"
+      },
       "MatchOut": {
         "properties": {
           "chunkId": {
@@ -4805,6 +5320,168 @@
         "title": "OutcomeRow",
         "type": "object"
       },
+      "OutlineEntryOut": {
+        "properties": {
+          "autoIncluded": {
+            "title": "Autoincluded",
+            "type": "boolean"
+          },
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "included": {
+            "title": "Included",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "overridden": {
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "ownerName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownername"
+          },
+          "ownerRoles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ownerroles",
+            "type": "array"
+          },
+          "ownerUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owneruserid"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "requirementCount": {
+            "title": "Requirementcount",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "triggerClauses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Triggerclauses",
+            "type": "array"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "number",
+          "title",
+          "level",
+          "kind",
+          "included",
+          "reason",
+          "autoIncluded",
+          "overridden",
+          "ownerRoles",
+          "ownerUserId",
+          "ownerName",
+          "codes",
+          "requirementCount",
+          "triggerClauses",
+          "volume",
+          "variant"
+        ],
+        "title": "OutlineEntryOut",
+        "type": "object"
+      },
+      "OutlineExportIn": {
+        "properties": {
+          "generate": {
+            "default": true,
+            "title": "Generate",
+            "type": "boolean"
+          },
+          "includePdf": {
+            "default": false,
+            "title": "Includepdf",
+            "type": "boolean"
+          },
+          "overrideReason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overridereason"
+          },
+          "variant": {
+            "enum": [
+              "internal",
+              "customer"
+            ],
+            "title": "Variant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variant"
+        ],
+        "title": "OutlineExportIn",
+        "type": "object"
+      },
       "OutlineItem": {
         "properties": {
           "level": {
@@ -4860,6 +5537,219 @@
           "type"
         ],
         "title": "OutlineItem",
+        "type": "object"
+      },
+      "OutlineOut": {
+        "properties": {
+          "architecture": {
+            "$ref": "#/components/schemas/ArchitectureOut"
+          },
+          "canEdit": {
+            "title": "Canedit",
+            "type": "boolean"
+          },
+          "catalogId": {
+            "title": "Catalogid",
+            "type": "string"
+          },
+          "catalogName": {
+            "title": "Catalogname",
+            "type": "string"
+          },
+          "catalogVersion": {
+            "title": "Catalogversion",
+            "type": "integer"
+          },
+          "complianceOnly": {
+            "title": "Complianceonly",
+            "type": "integer"
+          },
+          "crossRefs": {
+            "items": {
+              "$ref": "#/components/schemas/CrossRefOut"
+            },
+            "title": "Crossrefs",
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "outOfScope": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseOut"
+            },
+            "title": "Outofscope",
+            "type": "array"
+          },
+          "rfpId": {
+            "title": "Rfpid",
+            "type": "string"
+          },
+          "roleOwners": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Roleowners",
+            "type": "object"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RulesOut"
+          },
+          "tagging": {
+            "$ref": "#/components/schemas/TaggingStats"
+          },
+          "unmapped": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseOut"
+            },
+            "title": "Unmapped",
+            "type": "array"
+          },
+          "unplaced": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseOut"
+            },
+            "title": "Unplaced",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rfpId",
+          "catalogId",
+          "catalogVersion",
+          "catalogName",
+          "rules",
+          "entries",
+          "unmapped",
+          "outOfScope",
+          "unplaced",
+          "complianceOnly",
+          "tagging",
+          "crossRefs",
+          "roleOwners",
+          "architecture",
+          "canEdit",
+          "version"
+        ],
+        "title": "OutlineOut",
+        "type": "object"
+      },
+      "OutlinePatch": {
+        "properties": {
+          "buyerChapters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BuyerChapterIn"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyerchapters"
+          },
+          "crossRefs": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crossrefs"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "roleOwners": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roleowners"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RulesIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SectionOverrideIn"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "OutlinePatch",
         "type": "object"
       },
       "OverrideIn": {
@@ -7156,6 +8046,137 @@
         "title": "RowPatch",
         "type": "object"
       },
+      "RuleHintOut": {
+        "properties": {
+          "clause": {
+            "title": "Clause",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rule",
+          "value",
+          "clause",
+          "sectionId",
+          "quote"
+        ],
+        "title": "RuleHintOut",
+        "type": "object"
+      },
+      "RulesIn": {
+        "properties": {
+          "assumptionsAllowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumptionsallowed"
+          },
+          "buyerStructure": {
+            "default": false,
+            "title": "Buyerstructure",
+            "type": "boolean"
+          },
+          "confirmed": {
+            "default": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "deviationsAllowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviationsallowed"
+          },
+          "separateCommercial": {
+            "default": false,
+            "title": "Separatecommercial",
+            "type": "boolean"
+          }
+        },
+        "title": "RulesIn",
+        "type": "object"
+      },
+      "RulesOut": {
+        "properties": {
+          "assumptionsAllowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumptionsallowed"
+          },
+          "buyerStructure": {
+            "title": "Buyerstructure",
+            "type": "boolean"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "deviationsAllowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviationsallowed"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/RuleHintOut"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "separateCommercial": {
+            "title": "Separatecommercial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deviationsAllowed",
+          "assumptionsAllowed",
+          "separateCommercial",
+          "buyerStructure",
+          "confirmed",
+          "hints"
+        ],
+        "title": "RulesOut",
+        "type": "object"
+      },
       "RunOut": {
         "properties": {
           "done": {
@@ -7880,6 +8901,33 @@
             "title": "Id",
             "type": "string"
           },
+          "masterCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastercode"
+          },
+          "masterCodeReviewed": {
+            "default": false,
+            "title": "Mastercodereviewed",
+            "type": "boolean"
+          },
+          "masterCodeSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastercodesource"
+          },
           "matched": {
             "default": true,
             "title": "Matched",
@@ -8083,6 +9131,67 @@
           "canAssign"
         ],
         "title": "SectionList",
+        "type": "object"
+      },
+      "SectionOverrideIn": {
+        "properties": {
+          "include": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include"
+          },
+          "key": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "ownerId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownerid"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "SectionOverrideIn",
         "type": "object"
       },
       "SectionUpdate": {
@@ -8409,6 +9518,24 @@
         "title": "TagOut",
         "type": "object"
       },
+      "TagRunOut": {
+        "properties": {
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "TagRunOut",
+        "type": "object"
+      },
       "TagValueIn": {
         "properties": {
           "domain": {
@@ -8481,6 +9608,39 @@
           "isActive"
         ],
         "title": "TagValueUpdate",
+        "type": "object"
+      },
+      "TaggingStats": {
+        "properties": {
+          "leaves": {
+            "title": "Leaves",
+            "type": "integer"
+          },
+          "reviewed": {
+            "title": "Reviewed",
+            "type": "integer"
+          },
+          "tagged": {
+            "title": "Tagged",
+            "type": "integer"
+          },
+          "unmapped": {
+            "title": "Unmapped",
+            "type": "integer"
+          },
+          "untagged": {
+            "title": "Untagged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "leaves",
+          "tagged",
+          "untagged",
+          "unmapped",
+          "reviewed"
+        ],
+        "title": "TaggingStats",
         "type": "object"
       },
       "TargetDateIn": {
@@ -12477,7 +13637,8 @@
               "enum": [
                 "docx",
                 "pdf",
-                "xlsx"
+                "xlsx",
+                "commercial"
               ],
               "title": "Format",
               "type": "string"
@@ -13893,6 +15054,48 @@
         "summary": "Add Tag Value",
         "tags": [
           "library"
+        ]
+      }
+    },
+    "/api/v1/master-catalogs/{catalog_id}": {
+      "get": {
+        "operationId": "get_catalog_api_v1_master_catalogs__catalog_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog_id",
+            "required": true,
+            "schema": {
+              "title": "Catalog Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Catalog",
+        "tags": [
+          "outline"
         ]
       }
     },
@@ -16136,6 +17339,460 @@
         ]
       }
     },
+    "/api/v1/rfps/{rfp_id}/outline": {
+      "get": {
+        "operationId": "get_outline_api_v1_rfps__rfp_id__outline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Outline",
+        "tags": [
+          "outline"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_outline_api_v1_rfps__rfp_id__outline_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlinePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Outline",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/apply-owners": {
+      "post": {
+        "operationId": "apply_owners_api_v1_rfps__rfp_id__outline_apply_owners_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyOwnersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Owners",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/architecture": {
+      "put": {
+        "operationId": "choose_architecture_api_v1_rfps__rfp_id__outline_architecture_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchitectureChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Architecture",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/architecture/candidates": {
+      "get": {
+        "operationId": "architecture_candidates_api_v1_rfps__rfp_id__outline_architecture_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArchitectureCandidate"
+                  },
+                  "title": "Response Architecture Candidates Api V1 Rfps  Rfp Id  Outline Architecture Candidates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Architecture Candidates",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/architecture/image": {
+      "get": {
+        "operationId": "architecture_image_api_v1_rfps__rfp_id__outline_architecture_image_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assetId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Assetid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Architecture Image",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/architecture/upload": {
+      "post": {
+        "operationId": "upload_architecture_api_v1_rfps__rfp_id__outline_architecture_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_architecture_api_v1_rfps__rfp_id__outline_architecture_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Architecture",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/exports": {
+      "post": {
+        "operationId": "create_export_api_v1_rfps__rfp_id__outline_exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlineExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Export",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
+    "/api/v1/rfps/{rfp_id}/outline/tagging": {
+      "post": {
+        "operationId": "start_tagging_api_v1_rfps__rfp_id__outline_tagging_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rfp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "onlyUntagged",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Onlyuntagged",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Tagging",
+        "tags": [
+          "outline"
+        ]
+      }
+    },
     "/api/v1/rfps/{rfp_id}/reprocess": {
       "post": {
         "description": "Re-run document processing for every file (e.g. after a converter/OCR upgrade). Pages are replaced.",
@@ -18089,6 +19746,59 @@
         "summary": "Library Matches",
         "tags": [
           "drafting"
+        ]
+      }
+    },
+    "/api/v1/sections/{section_id}/master-code": {
+      "put": {
+        "operationId": "set_master_code_api_v1_sections__section_id__master_code_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClauseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Master Code",
+        "tags": [
+          "outline"
         ]
       }
     },

@@ -24,6 +24,7 @@ function item(id: string, parentId: string | null, kind: 'group' | 'leaf', over:
     nodeKind: kind,
     nodeRole: 'requirement',
     nodeRoleOverridden: false,
+    masterCodeReviewed: false,
     name: `Section ${id}`,
     requirementText: '',
     requiredLevel: kind === 'leaf' ? 'mandatory' : null,

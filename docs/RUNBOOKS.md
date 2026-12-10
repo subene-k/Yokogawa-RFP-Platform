@@ -201,3 +201,24 @@ Use it only with a GPU server or when data must not leave the host.
 
 Mock-AI E2E: stop `library-bulk-worker`, run `$env:YRFP_GW_PROVIDER="mock"; dc up -d gateway`, run the specs with
 `E2E_AI=mock`, then restore with `dc up -d gateway library-bulk-worker`.
+
+---
+
+## 10. Master proposal TOC (Phase 12, DES-TMS)
+
+* **Where the client's files live:** `backend/src/yrfp/outline/assets/des_tms/` (final template, customer view,
+  compliance table) and `backend/src/yrfp/outline/catalog/des_tms_v1.json` (sections, triggers, codes). They are
+  committed and ship in the image (D-118); nothing is read from `customer-data/` at run time.
+* **New version of the client's TOC:** save the new `.docx` in `customer-data/`, then
+  `cd backend; ..\.venv\Scripts\python scripts\build_master_toc_catalog.py "<path to the TOC docx>"`.
+  Review the JSON diff (sections, codes, primary sections), run the backend tests, commit, and let CI/CD deploy.
+* **Re-tag a tender that was extracted before Phase 12:** RFP → Proposal outline → "Tag … untagged" (Opus; roughly
+  US$1–2 for a BAPCO-sized tender). Codes set by a person are kept.
+* **Customer export blocked:** the alert lists the open points (rules not confirmed, unmapped or uncoded clauses, V / A
+  codes when deviations are forbidden, architecture not reviewed). Fix them, or export with a reason (needs
+  `override_validation`; audited as `export.override`).
+* **Export failed with "Internal content would leak":** the leak check found internal text in the customer file.
+  Look at the quoted lines; usually a buyer-facing clarification contains an internal note. Fix the text and export
+  again.
+* **Architecture drawings not found:** figures are read from Word proposals in the library on first search. Check the
+  library item is a `.docx`, visible to the user's domain, and indexed. OCR flags need Tesseract (`YRFP_OCR_ENABLED`).

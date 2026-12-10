@@ -85,6 +85,10 @@ class SectionItem(ApiModel):
     responses_count: int
     draft_error: str | None = None
     matched: bool = True
+    # Phase 12: master section code (DES-TMS catalogue); U1 = unmapped, held for review
+    master_code: str | None = None
+    master_code_source: str | None = None
+    master_code_reviewed: bool = False
     version: int
     updated_at: datetime
 

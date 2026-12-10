@@ -599,7 +599,11 @@ def run_export(db: Session, settings: Settings, storage: Storage, ai: AiClient, 
     rfp = db.get(Rfp, exp.rfp_id)
     assert rfp is not None
     try:
-        if exp.kind == "proposal":
+        if exp.kind == "proposal" and (exp.options or {}).get("mode") == "master_toc":
+            from yrfp.outline import exporter as outline_exporter  # local: outline imports export helpers
+
+            outline_exporter.run(db, settings, storage, ai, rfp, exp)
+        elif exp.kind == "proposal":
             _render_proposal(db, settings, storage, ai, rfp, exp)
         else:
             _fill_questionnaire(db, storage, rfp, exp)
@@ -798,6 +802,7 @@ def export_outs(db: Session, items: list[Export]) -> list[ExportOut]:
             downloads += ["docx"] if e.docx_key else []
             downloads += ["pdf"] if e.pdf_key else []
             downloads += ["xlsx"] if e.xlsx_key else []
+            downloads += ["commercial"] if (e.stats or {}).get("commercialKey") else []
         out.append(
             ExportOut(
                 id=str(e.id),
@@ -849,17 +854,30 @@ def download(db: Session, principal: Principal, storage: Storage, export_id: str
     exp, rfp = _get(db, principal, export_id)
     if not principal.can("export_rfp"):
         raise Forbidden("You do not have permission to download exports.", code="permission_denied")
-    key = {"docx": exp.docx_key, "pdf": exp.pdf_key, "xlsx": exp.xlsx_key}.get(fmt)
+    key = {
+        "docx": exp.docx_key,
+        "pdf": exp.pdf_key,
+        "xlsx": exp.xlsx_key,
+        "commercial": (exp.stats or {}).get("commercialKey"),
+    }.get(fmt)
     if exp.status != "ready" or not key:
         raise NotFound("This file is not available for this export.")
     with storage.open(key) as fh:
         data = fh.read()
-    ctype = {"docx": DOCX_TYPE, "pdf": PDF_TYPE, "xlsx": XLSX_TYPE}[fmt]
+    ctype = {"docx": DOCX_TYPE, "pdf": PDF_TYPE, "xlsx": XLSX_TYPE, "commercial": DOCX_TYPE}[fmt]
     if exp.kind == "questionnaire" and exp.source_file_id:
         f = db.get(RfpFile, exp.source_file_id)
         stem = (f.filename.rsplit(".", 1)[0] if f else "questionnaire") + f" (filled v{exp.version_no})"
     else:
         stem = f"{rfp.title} v{exp.version_no}"
+    if (exp.options or {}).get("mode") == "master_toc":
+        label = "customer" if exp.options.get("variant") == "customer" else "internal draft"
+        stem = f"{rfp.title} v{exp.version_no} ({label})"
+        if fmt == "xlsx":
+            stem = f"{rfp.title} v{exp.version_no} compliance ({label})"
+        if fmt == "commercial":
+            stem = f"{rfp.title} v{exp.version_no} commercial ({label})"
+    ext = "docx" if fmt == "commercial" else fmt
     audit.record(
         db,
         tenant_id=rfp.tenant_id,
@@ -873,7 +891,7 @@ def download(db: Session, principal: Principal, storage: Storage, export_id: str
         ip_hash=principal.ip_hash,
     )
     db.commit()
-    return data, ctype, f"{_safe_name(stem)}.{fmt}"
+    return data, ctype, f"{_safe_name(stem)}.{ext}"
 
 
 def preview(db: Session, principal: Principal, storage: Storage, export_id: str) -> list[OutlineItem]:
@@ -895,6 +913,23 @@ def delete_export(db: Session, principal: Principal, export_id: str) -> None:
 
 def regenerate(db: Session, principal: Principal, settings: Settings, export_id: str, override: Any | None) -> Export:
     exp, rfp = _get(db, principal, export_id)
+    if (exp.options or {}).get("mode") == "master_toc":
+        from yrfp.outline import service as outline_service
+        from yrfp.outline.schemas import OutlineExportIn
+
+        reason = getattr(override, "reason", None) if override is not None else None
+        return outline_service.create_export(
+            db,
+            principal,
+            settings,
+            rfp.id,
+            OutlineExportIn(
+                variant=exp.options.get("variant", "internal"),
+                include_pdf=bool(exp.options.get("includePdf")),
+                generate=bool(exp.options.get("generate")),
+                override_reason=reason,
+            ),
+        )
     template_id = None
     if exp.kind == "proposal" and exp.template_id:
         old = db.get(ExportTemplate, exp.template_id)

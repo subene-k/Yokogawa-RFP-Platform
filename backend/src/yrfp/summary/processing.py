@@ -183,3 +183,21 @@ def schedule_template_guidance(db: Session, *, tenant_id: uuid.UUID, template_id
     )
     db.commit()
     return _enqueue(db, job, "template_guidance")
+
+
+OUTLINE_TAG = "outline_tag"
+
+
+def schedule_tagging(
+    db: Session, *, tenant_id: uuid.UUID, rfp_id: uuid.UUID, user_id: uuid.UUID, only_untagged: bool = False
+) -> Job:
+    """Phase 12: master-code tagging of an RFP's requirements (Opus, default queue)."""
+    job, _ = jobs.create_job(
+        db,
+        tenant_id=tenant_id,
+        type=OUTLINE_TAG,
+        created_by=user_id,
+        payload={"rfp_id": str(rfp_id), "only_untagged": only_untagged},
+    )
+    db.commit()
+    return _enqueue(db, job, "tag_master_codes")

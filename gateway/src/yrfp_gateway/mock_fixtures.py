@@ -209,3 +209,53 @@ def chapter_intro(heading: str) -> str:
 def first_sentence(text: str, limit: int = 220) -> str:
     flat = " ".join(text.split())
     return re.split(r"(?<=[.!?])\s", flat, maxsplit=1)[0][:limit].rstrip(".") + "."
+
+
+# Phase 12: deterministic master-code tagging (fictional keyword table, first match wins; U1 = held for review).
+MASTER_CODE_HINTS: list[tuple[tuple[str, ...], str]] = [
+    (("price", "pricing", "commercial offer", "payment"), "A3"),
+    (("deviation", "clarification"), "A4"),
+    (("cv", "personnel", "key staff"), "A6.3"),
+    (("hse", "health", "safety"), "A7"),
+    (("order", "nomination", "schedul"), "D1"),
+    (("gate", "driver", "vehicle"), "D2"),
+    (("truck loading", "loading bay", "bays"), "D3"),
+    (("weighbridge", "weighing"), "D4"),
+    (("jetty", "marine"), "D5"),
+    (("pipeline", "receipt"), "D6"),
+    (("tank", "inventory"), "D7"),
+    (("meter", "metering"), "D8"),
+    (("additive", "blending"), "D9"),
+    (("bill of lading", "delivery note"), "D10"),
+    (("report", "dashboard"), "D11"),
+    (("alarm", "event", "notification"), "D12"),
+    (("master data",), "D13"),
+    (("user access", "role", "audit trail", "password"), "D14"),
+    (("laboratory", "lims"), "D15"),
+    (("sap", "erp", "host system"), "E1"),
+    (("interface", "integration"), "E5"),
+    (("cyber", "security", "antivirus"), "F1"),
+    (("backup",), "F2"),
+    (("hmi", "screen", "display"), "G1"),
+    (("architecture", "topology"), "C1"),
+    (("redundan", "availability"), "C2"),
+    (("server", "hardware", "workstation"), "C3"),
+    (("software", "licence", "license"), "C5"),
+    (("project schedule", "milestone"), "H1.3"),
+    (("fat", "sat", "inspection", "testing"), "H3"),
+    (("documentation", "manual", "drawing"), "H6"),
+    (("quality",), "H7"),
+    (("packing", "shipping"), "H8"),
+    (("training",), "H5"),
+    (("spare",), "H9"),
+    (("warranty",), "H10"),
+    (("maintenance", "support"), "H11"),
+]
+
+
+def master_code_for(text: str) -> str:
+    low = text.lower()
+    for words, code in MASTER_CODE_HINTS:
+        if any(w in low for w in words):
+            return code
+    return "U1"

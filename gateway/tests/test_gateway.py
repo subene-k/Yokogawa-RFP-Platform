@@ -602,3 +602,47 @@ def test_prompt_cache_only_for_skills_that_reuse_documents() -> None:
     chat = CompletionRequest.model_validate({**BODY, "skill": "chat", "tier": "standard"})
     one_off, _ = prepare(chat, settings, policy.Redactor())
     assert all("cache_control" not in c for c in one_off.content)  # a cache write would cost 25% more
+
+
+def test_phase12_master_toc_skills_tiers_and_mocks() -> None:
+    from yrfp_gateway.models import SKILL_TIERS
+    from yrfp_gateway.providers import mock_extraction, mock_master_codes, mock_outline_draft
+
+    assert SKILL_TIERS["tag-master-codes"] == "heavy"  # Q-61: Opus
+    assert SKILL_TIERS["draft-outline-section"] == "standard"
+    tagged = mock_master_codes(
+        [
+            {
+                "type": "text",
+                "text": "Give the masterCode for every clause below (ref as given).\n"
+                "[r0] 5.1. | Loading bays | The system shall control the loading bays.\n"
+                "[r1] 5.2. | Paint | The contractor shall paint the fence.\n"
+                "[r2] 5.3. | Warranty | The warranty shall be 24 months.",
+            }
+        ]
+    )
+    assert tagged["items"] == [
+        {"ref": "r0", "masterCode": "D3"},
+        {"ref": "r1", "masterCode": "U1"},  # nothing fits: held for review, never forced
+        {"ref": "r2", "masterCode": "H10"},
+    ]
+    draft = mock_outline_draft(
+        [
+            {
+                "type": "text",
+                "text": "Section: 3.5 Quality Assurance\nWhat this section must cover: QA plan\n"
+                "- 5.9. | FAT and SAT shall be held. | ",
+            }
+        ]
+    )
+    assert "quality assurance" in draft["paragraphs"][0] and draft["paragraphs"][1].startswith("Clause 5.9.")
+    page = [
+        {
+            "type": "text",
+            "text": '<document label="F1" title="x">\n[[F1 p.1]]\n1 Scope\n'
+            "The system shall control loading bays.</document>",
+        }
+    ]
+    with_codes = mock_extraction(page, master_codes=True)["nodes"]
+    assert [n.get("masterCode") for n in with_codes] == ["", "D3"]
+    assert "masterCode" not in mock_extraction(page)["nodes"][1]

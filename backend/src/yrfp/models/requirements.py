@@ -141,6 +141,10 @@ class Section(TimestampMixin, Base):
     draft_error: Mapped[str | None] = mapped_column(Text)  # Phase 5: last AI drafting failure, shown on the section
     # Phase 6: None = automatic (upload-format or evidence-type requirements need evidence); True/False = set by a user
     evidence_required: Mapped[bool | None] = mapped_column(Boolean)
+    # Phase 12: master section code of the proposal catalogue (e.g. "D3", "A6.3"; "U1" = unmapped, held for review)
+    master_code: Mapped[str | None] = mapped_column(String(12))
+    master_code_source: Mapped[str | None] = mapped_column(String(8))  # ai | human
+    master_code_reviewed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))

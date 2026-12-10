@@ -215,7 +215,7 @@ def _mock_pages(content: list[dict[str, Any]]) -> list[tuple[str, int, str]]:
     return pages
 
 
-def mock_extraction(content: list[dict[str, Any]]) -> dict[str, Any]:
+def mock_extraction(content: list[dict[str, Any]], master_codes: bool = False) -> dict[str, Any]:
     """Deterministic stand-in for requirement extraction, with valid page citations from the supplied pages.
 
     Numbered headings become sections; sentences with shall/must become mandatory requirements and
@@ -277,7 +277,36 @@ def mock_extraction(content: list[dict[str, Any]]) -> dict[str, Any]:
                         "confidence": 82 if mandatory else 64,
                     }
                 )
+    if master_codes:
+        for n in nodes:
+            n["masterCode"] = "" if n["role"] == "informational" else fx.master_code_for(f"{n['heading']} {n['text']}")
     return {"nodes": nodes}
+
+
+_TAG_LINE = re.compile(r"^\[(r\d+)\] [^|]*\| ([^|]*)\| ?(.*)$", re.MULTILINE)
+
+
+def mock_master_codes(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for master-code tagging: a keyword table (mock_fixtures.MASTER_CODE_HINTS); no match -> U1."""
+    return {
+        "items": [
+            {"ref": ref, "masterCode": fx.master_code_for(f"{name} {text}")}
+            for ref, name, text in _TAG_LINE.findall(_instruction(content))
+        ]
+    }
+
+
+def mock_outline_draft(content: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stand-in for master-TOC section drafting: one opening line for the section, then up to two clause lines."""
+    instruction = _instruction(content)
+    section = instruction.split("Section:", 1)[-1].splitlines()[0].strip()
+    title = re.sub(r"^[\w.]+\s+", "", section) or "this section"
+    paras = [f"This section describes our approach to {title.lower()} for the project (sample text, test mode)."]
+    for line in [ln for ln in instruction.splitlines() if ln.startswith("- ")][:2]:
+        parts = line[2:].split(" | ")
+        if len(parts) >= 2:
+            paras.append(f"Clause {parts[0].strip()}: {fx.first_sentence(parts[1], 200)}")
+    return {"paragraphs": paras}
 
 
 _PASSAGE = re.compile(r"\[\[(L\d+)\]\][^\n]*\n(.*?)(?=\n\[\[L\d+\]\]|\Z)", re.DOTALL)
@@ -488,7 +517,7 @@ class MockProvider:
     def complete(self, call: PreparedCall) -> ProviderResult:
         props = (call.json_schema or {}).get("properties", {})
         if call.skill == "extract-rfp-requirements" and "nodes" in props:
-            text = json.dumps(mock_extraction(call.content))
+            text = json.dumps(mock_extraction(call.content, master_codes="masterCode" in json.dumps(props)))
         elif call.skill == "rfp-generator" and "paragraphs" in props:
             text = json.dumps(mock_draft(call.content))
         elif call.skill == "chat" and "paragraphs" in props:
@@ -503,6 +532,10 @@ class MockProvider:
             text = json.dumps(mock_synthesis(call.content))
         elif call.skill == "bid-fit" and "scores" in props:
             text = json.dumps(mock_bid_fit(call.content))
+        elif call.skill == "tag-master-codes" and "items" in props:
+            text = json.dumps(mock_master_codes(call.content))
+        elif call.skill == "draft-outline-section" and "paragraphs" in props:
+            text = json.dumps(mock_outline_draft(call.content))
         elif call.skill == "auto-tag" and call.json_schema is not None:
             text = json.dumps(mock_tags(call.content, call.json_schema))
         elif call.json_schema is not None:

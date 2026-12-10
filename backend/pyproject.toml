@@ -51,6 +51,10 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# Phase 12 (D-118): the client's master-TOC templates and catalogue ship inside the package and the Docker image.
+yrfp = ["outline/assets/**/*", "outline/catalog/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

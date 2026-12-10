@@ -171,3 +171,12 @@ export type Impact = S['ImpactOut']
 export type WinLoss = S['WinLossOut']
 export type WinLossBucket = S['Bucket']
 export type CountRow = S['Count']
+
+// ---- Phase 12: master proposal TOC outline
+export type MasterCatalog = S['CatalogOut']
+export type ProposalOutline = S['OutlineOut']
+export type OutlineEntry = S['OutlineEntryOut']
+export type OutlineClause = S['ClauseOut']
+export type OutlinePatch = S['OutlinePatch']
+export type OutlineExportRequest = S['OutlineExportIn']
+export type ArchitectureCandidate = S['ArchitectureCandidate']

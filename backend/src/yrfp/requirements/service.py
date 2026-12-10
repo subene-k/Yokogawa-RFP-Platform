@@ -268,6 +268,9 @@ def _items(db: Session, rows: list[Section]) -> list[SectionItem]:
                 requirement_count=count(r) if r.node_kind == "group" else 0,
                 responses_count=int(counts.get(r.id, 0)),
                 draft_error=r.draft_error,
+                master_code=r.master_code,
+                master_code_source=r.master_code_source,
+                master_code_reviewed=r.master_code_reviewed,
                 version=r.version,
                 updated_at=r.updated_at,
             )

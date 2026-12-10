@@ -29,6 +29,7 @@ from yrfp.models.library import (
     TagDimension,
     TagValue,
 )
+from yrfp.models.outline import LibraryAsset, ProposalOutline
 from yrfp.models.requirements import (
     ExtractionFinding,
     ExtractionRun,
@@ -67,6 +68,7 @@ __all__ = [
     "ExtractionRun",
     "ExtractionSnapshot",
     "Job",
+    "LibraryAsset",
     "LibraryChunk",
     "LibraryItem",
     "LibraryItemProposalType",
@@ -75,6 +77,7 @@ __all__ = [
     "Notification",
     "NotificationPreference",
     "Permission",
+    "ProposalOutline",
     "ProposalType",
     "ResponseCitation",
     "ReviewAction",

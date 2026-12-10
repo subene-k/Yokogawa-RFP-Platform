@@ -200,3 +200,40 @@ We re-run tagging and outline generation on the BAPCO tender. Locally, it uses a
 - **Q-63 Architecture names.** Raster labels from another customer cannot be cleanly removed. Is "flag them and block the customer export until the engineer replaces or approves the diagram" acceptable? The alternative is to auto-cover the detected text with white boxes.
 - **Q-64 Live checks.** May I run the live BAPCO check on the staging RFP, re-tagging plus one export, at an estimated US$3–6 of Anthropic credit? Or should it run on the laptop stack only?
 - **Q-65 Standard text in git.** The client's standard text and template styling stay in git-ignored `customer-data`, and the repo holds only structure and fictional fixtures. Is that OK?
+
+## 5. User answers (10 Dec 2026) — plan approved
+
+| Q | Answer | What it means for the build |
+|---|---|---|
+| Q-60 | Files in `Docs\Ref File` | The four client files are used as the source. The generator scripts read them from there. |
+| Q-61 | Opus | Tagging uses Opus both inside extraction and in the backfill skill `tag-master-codes`. |
+| Q-62 | Best method | Manual reorder plus buyer chapters, and an automatic cross-reference table (buyer item → our section). Automatic restructuring is deferred. |
+| Q-63 | Best method | Flag the OCR-detected names of other customers or sites. Block the customer export until the engineer replaces the diagram or confirms it is reviewed. No pixel masking, because masking hides labels the engineer must check. |
+| Q-64 | Proceed | The live BAPCO check runs on staging after the branch is deployed there. |
+| Q-65 | Must reach the server too (CI/CD) | Git-ignored files never reach the server, so the client's **template files are committed as seed assets** under `backend/src/yrfp/outline/assets/`. They are Yokogawa's own approved templates, not tender material. They are loaded automatically on every server (D-118). Tender files stay in `customer-data`. |
+
+## 6. RSBM material received with the approval (proposed Phase 13, not part of Phase 12)
+
+The RSBM evaluation checklist, the GS documents and templates, and the wider Control and Safety System scope belong to **RSBM**. Phase 12 is DES-TMS, so under strict phase gating they become the proposed **Phase 13**. Phase 12 builds its engine so RSBM can reuse it:
+
+- the catalogue is per proposal type;
+- the outline is per RFP, with reorder and buyer chapters;
+- the renderer works per section.
+
+Answers to the RSBM team's three questions (to be delivered in Phase 13):
+
+1. **One file per chapter plus a master contents page: yes.**
+   - Each RSBM chapter (A1.1, A2.1, A3.x …) becomes its own DOCX/XLSX, built on the RSBM chapter templates (`Ax.x_Words template`, `A1.1 Proposal Basis & Assumptions`, `Ax.x Table of Compliance`, `Ax.x Deviation List`, TCR).
+   - The cover-and-contents file (`01_Proposal cover page …`) lists every chapter with its own revision and date.
+2. **Reissue only changed chapters: yes.**
+   - Every chapter keeps its own revision letter and date.
+   - A content hash on export detects which chapters changed. Only those get a new revision and file.
+   - The contents page is reissued with the updated revision table.
+3. **Per-bid structure: yes.** The default is the standard RSBM chapter set; when an RFQ prescribes its own order, the bid follows it. This uses the same outline mechanism as Phase 12 (reorder, add or remove chapters, cross-reference table).
+
+**The RSBM RFQ Evaluation Checklist becomes the Phase 13 acceptance test.**
+- Each checklist question is answered from the tender with a cited source.
+- The answers feed A1.1 Basis and Assumptions and the A3/A4 DCS/SIS I/O summary and bill of materials.
+- The sheet's Status and Score columns record the run.
+
+The GS documents and the Control and Safety System pages (DCS, SIS/ProSafe, other OpreX) go into the library as the technical source. The public site is fetched only with the user's go-ahead.

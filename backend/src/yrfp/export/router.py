@@ -240,7 +240,7 @@ def download(
     principal: CurrentPrincipal,
     db: DbSession,
     settings: AppSettings,
-    format: Annotated[Literal["docx", "pdf", "xlsx"], Query()] = "docx",
+    format: Annotated[Literal["docx", "pdf", "xlsx", "commercial"], Query()] = "docx",
 ) -> Response:
     data, media, name = svc.download(db, principal, get_storage(settings), str(export_id), format)
     return _file(data, media, name)

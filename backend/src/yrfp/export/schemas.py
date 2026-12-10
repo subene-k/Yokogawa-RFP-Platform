@@ -263,7 +263,7 @@ class ExportOut(ApiModel):
     created_at: datetime
     created_by: UserBrief | None
     finished_at: datetime | None
-    downloads: list[Literal["docx", "pdf", "xlsx"]]
+    downloads: list[Literal["docx", "pdf", "xlsx", "commercial"]]
 
 
 class PublishIn(ApiModel):

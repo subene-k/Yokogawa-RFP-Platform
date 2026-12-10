@@ -29,6 +29,9 @@ from yrfp.home.router import router as home_router
 from yrfp.iam.router import router as iam_router
 from yrfp.jobs.router import router as jobs_router
 from yrfp.library.router import router as library_router
+from yrfp.outline.router import catalog_router as outline_catalog_router
+from yrfp.outline.router import rfp_router as outline_rfp_router
+from yrfp.outline.router import section_router as outline_section_router
 from yrfp.requirements.router import rfp_router as requirements_router
 from yrfp.requirements.router import section_router
 from yrfp.rfps.proposal_types import router as proposal_types_router
@@ -91,6 +94,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         export_templates_router,
         export_rfp_router,
         export_router,
+        outline_catalog_router,
+        outline_rfp_router,
+        outline_section_router,
         proposal_types_router,
         rfps_router,
     ):

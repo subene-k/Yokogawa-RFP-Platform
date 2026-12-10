@@ -230,8 +230,8 @@ function History({ rfpId, history, canExport, canOverride }: { rfpId: string; hi
   const [preview, setPreview] = useState<ExportVersion | null>(null)
   const [regen, setRegen] = useState<ExportVersion | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const dl = (e: ExportVersion, fmt: 'docx' | 'pdf' | 'xlsx') =>
-    void downloadFile(`/exports/${e.id}/download?format=${fmt}`, `export-v${e.versionNo}.${fmt}`).catch((er) => toast.error(errorMessage(er)))
+  const dl = (e: ExportVersion, fmt: 'docx' | 'pdf' | 'xlsx' | 'commercial') =>
+    void downloadFile(`/exports/${e.id}/download?format=${fmt}`, `export-v${e.versionNo}.${fmt === 'commercial' ? 'docx' : fmt}`).catch((er) => toast.error(errorMessage(er)))
   const run = (a: Parameters<typeof action.mutate>[0], ok: string) =>
     action.mutate(a, { onSuccess: () => { setRegen(null); toast.success(ok) }, onError: (e) => setError(errorMessage(e)) })
   return (
@@ -261,6 +261,7 @@ function History({ rfpId, history, canExport, canOverride }: { rfpId: string; hi
                       {e.downloads.includes('docx') && <Button size="sm" variant="secondary" icon={<Download className="h-4 w-4" />} disabled={!canExport} onClick={() => dl(e, 'docx')}>DOCX</Button>}
                       {e.downloads.includes('pdf') && <Button size="sm" variant="secondary" icon={<Download className="h-4 w-4" />} disabled={!canExport} onClick={() => dl(e, 'pdf')}>PDF</Button>}
                       {e.downloads.includes('xlsx') && <Button size="sm" variant="secondary" icon={<Download className="h-4 w-4" />} disabled={!canExport} onClick={() => dl(e, 'xlsx')}>XLSX</Button>}
+                      {e.downloads.includes('commercial') && <Button size="sm" variant="secondary" icon={<Download className="h-4 w-4" />} disabled={!canExport} onClick={() => dl(e, 'commercial')}>Commercial DOCX</Button>}
                       {e.downloads.includes('docx') && <Button size="sm" variant="ghost" icon={<Eye className="h-4 w-4" />} onClick={() => setPreview(e)}>Preview</Button>}
                     </div>
                   </div>

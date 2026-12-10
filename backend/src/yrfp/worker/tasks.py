@@ -471,3 +471,44 @@ def template_guidance(self: object, job_id: str) -> None:
         raise
     finally:
         db.close()
+
+
+@celery_app.task(name="yrfp.worker.tasks.tag_master_codes", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
+def tag_master_codes(self: object, job_id: str) -> None:
+    """Phase 12: tag an RFP's requirements with master section codes (catalogue of its proposal type)."""
+    from yrfp.models import Rfp
+    from yrfp.outline import catalog as outline_catalog
+    from yrfp.outline import tagging
+
+    settings = get_settings()
+    db = session_factory()()
+    try:
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is None or job.status != "queued":
+            return
+        jobs.mark_running(db, job)
+        rfp = db.get(Rfp, uuid.UUID(job.payload["rfp_id"]))
+        cat = outline_catalog.for_rfp(db, rfp) if rfp is not None else None
+        if rfp is None or cat is None:
+            jobs.mark_failed(db, job, "no_catalog")
+            return
+        counts = tagging.tag_rfp(
+            db,
+            get_ai_client(settings),
+            rfp,
+            cat,
+            job.created_by,
+            only_untagged=bool(job.payload.get("only_untagged")),
+        )
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_succeeded(db, job, counts)
+    except Exception as exc:
+        db.rollback()
+        log.warning("tagging_failed", job_id=job_id, error_type=type(exc).__name__)
+        job = db.get(Job, uuid.UUID(job_id))
+        if job is not None:
+            jobs.mark_failed(db, job, type(exc).__name__)
+        raise
+    finally:
+        db.close()

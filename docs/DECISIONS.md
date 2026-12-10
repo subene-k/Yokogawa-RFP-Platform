@@ -2,6 +2,16 @@
 
 Architecture and process decisions, newest first. Each entry records the context, the decision and its consequences.
 
+## 2026-12-10 — Phase 12 (Master Proposal TOC for DES-TMS)
+
+| # | Decision | Context / rationale | Consequence |
+|---|---|---|---|
+| D-118 | **The client's master-TOC templates and catalogue ship in the package** (`backend/src/yrfp/outline/assets/des_tms/` and `outline/catalog/des_tms_v1.json`, declared as `package-data`). Real tender material stays in git-ignored `customer-data/`. | Q-65 (user, 10 Dec 2026): git-ignored files never reach the server, and CI/CD builds the image from git. The templates are the client's format, not tender content. | The Docker image carries them. A new TOC version is rebuilt with `backend/scripts/build_master_toc_catalog.py` and committed. |
+| D-119 | **Master codes are tagged inside the existing extraction call** (one extra `masterCode` field, Opus, no extra call). Re-tagging already-extracted tenders is a separate heavy skill `tag-master-codes` (Opus, Q-61). An unknown or missing code is held as `U1`. A code set by a person (`source=human`, reviewed) is never overwritten by AI. | Rule 2 and rule 7: each requirement is answered in its section, and nothing is forced into the nearest one. | `sections.master_code`, `master_code_source`, `master_code_reviewed` (migration 0013, additive). |
+| D-120 | **The customer export is rendered from the client's customer-view template**, not by stripping the internal draft. Both use the same section logic. Before a customer file is stored, a leak check scans it for guidance, engineering and review boxes, AI notes, standard tags, lorem text and "delete before issue" chapters; a hit fails the export. | The customer view is re-authored text (for example 1.3 and 7 differ from the internal template). Stripping alone would leave internal wording. | Two outputs per rule 6. The compliance workbook drops its INTERNAL columns and Read me sheet in the customer variant. |
+| D-121 | **Architecture (rule 5, Q-63):** the drawing from the closest past proposal is proposed (same proposal type first). OCR text is checked for other customers' names and site labels; these are flagged, never masked. The customer export is blocked until engineering marks the drawing reviewed or uploads its own. Figures are extracted from library Word files on first use (backfill). | Masking a label can hide a wrong design as easily as a name. Engineering must look at the drawing anyway. | `library_assets` table. Uploads are PNG/JPEG, checked by content and virus-scanned. |
+| D-122 | **Buyer-prescribed structure (Q-62):** chapters are reordered by hand, buyer chapters can be added, and a cross-reference table (tender clause → proposal section) goes into the document. Section drafts use Haiku (`draft-outline-section`, D-114), are cached per section by input hash, and pass a guard that removes prices, names, counts, years of experience and performance figures. | Rule 3: names, prices, references and design figures are left for the bid team. | Changing a section's clauses or answers re-drafts only that section. |
+
 ## 2026-12-03 — Phase 11 (Integration & stabilisation)
 
 | # | Decision | Context / rationale | Consequence |
