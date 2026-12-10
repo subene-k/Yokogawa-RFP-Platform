@@ -40,6 +40,38 @@ container health.
 
 ## 2. Deploy / upgrade
 
+### Staging: one click from GitHub (D-126)
+
+1. Merge the release into `main` and push. The **Yokogawa RFP CI/CD** workflow runs every check (secret scan,
+   backend, gateway, embedder, web). If all pass, its `deploy` job deploys staging automatically.
+2. To deploy again without a new commit (for example after a server restart): GitHub → **Actions** →
+   **Yokogawa RFP CI/CD** → **Run workflow** → branch `main` → **Run workflow**.
+3. Follow the run in GitHub. The deploy job connects to the server over SSH, checks that the checkout is the
+   Yokogawa RFP repository on a clean `main`, pulls the tested commit, and runs `infra/deploy/deploy-staging.sh`:
+   - database backup to `~/yrfp-backups` (the newest 7 are kept; the deploy stops if the backup is empty);
+   - removal of leftover containers from an interrupted start;
+   - build, migrations (`migrate`), start of every service except Mailpit, Ollama and `library-bulk-worker`;
+   - health check of the API and the web app (up to 6 minutes);
+   - **automatic rollback** to the previous commit if the new one does not come up healthy. The database is never
+     downgraded (migrations are additive).
+4. One-time setup (infra team): GitHub environment `staging` with the secrets `DEPLOY_SSH_PRIVATE_KEY`,
+   `DEPLOY_SSH_KNOWN_HOSTS`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`; the deploy user is in the `docker` group and
+   owns the checkout. Server-only settings live in the server's `infra/docker/.env`, never in git:
+   `YRFP_EMBEDDER_CPUS=1.5` and `YRFP_WEB_PORT=8380` on the 2-CPU staging server.
+
+**Manual fallback on the server** (same steps, same rollback):
+
+```bash
+cd /var/www/Yokogawa-RFP/Yokogawa-RFP-Platform
+bash infra/deploy/deploy-staging.sh --pull
+```
+
+Never edit tracked files on the server (the deploy stops when the checkout has local changes); put server settings
+in `infra/docker/.env`. Use Ctrl+C, never Ctrl+Z, to cancel a command.
+
+### Other environments (manual)
+
+
 1. Read the phase report and `DECISIONS.md` entries of the release. Check for new environment variables in
    `infra/docker/.env.example`.
 2. **Back up first** (section 3).

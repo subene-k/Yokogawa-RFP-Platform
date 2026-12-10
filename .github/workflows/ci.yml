@@ -218,6 +218,7 @@ jobs:
           }
 
           echo '===== Pull latest main branch ====='
+          previous_sha="$(git rev-parse HEAD)"
           git fetch origin main
           git merge --ff-only origin/main
           [[ "$(git rev-parse HEAD)" = "$expected_sha" ]] || {
@@ -240,38 +241,14 @@ jobs:
           }
 
           # Reuse the original yrfp project and its existing persistent volumes.
-          # Explicitly select services; omit Mailpit and optional Ollama.
-          compose=(docker compose -p "$project" --env-file .env -f compose.yml)
           # Refuse to initialize a replacement database if the original volume is missing.
           docker volume inspect yrfp_pgdata >/dev/null
           [[ "$(docker inspect yrfp-postgres-1 --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}')" = 'yrfp_pgdata' ]] || {
             echo 'Original PostgreSQL volume mismatch. Deployment stopped.' >&2; exit 1;
           }
-          echo '===== Validate Docker Compose ====='
-          "${compose[@]}" config --quiet
-
-          echo '===== Build and deploy services ====='
-          "${compose[@]}" up -d --build \
-            postgres redis clamav migrate api worker worker-fast scheduler \
-            library-worker gateway embedder web
-
-          echo '===== Check API and frontend readiness ====='
-          ready=0
-          for attempt in $(seq 1 36); do
-            if "${compose[@]}" exec -T api python -c \
-              'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/v1/health/ready", timeout=5)' \
-                >/dev/null 2>&1 && \
-               "${compose[@]}" exec -T web wget -q -O /dev/null http://127.0.0.1:8080/ \
-                >/dev/null 2>&1; then
-              ready=1
-              break
-            fi
-            echo "Waiting for API/web health ($attempt/36)..."
-            sleep 10
-          done
-          "${compose[@]}" ps
-          [[ "$ready" = 1 ]] || {
-            echo 'Deployment services did not pass health checks.' >&2; exit 1;
-          }
+          cd "$deploy_path"
+          # Backup, build, migrate, start (Mailpit and Ollama are not started), health check, and automatic
+          # rollback to the previous commit on failure. Same script for a manual deploy on the server.
+          bash infra/deploy/deploy-staging.sh "$previous_sha"
           echo "Deployed commit: $expected_sha"
           REMOTE
