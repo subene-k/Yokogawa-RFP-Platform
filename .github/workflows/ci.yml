@@ -197,7 +197,7 @@ jobs:
 
           deploy_path="$1"
           expected_sha="$2"
-          project='yokogawa-rfp'
+          project='yrfp'
 
           # Protect the other RFP project and reject a wrong/missing checkout path.
           [[ "$deploy_path" = /* && "$deploy_path" != '/' ]] || {
@@ -239,9 +239,14 @@ jobs:
             echo 'Enable secure cookies.' >&2; exit 1;
           }
 
-          # A distinct Compose project keeps names, networks and volumes separate.
+          # Reuse the original yrfp project and its existing persistent volumes.
           # Explicitly select services; omit Mailpit and optional Ollama.
           compose=(docker compose -p "$project" --env-file .env -f compose.yml)
+          # Refuse to initialize a replacement database if the original volume is missing.
+          docker volume inspect yrfp_pgdata >/dev/null
+          [[ "$(docker inspect yrfp-postgres-1 --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}')" = 'yrfp_pgdata' ]] || {
+            echo 'Original PostgreSQL volume mismatch. Deployment stopped.' >&2; exit 1;
+          }
           echo '===== Validate Docker Compose ====='
           "${compose[@]}" config --quiet
 
