@@ -2240,6 +2240,17 @@
             ],
             "title": "Includerequirementtext"
           },
+          "includeResponses": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Includeresponses"
+          },
           "kind": {
             "default": "proposal",
             "enum": [
@@ -8987,6 +8998,11 @@
           "includeRequirementText": {
             "default": true,
             "title": "Includerequirementtext",
+            "type": "boolean"
+          },
+          "includeResponses": {
+            "default": true,
+            "title": "Includeresponses",
             "type": "boolean"
           },
           "updateToc": {

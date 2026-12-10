@@ -3255,6 +3255,8 @@ export interface components {
             includePdf: boolean;
             /** Includerequirementtext */
             includeRequirementText?: boolean | null;
+            /** Includeresponses */
+            includeResponses?: boolean | null;
             /**
              * Kind
              * @default proposal
@@ -5332,6 +5334,11 @@ export interface components {
              * @default true
              */
             includeRequirementText: boolean;
+            /**
+             * Includeresponses
+             * @default true
+             */
+            includeResponses: boolean;
             /**
              * Updatetoc
              * @default true

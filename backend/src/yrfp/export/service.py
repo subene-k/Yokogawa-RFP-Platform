@@ -508,6 +508,9 @@ def create_export(db: Session, principal: Principal, settings: Settings, rfp_id:
     include_text = body.include_requirement_text
     if include_text is None:
         include_text = tsettings.include_requirement_text
+    include_responses = body.include_responses
+    if include_responses is None:
+        include_responses = tsettings.include_responses
     exp = Export(
         tenant_id=rfp.tenant_id,
         rfp_id=rfp.id,
@@ -524,6 +527,7 @@ def create_export(db: Session, principal: Principal, settings: Settings, rfp_id:
             "includePdf": bool(body.include_pdf and body.kind == "proposal"),
             "includeCompliance": material["include_compliance"],
             "includeRequirementText": include_text,
+            "includeResponses": include_responses,
             "chapterTitle": tsettings.chapter_title,
             "updateToc": tsettings.update_toc,
         },
@@ -688,6 +692,7 @@ def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiCl
             synthesised=synthesised,
             chapter_title=opts.get("chapterTitle") or "Response to Customer Requirements",
             include_requirement_text=bool(opts.get("includeRequirementText", True)),
+            include_responses=bool(opts.get("includeResponses", True)),
             include_compliance=bool(opts.get("includeCompliance")),
             update_fields=bool(opts.get("updateToc", True)),
             depth=int(TemplateSettings.model_validate(t.settings or {}).depth),
@@ -914,6 +919,7 @@ def regenerate(db: Session, principal: Principal, settings: Settings, export_id:
         include_pdf=bool(exp.options.get("includePdf")),
         include_compliance=exp.options.get("includeCompliance"),
         include_requirement_text=exp.options.get("includeRequirementText"),
+        include_responses=exp.options.get("includeResponses"),
         values={k: v for k, v in (exp.values or {}).items() if isinstance(v, str)},
         override=override,
     )

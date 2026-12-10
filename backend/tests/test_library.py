@@ -421,6 +421,19 @@ def test_draft_cites_only_supplied_passages_flags_unsupported_and_records_guidel
     assert d3["section"]["status"] == "drafted" and d3["section"]["needsReapproval"]
 
 
+def test_draft_passage_limits_for_small_local_models(as_admin: TestClient, gateway: FakeGateway, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    upload(as_admin, [("TMS.pdf", TMS_DOC)], approve=True, proposalTypes=["DES-TMS"])
+    _, sid = _tender_with_section(as_admin, ["DES-TMS"])
+    as_admin.post(f"/api/v1/sections/{sid}/draft")
+    full = [r for r in gateway.requests if r.get("skill") == "rfp-generator"][-1]["documents"][0]["text"]
+    monkeypatch.setattr(get_settings(), "draft_max_passages", 1)
+    monkeypatch.setattr(get_settings(), "draft_passage_chars", 40)
+    as_admin.post(f"/api/v1/sections/{sid}/draft")
+    small = [r for r in gateway.requests if r.get("skill") == "rfp-generator"][-1]["documents"][0]["text"]
+    assert small.startswith("[[L1]] TMS") and "[[L2]]" not in small
+    assert len(small.split("\n", 1)[1]) <= 40 < len(full.split("\n", 1)[1])
+
+
 def test_drafting_never_uses_other_domains_other_types_or_unapproved_content(
     as_admin: TestClient, gateway: FakeGateway, db: Session
 ) -> None:

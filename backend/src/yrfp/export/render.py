@@ -1,10 +1,11 @@
 """Render a proposal into its Word template (AI_WORKFLOW §9 step 3). Pure function: bytes in, bytes out.
 
 Order of work: strip instruction paragraphs listed in the manifest → remove excluded chapters → fill placeholders
-(body, headers, footers, tagged content controls) → insert synthesised text under its chapter heading → insert the
-response chapter (one heading per requirement, with the template's own heading / body / list / table styles) at the
-chapter marked "responses", or append it at the end → remove review comments → ask Word to refresh the table of
-contents on opening. Nothing else in the package is changed.
+(body, headers, footers, tagged content controls) → insert synthesised text (paragraphs, lists and Markdown tables)
+under its chapter heading → insert the response chapter (one heading per requirement, with the template's own heading /
+body / list / table styles) at the chapter marked "responses", or append it at the end, unless the template switches
+it off → remove review comments → ask Word to refresh the table of contents on opening. Nothing else in the package
+is changed.
 """
 
 from __future__ import annotations
@@ -20,6 +21,9 @@ from yrfp.export import docx_tools as dt
 
 _BULLET = re.compile("^\\s*[-*\N{BULLET}\N{BLACK SMALL SQUARE}\N{EN DASH}]\\s+(.*)$")
 _MD_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+MAX_TABLE_COLUMNS = 8
 
 
 class RenderError(ValueError):
@@ -57,6 +61,7 @@ class RenderInput:
     requirements: list[RequirementItem]
     synthesised: dict[int, list[str]] = field(default_factory=dict)
     chapter_title: str = "Response to Customer Requirements"
+    include_responses: bool = True  # False = no requirement-by-requirement chapter at all
     include_requirement_text: bool = True
     include_compliance: bool = False
     update_fields: bool = True
@@ -79,14 +84,43 @@ def _heading_style(styles: dict[str, Any], level: int) -> str | None:
     return (styles.get("headings") or {}).get(str(level))
 
 
+def _table_rows(lines: list[str]) -> list[list[str]]:
+    """Markdown table lines → rows of cell text (rule lines dropped, rows padded to one width)."""
+    rows = []
+    for line in lines:
+        if _TABLE_RULE.match(line):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        rows.append(cells[:MAX_TABLE_COLUMNS])
+    width = max((len(r) for r in rows), default=0)
+    return [r + [""] * (width - len(r)) for r in rows]
+
+
 def _text_paragraphs(text: str, styles: dict[str, Any]) -> list[Any]:
-    """Answer text → paragraphs; "- item" lines become list paragraphs in the template's list style."""
+    """Answer / chapter text → paragraphs; "- item" lines become list paragraphs in the template's list style and
+    Markdown tables ("| a | b |" lines, header first) become tables in the template's table style."""
     body = styles.get("body")
     bullet = styles.get("bullet")
     numbered = bool(styles.get("bulletNumbered"))
-    out = []
+    out: list[Any] = []
+    table: list[str] = []
+
+    def flush_table() -> None:
+        rows = _table_rows(table)
+        table.clear()
+        if len(rows) >= 2 and len(rows[0]) >= 2:
+            out.append(dt.make_table(rows, styles.get("table")))
+            out.append(dt.make_paragraph("", body))  # Word needs a paragraph after a table
+        else:  # a lone "| ... |" line is kept as text
+            out.extend(dt.make_paragraph(" | ".join(c for c in r if c), body) for r in rows)
+
     for raw in text.replace("\r\n", "\n").split("\n"):
         line = _MD_BOLD.sub(r"\1", raw).rstrip()
+        if _TABLE_ROW.match(line):
+            table.append(line)
+            continue
+        if table:
+            flush_table()
         if not line.strip():
             continue
         m = _BULLET.match(line)
@@ -94,6 +128,8 @@ def _text_paragraphs(text: str, styles: dict[str, Any]) -> list[Any]:
             out.append(dt.make_paragraph(m.group(1) if numbered else f"• {m.group(1)}", bullet))
         else:
             out.append(dt.make_paragraph(line.strip(), body))
+    if table:
+        flush_table()
     return out
 
 
@@ -210,7 +246,9 @@ def render(inp: RenderInput) -> RenderResult:
         (s for s in inp.sections if s.fill_mode == "responses" and not s.is_excluded and s.ordinal in chapter_els),
         None,
     )
-    if target is not None:
+    if not inp.include_responses:
+        count, placement = 0, "not included"
+    elif target is not None:
         level = levels[target.ordinal]
         els, count = response_chapter(inp, level, with_title=False, page_break=False)
         dt.insert_after(chapter_els[target.ordinal][0], els)

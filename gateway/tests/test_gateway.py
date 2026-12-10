@@ -593,6 +593,15 @@ def test_phase9_export_skills_tiers_restore_and_mocks() -> None:
         synth["paragraphs"][0].startswith("This chapter describes")
         and "- Redundancy: Dual controllers." in synth["paragraphs"]
     )
+    assert not any(p.startswith("|") for p in synth["paragraphs"])
+    hw = mock_synthesis(
+        [
+            doc("ANSWERS", "[[A1]] 1.1 Operator workstation\nTwo industrial PCs.\n\n[[A2]] 1.2 Server\nRedundant."),
+            {"type": "text", "text": "CHAPTER: Scope of Supply > Hardware\nGUIDANCE: x\nWrite the chapter text."},
+        ]
+    )
+    table = hw["paragraphs"][-1].splitlines()
+    assert table[0] == "| Item | Description | Qty |" and "| Operator workstation | Two industrial PCs. | 1 |" in table
 
 
 def test_prompt_cache_only_for_skills_that_reuse_documents() -> None:

@@ -17,6 +17,8 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
+from yrfp.export.docx_tools import xml_safe
+
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 _RESPONSE_HDR = re.compile(
     r"\b(response|reply|answer|bidder|tenderer|vendor|supplier|contractor|offered|proposed|remarks?|comments?)\b",
@@ -45,6 +47,7 @@ class FillResult:
 
 
 def safe(value: str) -> str:
+    value = xml_safe(value)
     return "'" + value if value.startswith(_FORMULA_START) else value
 
 

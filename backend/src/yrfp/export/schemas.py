@@ -113,6 +113,9 @@ class BoilerplateItem(ApiModel):
 
 class TemplateSettings(ApiModel):
     chapter_title: str = Field(default="Response to Customer Requirements", min_length=1, max_length=200)
+    # False = no requirement-by-requirement chapter (narrative proposals such as TLS-22-03-050); the approved
+    # answers still feed the chapters written from answers.
+    include_responses: bool = True
     include_requirement_text: bool = True
     include_compliance: bool = False
     update_toc: bool = True
@@ -211,6 +214,7 @@ class ExportIn(ApiModel):
     include_pdf: bool = True
     include_compliance: bool | None = None
     include_requirement_text: bool | None = None
+    include_responses: bool | None = None  # None = the template's setting
     values: dict[str, str] = Field(default_factory=dict, max_length=100)
     override: OverrideIn | None = None
 

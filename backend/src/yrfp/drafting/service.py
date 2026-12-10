@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from yrfp.ai.client import AiClient, AiDocument, AiRequest, EmbedRequest
 from yrfp.audit import service as audit
+from yrfp.core.config import get_settings
 from yrfp.library import search as lib_search
 from yrfp.models import (
     BusinessDomain,
@@ -362,14 +363,18 @@ def draft_section(
             chunk_ids.append(h.chunk_id)
     chunk_ids = chunk_ids[: PASSAGES + 4]
     allowed_ids = set(_still_allowed(db, chunk_ids, rfp.tenant_id, domains, types))
+    settings = get_settings()
     passages: list[Passage] = []
     for cid in chunk_ids:
+        if len(passages) >= max(1, settings.draft_max_passages):
+            break
         if cid not in allowed_ids:
             continue  # e.g. an earlier source that has since been archived or marked outdated
         ch = db.get(LibraryChunk, cid)
         item = db.get(LibraryItem, ch.item_id) if ch else None
         if ch and item:
-            passages.append(Passage(f"L{len(passages) + 1}", ch.id, item.id, item.name, ch.page_from, ch.text))
+            text = ch.text[: settings.draft_passage_chars] if settings.draft_passage_chars > 0 else ch.text
+            passages.append(Passage(f"L{len(passages) + 1}", ch.id, item.id, item.name, ch.page_from, text))
     docs = [_passages_doc(passages)]
     if instruction is None:
         skill, tier = "rfp-generator", "heavy"

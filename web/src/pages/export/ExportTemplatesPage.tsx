@@ -408,12 +408,12 @@ function ManifestModal({ templateId, onClose, onSwitch }: { templateId: string; 
                   {(id) => <Input id={id} value={draft.settings.chapterTitle ?? ''} maxLength={200} disabled={!editable} onChange={(e) => { setDraft({ ...draft, settings: { ...draft.settings, chapterTitle: e.target.value } }); setDirty(true) }} />}
                 </Field>
                 <div className="space-y-2 pt-5 text-sm">
-                  {([['includeRequirementText', 'Quote the requirement text above each answer'], ['includeCompliance', 'Add compliance statements and a summary table'], ['updateToc', 'Ask Word to refresh the table of contents on opening']] as const).map(([k, l]) => (
+                  {([['includeResponses', 'Add the requirement-by-requirement response chapter'], ['includeRequirementText', 'Quote the requirement text above each answer'],['includeCompliance', 'Add compliance statements and a summary table'], ['updateToc', 'Ask Word to refresh the table of contents on opening']] as const).map(([k, l]) => (
                     <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={!!draft.settings[k]} disabled={!editable} onChange={(e) => { setDraft({ ...draft, settings: { ...draft.settings, [k]: e.target.checked } }); setDirty(true) }} /> {l}</label>
                   ))}
                 </div>
               </div>
-              <p className="mt-3 text-xs text-muted">The response chapter goes under the chapter marked "Requirement responses go here"; without one it is appended at the end with the title above.</p>
+              <p className="mt-3 text-xs text-muted">The response chapter goes under the chapter marked "Requirement responses go here"; without one it is appended at the end with the title above. Untick "Add the requirement-by-requirement response chapter" for narrative proposals: the approved answers then only feed the chapters written from answers.</p>
             </Tabs.Content>
             <Tabs.Content value="versions"><Versions templateId={templateId} onSwitch={onSwitch} /></Tabs.Content>
             <Tabs.Content value="preview"><TemplatePreview templateId={templateId} /></Tabs.Content>

@@ -21,6 +21,15 @@ from lxml import etree
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
+# Characters XML 1.0 cannot hold (control characters, lone surrogates, U+FFFE / U+FFFF). PDF text extraction leaves
+# them in library passages (e.g. U+FFFE for a soft hyphen); AI chapters and answers can copy them into a document.
+_XML_INVALID = re.compile("[^\t\n\r\x20-퟿-�\U00010000-\U0010ffff]")
+
+
+def xml_safe(text: str) -> str:
+    """Drop characters that cannot be stored in a Word / Excel (XML) document."""
+    return _XML_INVALID.sub("", text)
+
 
 # Placeholder syntaxes found in Yokogawa and customer masters: <<Customer>>, «Customer», {{customer}}, [[Customer]].
 PLACEHOLDER_RE = re.compile(
@@ -316,6 +325,7 @@ def _sdt_tag(sdt: Any) -> str | None:
 
 
 def _set_text(t: Any, value: str) -> None:
+    value = xml_safe(value)
     t.text = value
     if value != value.strip() or "  " in value:
         t.set(XML_SPACE, "preserve")

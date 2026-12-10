@@ -236,6 +236,53 @@ def test_split_placeholder_keeps_first_run_formatting() -> None:
     assert bold and bold[0].text == "Fictional Harbour Terminals"
 
 
+def test_xml_invalid_characters_from_pdf_text_are_dropped() -> None:
+    # PDF extraction leaves U+FFFE (soft hyphen) and control characters in library text; AI chapters copy them.
+    out, _ = _render(samples.des_tms(), synthesised={1: ["Sub￾total $ 20,000\x0b Grand\x00 Total"]})
+    full = "\n".join(p.text for p in dt.load(out).paragraphs)
+    assert "Subtotal $ 20,000 Grand Total" in full
+    assert dt.xml_safe("a￾b\x07c\U0001f600\td") == "abc\U0001f600\td"
+
+
+def test_response_chapter_can_be_left_out() -> None:
+    out, stats = _render(samples.des_tms(), include_responses=False)
+    full = "\n".join(p.text for p in dt.load(out).paragraphs)
+    assert stats["responseChapter"] == "not included" and stats["requirements"] == 0
+    assert "Dual CPU" not in full and "Train twelve operators." not in full and "[No response provided]" not in full
+
+
+def test_markdown_table_in_chapter_text_becomes_a_word_table() -> None:
+    table = "\n".join(
+        [
+            "| Item | Description | Qty |",
+            "|---|---|---|",
+            "| Operator workstation | Industrial PC | 2 |",
+            "| Server | Rack | 1 |",
+        ]
+    )
+    template = samples.des_tms()
+    before = len(dt.load(template).tables)
+    out, _ = _render(template, synthesised={1: ["Hardware supplied:", table, "| lone | row |"]})
+    doc = dt.load(out)
+    assert len(doc.tables) == before + 1
+    t = next(t for t in doc.tables if t.rows[0].cells[0].text == "Item")
+    assert [[c.text for c in r.cells] for r in t.rows] == [
+        ["Item", "Description", "Qty"],
+        ["Operator workstation", "Industrial PC", "2"],
+        ["Server", "Rack", "1"],
+    ]
+    full = "\n".join(p.text for p in doc.paragraphs)
+    assert "Hardware supplied:" in full and "lone | row" in full and "|---|" not in full
+
+
+def test_chapter_text_cleanup_keeps_tables_and_bullets() -> None:
+    from yrfp.export.ai import _clean_paragraph
+
+    assert _clean_paragraph("  Two   lines\nof prose ") == "Two lines of prose"
+    assert _clean_paragraph("| A | B |\n |---|---| \n| 1 | 2 |\n") == "| A | B |\n|---|---|\n| 1 | 2 |"
+    assert _clean_paragraph("- one\n- two") == "- one\n- two"
+
+
 def test_compliance_column_and_matrix_use_template_table_style() -> None:
     out, _ = _render(samples.des_tms(), include_compliance=True)
     doc = dt.load(out)
@@ -678,6 +725,25 @@ def test_publish_regenerate_delete(as_admin: TestClient, export_gw: ExportGatewa
     assert as_admin.get(f"/api/v1/exports/{eid}").status_code == 404
     actions = [e.action for e in _audits(seeded) if e.entity_type == "export"]
     assert "export.delete" in actions and "library.publish_export" in actions and "export.download" not in actions
+
+
+def test_export_without_response_chapter_keeps_option_on_regenerate(
+    as_admin: TestClient, export_gw: ExportGateway
+) -> None:
+    tid = _ready_template(as_admin)
+    assert as_admin.get(f"/api/v1/export-templates/{tid}/manifest").json()["settings"]["includeResponses"] is True
+    rid = _rfp(as_admin)
+    _answer_and_approve(as_admin, _section(as_admin, rid, "Redundancy", "Controllers shall be redundant."), "Dual.")
+    r = as_admin.post(
+        f"/api/v1/rfps/{rid}/exports",
+        json={"templateId": tid, "includeResponses": False, "override": {"reason": "Narrative proposal only"}},
+    )
+    assert r.status_code == 202, r.text
+    exp = as_admin.get(f"/api/v1/exports/{r.json()['id']}").json()
+    assert exp["status"] == "ready" and exp["options"]["includeResponses"] is False
+    assert exp["stats"]["responseChapter"] == "not included"
+    regen = as_admin.post(f"/api/v1/exports/{exp['id']}/regenerate", json={"override": {"reason": "Same again."}})
+    assert regen.status_code == 202 and regen.json()["options"]["includeResponses"] is False
 
 
 def test_ai_off_keeps_template_text(as_admin: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]

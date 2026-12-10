@@ -3,7 +3,8 @@
 * ``template-analysis`` (light tier): one guidance line per template chapter, inferred from its title and text.
   Only chapters nobody edited are updated.
 * ``export-synthesise`` (standard tier): writes a ``synthesise`` chapter (e.g. Executive Summary, Scope of Supply)
-  from the RFP's **approved** answers mapped to it. No new facts, no prices; the output is plain paragraphs.
+  from the RFP's **approved** answers mapped to it. No new facts, no prices; the output is paragraphs, bullet lists and
+  Markdown tables (equipment, software, responsibility and schedule lists).
 """
 
 from __future__ import annotations
@@ -179,6 +180,10 @@ def synthesise(
                         "- Write for the customer: clear and factual, no marketing superlatives, no internal notes, no "
                         "source labels.",
                         "- 1 to 6 paragraphs; a line starting with '- ' becomes a bullet point.",
+                        "- Lists of equipment, software, services, responsibilities or schedule steps that have "
+                        "several attributes (quantity, description, supplier, duration): write them as one Markdown "
+                        "table in a single paragraph item, header row first ('| Item | Description | Qty |'), one row "
+                        "per entry, at most 8 columns, quantities only from the answers.",
                     ]
                 ),
                 instruction=f"CHAPTER: {chapter}\nGUIDANCE: {guidance}\nWrite the chapter text.",
@@ -197,6 +202,15 @@ def synthesise(
         return SynthOutcome([], error="ai_unavailable")
     except AiError as exc:
         return SynthOutcome([], error=(exc.code or "ai_error")[:100])
-    paras = [" ".join(str(p).split()) if not str(p).lstrip().startswith("- ") else str(p).strip()
-             for p in (result.data or {}).get("paragraphs", [])]  # fmt: skip
+    paras = [_clean_paragraph(str(p)) for p in (result.data or {}).get("paragraphs", [])]
     return SynthOutcome([p for p in paras if p][:12], model=result.model)
+
+
+def _clean_paragraph(p: str) -> str:
+    """Collapse whitespace in prose; keep the line structure of bullet lists and Markdown tables."""
+    lines = [line.strip() for line in p.strip().splitlines() if line.strip()]
+    if any(line.startswith("|") for line in lines):
+        return "\n".join(lines)
+    if p.lstrip().startswith("- "):
+        return p.strip()
+    return " ".join(p.split())

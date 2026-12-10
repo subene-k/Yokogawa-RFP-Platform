@@ -112,6 +112,10 @@ class Settings(BaseSettings):
     extract_chunk_chars: int = 100_000
     extract_chunk_pages: int = 25
     extract_max_chunks: int = 80  # ~2,000 pages; beyond this the extraction is flagged as incomplete
+    # Library passages sent with each AI draft. The defaults keep the full context for Claude; a small local model
+    # (8k-token window) needs fewer and shorter passages, e.g. YRFP_DRAFT_MAX_PASSAGES=2, YRFP_DRAFT_PASSAGE_CHARS=1500.
+    draft_max_passages: int = 10
+    draft_passage_chars: int = 0  # 0 = whole passage
 
     @property
     def oidc_enabled(self) -> bool:

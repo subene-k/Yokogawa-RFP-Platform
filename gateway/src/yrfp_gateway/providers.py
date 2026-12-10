@@ -375,7 +375,14 @@ def mock_synthesis(content: list[dict[str, Any]]) -> dict[str, Any]:
         paras.append(f"- {name.split(' ', 1)[-1].strip()}: {fx.first_sentence(text, 200)}")
     for _, _, text in _LIB_BLOCK.findall(_doc(content, "LIBRARY"))[:1]:
         paras.append(fx.first_sentence(text, 260))
+    if _TABLE_CHAPTER.search(chapter):  # list-type chapters are written as a Markdown table (export renders it)
+        rows = [f"| {name.split(' ', 1)[-1].strip()[:60]} | {fx.first_sentence(text, 80)} | 1 |"
+                for _, name, text in _ANSWER_BLOCK.findall(_doc(content, "ANSWERS"))[:6]]
+        paras.append("\n".join(["| Item | Description | Qty |", "|---|---|---|", *(rows or ["| (sample) | - | 1 |"])]))
     return {"paragraphs": paras}
+
+
+_TABLE_CHAPTER = re.compile(r"hardware|software|responsibilit|schedule|scope of supply", re.I)
 
 
 _PILLAR_LINE = re.compile(r"\[(P\d+)\] (.+)")
