@@ -81,6 +81,9 @@ class Settings(BaseSettings):
     clamav_host: str = "clamav"
     clamav_port: int = 3310
     clamav_timeout_seconds: float = 60.0
+    # A busy or restarting scanner (e.g. a signature reload) is retried before a file is marked "scan failed".
+    clamav_retries: int = 2
+    clamav_retry_seconds: float = 3.0
 
     # Document processing (Phase 3)
     ocr_enabled: bool = True  # used when the Tesseract binary is available (Docker worker image)

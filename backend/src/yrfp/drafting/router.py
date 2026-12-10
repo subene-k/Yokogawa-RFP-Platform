@@ -75,10 +75,17 @@ class DraftRunOut(ApiModel):
     failed: int
     created_at: datetime
     updated_at: datetime
+    # Why the most recent failed section failed (shown on the progress bar; each section shows its own reason).
+    last_error: str | None = None
 
 
-def _run_out(r: DraftRun) -> DraftRunOut:
+def _run_out(r: DraftRun, db: DbSession | None = None) -> DraftRunOut:
+    last_error = None
+    if db is not None and r.failed_ids:
+        s = db.get(Section, uuid.UUID(r.failed_ids[-1]))
+        last_error = (s.draft_error or None) if s is not None else None
     return DraftRunOut(
+        last_error=last_error,
         id=str(r.id),
         status=r.status,
         total=len(r.section_ids),
@@ -357,7 +364,7 @@ def bulk_draft(
     db.expire_all()
     fresh = db.get(DraftRun, run.id)
     assert fresh is not None
-    return _run_out(fresh)
+    return _run_out(fresh, db)
 
 
 @rfp_router.get("/{rfp_id}/bulk-draft/latest", response_model=DraftRunOut | None)
@@ -366,7 +373,7 @@ def latest_bulk_draft(rfp_id: uuid.UUID, principal: CurrentPrincipal, db: DbSess
     run = db.execute(
         select(DraftRun).where(DraftRun.rfp_id == rfp_id).order_by(DraftRun.created_at.desc()).limit(1)
     ).scalar_one_or_none()
-    return _run_out(run) if run else None
+    return _run_out(run, db) if run else None
 
 
 @rfp_router.post("/{rfp_id}/bulk-draft/{run_id}/{action}", response_model=DraftRunOut)
@@ -414,7 +421,7 @@ def control_bulk_draft(
     db.expire_all()
     fresh = db.get(DraftRun, run_id)
     assert fresh is not None
-    return _run_out(fresh)
+    return _run_out(fresh, db)
 
 
 # ---------------------------------------------------------------------------------------------- guidelines

@@ -3469,6 +3469,8 @@ export interface components {
             failed: number;
             /** Id */
             id: string;
+            /** Lasterror */
+            lastError?: string | null;
             /** Status */
             status: string;
             /** Total */

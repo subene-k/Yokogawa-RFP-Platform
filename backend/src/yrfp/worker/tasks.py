@@ -314,16 +314,22 @@ def _draft_group(
 
 @celery_app.task(name="yrfp.worker.tasks.bulk_draft", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
 def bulk_draft(self: object, job_id: str) -> None:
-    """Draft the run's sections one by one, re-reading the run before each so "Pause" takes effect promptly."""
+    """Draft the run's sections in groups, re-reading the run before each group so "Pause" takes effect promptly.
+
+    A job already "running" is a task redelivered after its worker stopped (restart, deploy, out of memory): it
+    carries on with the sections not yet done instead of leaving the run stuck."""
     from yrfp.models import DraftRun
 
     settings = get_settings()
     db = session_factory()()
     try:
         job = db.get(Job, uuid.UUID(job_id))
-        if job is None or job.status != "queued":
+        if job is None or job.status not in ("queued", "running"):
             return
-        jobs.mark_running(db, job)
+        if job.status == "queued":
+            jobs.mark_running(db, job)
+        else:
+            log.info("bulk_draft_resumed_after_worker_loss", job_id=job_id)
         run_id = uuid.UUID(job.payload["run_id"])
         domains = frozenset(uuid.UUID(d) for d in job.payload["domains"])
         user_id = job.created_by

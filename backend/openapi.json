@@ -2400,6 +2400,17 @@
             "title": "Id",
             "type": "string"
           },
+          "lastError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lasterror"
+          },
           "status": {
             "title": "Status",
             "type": "string"

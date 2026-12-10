@@ -186,7 +186,13 @@ def fake_clamd() -> Iterator[tuple[int, list[str]]]:
 
 def _clam_settings(port: int) -> Settings:
     return get_settings().model_copy(
-        update={"virus_scan": "clamav", "clamav_host": "127.0.0.1", "clamav_port": port, "clamav_timeout_seconds": 5.0}
+        update={
+            "virus_scan": "clamav",
+            "clamav_host": "127.0.0.1",
+            "clamav_port": port,
+            "clamav_timeout_seconds": 5.0,
+            "clamav_retry_seconds": 0.01,
+        }
     )
 
 
@@ -204,6 +210,43 @@ def test_scanner_unreachable_fails_closed() -> None:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]  # nothing listens here after close
     assert scanner.scan(io.BytesIO(PDF), _clam_settings(port))[0] == "failed"
+
+
+def test_scanner_retries_a_busy_scanner(fake_clamd: tuple[int, list[str]], monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A scanner that is briefly unavailable (signature reload, restart) is tried again before "failed"."""
+    port, _ = fake_clamd
+    calls: list[int] = []
+    real = scanner._scan_once
+
+    def flaky(stream, settings):  # type: ignore[no-untyped-def]
+        calls.append(1)
+        return ("failed", "ConnectionRefusedError") if len(calls) == 1 else real(stream, settings)
+
+    monkeypatch.setattr(scanner, "_scan_once", flaky)
+    assert scanner.scan(io.BytesIO(PDF), _clam_settings(port)) == ("clean", None) and len(calls) == 2
+
+
+def test_failed_scan_is_retried_when_the_file_is_processed(
+    as_admin: TestClient, fake_clamd, monkeypatch, db: Session
+) -> None:  # type: ignore[no-untyped-def]
+    """A file stored with "scan failed" is scanned again by processing ("Process again"), then read normally."""
+    from yrfp.models import RfpFile
+
+    port, replies = fake_clamd
+    rfp = create_rfp(as_admin, files=[("spec.pdf", PDF)])["rfp"]
+    f = db.get(RfpFile, rfp["files"][0]["id"])
+    assert f is not None
+    normal = f.parse_status  # what processing gives this file when the scan is clean
+    f.scan_status, f.parse_status = "failed", "unsupported"
+    db.commit()
+    s = get_settings()
+    for k, v in {"virus_scan": "clamav", "clamav_host": "127.0.0.1", "clamav_port": port}.items():
+        monkeypatch.setattr(s, k, v)
+    assert as_admin.post(f"/api/v1/rfps/{rfp['id']}/reprocess").status_code == 202
+    db.expire_all()
+    f = db.get(RfpFile, rfp["files"][0]["id"])
+    assert f is not None and f.scan_status == "clean" and f.parse_status == normal and replies == ["stream: OK"]
+    assert "scanner" not in (f.parse_error or "")
 
 
 def test_infected_upload_rejected_through_api(as_admin: TestClient, fake_clamd, monkeypatch) -> None:  # type: ignore[no-untyped-def]

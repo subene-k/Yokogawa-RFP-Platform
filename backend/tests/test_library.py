@@ -916,3 +916,41 @@ def test_keyword_tagging_uses_vocabulary_and_type_names_only() -> None:
     data = keyword_tags(text, vocab, types)  # type: ignore[arg-type]
     assert data == {"industry": "Oil & Gas", "contentType": "Brochure", "proposalTypes": ["DES-TMS"]}
     assert keyword_tags("nothing relevant", vocab, types)["industry"] == "none"  # type: ignore[arg-type]
+
+
+def test_bulk_draft_shows_why_and_survives_a_worker_restart(
+    as_admin: TestClient, gateway: FakeGateway, db: Session
+) -> None:
+    """The progress bar carries the latest failure reason; a run whose worker stopped carries on when the task is
+    delivered again (job already "running"), instead of staying stuck."""
+    from yrfp.models import DraftRun, Job
+    from yrfp.worker import tasks
+
+    upload(as_admin, [("TMS.pdf", TMS_DOC)], approve=True)
+    rid, _sid1 = _tender_with_section(as_admin, ["DES-TMS"])
+    gateway.fail_draft = True
+    run = as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft", json={}).json()
+    assert run["failed"] == 1 and "provider error" in (run["lastError"] or "")
+    gateway.fail_draft = False
+
+    sid2 = as_admin.post(
+        f"/api/v1/rfps/{rid}/sections", json={"name": "Loading", "requirementText": "Truck loading."}
+    ).json()["id"]
+    user_id = db.execute(text("select id from users limit 1")).scalar()
+    run_row = DraftRun(rfp_id=rid, section_ids=[sid2], created_by=user_id)
+    db.add(run_row)
+    db.flush()
+    domains = [str(d) for d in db.execute(text("select id from business_domains")).scalars()]
+    job = Job(
+        tenant_id=db.execute(text("select tenant_id from users limit 1")).scalar(),
+        type="bulk_draft",
+        status="running",  # its worker was lost mid-run
+        payload={"run_id": str(run_row.id), "domains": domains},
+        created_by=user_id,
+    )
+    db.add(job)
+    db.commit()
+    tasks.bulk_draft(str(job.id))
+    db.expire_all()
+    assert db.get(DraftRun, run_row.id).status == "done"  # type: ignore[union-attr]
+    assert as_admin.get(f"/api/v1/sections/{sid2}").json()["section"]["status"] == "drafted"

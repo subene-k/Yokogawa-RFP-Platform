@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { guessMainFile } from '@/lib/mainFile'
 import { useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -42,6 +43,7 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
   const [brief, setBrief] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [mainIndex, setMainIndex] = useState(0)
+  const [mainPicked, setMainPicked] = useState<File | null>(null) // the user's own choice, kept while that file stays
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
@@ -51,7 +53,13 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
 
   function onFilesChange(next: File[]) {
     setFiles(next)
-    if (mainIndex >= next.length) setMainIndex(0)
+    // Keep the file the user chose; otherwise suggest the most likely main document (same files, same answer).
+    const kept = mainPicked ? next.indexOf(mainPicked) : -1
+    if (kept >= 0) setMainIndex(kept)
+    else {
+      setMainPicked(null)
+      setMainIndex(guessMainFile(next))
+    }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -188,10 +196,10 @@ export function NewRfpModal({ open, onOpenChange }: Props) {
             files={files}
             onChange={onFilesChange}
             disabled={create.isPending}
-            hint="Main RFP document + supporting files. Executables and macro-enabled documents are rejected."
+            hint="Main RFP document + supporting files. The main document is suggested from the file names (scope of work, specification); change it if needed. Executables and macro-enabled documents are rejected."
             renderExtra={(_f, i) => (
               <label className="flex shrink-0 items-center gap-1 text-xs text-muted">
-                <input type="radio" name="main-file" checked={mainIndex === i} onChange={() => setMainIndex(i)} />
+                <input type="radio" name="main-file" checked={mainIndex === i} onChange={() => { setMainIndex(i); setMainPicked(files[i] ?? null) }} />
                 Main document
               </label>
             )}

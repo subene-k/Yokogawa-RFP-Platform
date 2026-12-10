@@ -151,9 +151,21 @@ def process_file(db: Session, storage: Storage, settings: Settings, f: RfpFile) 
     f.parse_status = "processing"
     f.parse_error = None
     db.flush()
+    if f.scan_status == "failed":
+        # The scanner could not check the file at upload (busy or restarting): try again before giving up.
+        with storage.open(f.storage_key) as fh:
+            status, detail = scanner.scan(io.BytesIO(fh.read()), settings)
+        f.scan_status = status
+        if status == "failed":
+            f.parse_status = "unsupported"
+            f.parse_error = (
+                f"The virus scanner could not check this file ({detail or 'no reply'}). "
+                "Use “Process again” to retry; if it keeps failing, ask an administrator to check the scanner."
+            )
+            return
     if f.scan_status not in ("clean", "skipped"):
         f.parse_status = "unsupported"
-        f.parse_error = "The file did not pass the malware scan."
+        f.parse_error = "The malware scanner found a threat in this file. It is kept but never opened."
         return
     try:
         result = _parse(db, storage, settings, f)

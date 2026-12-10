@@ -804,6 +804,7 @@ function BulkDraftBar({ rfpId, canManage }: { rfpId: string; canManage: boolean 
       <span className="flex-1">
         {r.status === 'running' ? 'Drafting with AI' : 'Drafting paused'}: {r.done + r.failed} of {r.total} sections ({pct}%)
         {r.failed ? ` · ${r.failed} failed` : ''}
+        {r.lastError && <span className="mt-1 block text-xs text-red-700">Last failure: {r.lastError}</span>}
       </span>
       <div className="h-2 w-40 overflow-hidden rounded bg-sky-100" aria-hidden><div className="h-2 bg-sky-600" style={{ width: `${pct}%` }} /></div>
       {canManage && (r.status === 'running'

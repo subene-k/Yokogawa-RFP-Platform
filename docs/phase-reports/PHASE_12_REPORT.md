@@ -1,6 +1,6 @@
 # Phase 12 Report — Master Proposal TOC for DES-TMS
 
-Branch `phase/12-master-toc-proposals` (from `main` at `f48d0ad`). Status: **awaiting approval**. Nothing is merged or tagged.
+Branch `phase/12-master-toc-proposals` (from `main` at `f48d0ad`). Status: **approved and frozen 10 Dec 2026** (tag `phase-12-frozen`, D-125).
 All code is an unverified draft: the engineering team remains accountable for review, static analysis (SAST) and
 sandbox testing before any merge to staging or production.
 
@@ -42,6 +42,16 @@ Same models, prompts and effort; only the waiting is removed.
 Not changed, to keep quality: Opus for extraction and compliance, thinking effort, and extraction parts read in order.
 **Staging needs the new `worker-fast` service** when this branch is deployed (`compose.prod.yml` includes it, 512 MB).
 
+### Staging test fixes (D-124)
+
+From the testers' "Scopewright V1 testing" document (three bugs, found on staging before this branch was deployed):
+
+| Bug | Cause | Fix |
+|---|---|---|
+| The same upload marks a different main document | The New RFP dialog marked the first file of the selection, and that order depends on how the files are picked | The main document is suggested from the file names, type and size; same files, same suggestion. The user's choice is kept. |
+| `Attachments.pdf` "Scan failed" | Shown when the scanner cannot be reached or gives no verdict (for example during a signature reload); there was no retry and the message read like a threat | Scanner retries; "Process again" scans the file again; separate messages for "could not check" and "threat found". |
+| "Draft all" 1 of 234, 1 failed, no progress after 6 minutes | Reason not visible in the screenshot. A run whose worker stopped (restart, deploy, memory) stayed "running" for ever | The bar shows the latest failure reason; a run resumes when its task is delivered again. Root cause on staging still to confirm from the failed section's reason or the worker log. |
+
 ## 3. Files created
 
 - Backend: `src/yrfp/outline/{__init__,catalog,logic,tagging,service,schemas,router,render,workbook,draft,assets,exporter}.py`,
@@ -81,11 +91,11 @@ audited (`outline.update`, `outline.architecture`, `outline.tagging_started`, `r
 
 | Suite | Result |
 |---|---|
-| Backend (`pytest`, one session) | **313 passed** (19 min), including the new `test_ai_parallel.py` (parallel calls in order, every call metered, failures in place) and the PDF-after-DOCX test. |
+| Backend (`pytest`, one session) | **316 passed** (17 min), including `test_ai_parallel.py`, PDF-after-DOCX, scanner retry and rescan, and "Draft all" failure reason and resume after a worker restart. |
 | Gateway | **54 passed** |
-| Web unit (`vitest`) | **49 passed**; `tsc` and `eslint` clean |
+| Web unit (`vitest`) | **52 passed** (incl. main-document suggestion); `tsc` and `eslint` clean |
 | Lint / types | `ruff check`, `ruff format --check`, `mypy src` clean (backend 147 files, gateway) |
-| Live E2E (Claude stack, rebuilt images) | **17 passed**, 7 skipped (mock-only), after the speed-ups and the Assets refresh fix. Earlier `documents-summary` failures came from that UI bug (section 2). |
+| Live E2E (Claude stack, rebuilt images) | **17 passed**, 7 skipped (mock-only), after the speed-ups and the staging fixes. |
 | Mock E2E (`E2E_AI=mock`) | **23 passed**, 1 skipped, including both outline specs. |
 
 Outline tests cover: the client's T01 (BAPCO) trigger row reproduced with fictional clauses; unmapped and excluded
@@ -129,4 +139,6 @@ unchanged: master-TOC exports are selected only by `options.mode = "master_toc"`
 
 ## 11. Approval
 
-Waiting for the user's approval. Open item for the decision: the live BAPCO check (section 8, first point).
+Approved by the user on 10 Dec 2026 ("if all testing ok merge phase 12 to main") after all suites passed. Merged to
+`main` and tagged `phase-12-frozen` (D-125). Still open: the live BAPCO check on staging (section 8), to run once staging
+runs this release.
