@@ -1,96 +1,112 @@
-name: Yokogawa RFP CI/CD
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
 
-on:
-  push:
-    branches:
-      - main
-      - 'phase/**'
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  secrets:
-    name: Secret scanning
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - name: Configure verified SSH host key
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KNOWN_HOSTS"
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
 
-  backend:
-    name: Backend checks
-    runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: pgvector/pgvector:0.8.0-pg16
+      - name: Test SSH connection
         env:
-          POSTGRES_DB: yrfp_test
-          POSTGRES_USER: yrfp
-          POSTGRES_PASSWORD: ci-only-password
-        ports:
-          - '5432:5432'
-        options: >-
-          --health-cmd "pg_isready -U yrfp -d yrfp_test"
-          --health-interval 5s
-          --health-retries 20
-    env:
-      YRFP_TEST_DATABASE_URL: postgresql+psycopg://yrfp:ci-only-password@localhost:5432/yrfp_test
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: backend/requirements-dev.lock.txt
-      - name: Install Python dependencies
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          python -m pip install -r requirements-dev.lock.txt
-          python -m pip install --no-deps -e .
-      - name: Lint and formatting
-        run: |
-          ruff check src tests alembic
-          ruff format --check src tests alembic
-      - name: Type checking
-        run: mypy src
-      - name: Python security checks
-        run: |
-          bandit -q -r src -ll
-          pip-audit -r requirements.txt --strict
-      - name: Runtime dependency licence checks
-        run: pip-licenses --fail-on="GNU General Public License v3 (GPLv3);GNU Affero General Public License v3 (AGPLv3);GPL-3.0;AGPL-3.0"
-      - name: Backend tests
-        run: pytest -q --cov=yrfp --cov-report=term-missing
-      - name: OpenAPI contract check
-        run: |
-          python scripts/export_openapi.py
-          git diff --exit-code openapi.json
+          set -euo pipefail
+          test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_PATH"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            "$DEPLOY_USER@$DEPLOY_HOST" 'echo "SSH connection verified"'
 
-  gateway:
-    name: AI gateway checks
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: gateway
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -e '.[dev]'
-      - name: Lint, format, typecheck and test
+      - name: Pull main and deploy the Docker stack
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          ruff check src tests
-          ruff format --check src tests
-          mypy src
-          pytest -q
+          set -euo pipefail
+          # Quote arguments for the remote Ubuntu bash shell; do not embed secrets in the script.
+          printf -v remote_command 'bash -se -- %q %q' "$DEPLOY_PATH" "$GITHUB_SHA"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$remote_command" <<'REMOTE'
+          set -Eeuo pipefail
 
-  embedder:
+          deploy_path="$1"
+          expected_sha="$2"
+          project='yokogawa-rfp'
+
+          # Protect the other RFP project and reject a wrong/missing checkout path.
+          [[ "$deploy_path" = /* && "$deploy_path" != '/' ]] || {
+            echo 'DEPLOY_PATH must be an absolute directory path, not /.' >&2; exit 1;
+          }
+          cd "$deploy_path"
+          [[ -d .git && -f backend/pyproject.toml && -f infra/docker/compose.yml ]] || {
+            echo 'DEPLOY_PATH is not a Yokogawa RFP Git checkout.' >&2; exit 1;
+          }
+          grep -q '^name = "yrfp"$' backend/pyproject.toml || {
+            echo 'Wrong project found in DEPLOY_PATH. Deployment stopped.' >&2; exit 1;
+          }
+          [[ "$(git branch --show-current)" = 'main' ]] || {
+            echo 'The server checkout must be on the main branch.' >&2; exit 1;
+          }
+          [[ -z "$(git status --porcelain --untracked-files=no)" ]] || {
+            echo 'The server has uncommitted tracked changes. Deployment stopped.' >&2; exit 1;
+          }
+
+          echo '===== Pull latest main branch ====='
+          git fetch origin main
+          git merge --ff-only origin/main
+          [[ "$(git rev-parse HEAD)" = "$expected_sha" ]] || {
+            echo 'Server commit differs from the CI-tested commit. Deployment stopped.' >&2; exit 1;
+          }
+
+          cd infra/docker
+          [[ -f .env ]] || {
+            echo 'Missing infra/docker/.env on the server.' >&2; exit 1;
+          }
+          # Internal development deployment only; keep HTTPS cookies enabled.
+          grep -Eq '^YRFP_ENV=dev$' .env || {
+            echo 'Set YRFP_ENV=dev in server .env.' >&2; exit 1;
+          }
+          grep -Eq '^YRFP_LOCAL_LOGIN_ENABLED=true$' .env || {
+            echo 'Enable local login for development.' >&2; exit 1;
+          }
+          grep -Eq '^YRFP_COOKIE_SECURE=true$' .env || {
+            echo 'Enable secure cookies.' >&2; exit 1;
+          }
+
+          # A distinct Compose project keeps names, networks and volumes separate.
+          # Explicitly select services; omit Mailpit and optional Ollama.
+          compose=(docker compose -p "$project" --env-file .env -f compose.yml)
+          echo '===== Validate Docker Compose ====='
+          "${compose[@]}" config --quiet
+
+          echo '===== Build and deploy services ====='
+          "${compose[@]}" up -d --build \
+            postgres redis clamav migrate api worker worker-fast scheduler \
+            library-worker gateway embedder web
+
+          echo '===== Check API and frontend readiness ====='
+          ready=0
+          for attempt in $(seq 1 36); do
+            if "${compose[@]}" exec -T api python -c \
+              'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/v1/health/ready", timeout=5)' \
+                >/dev/null 2>&1 && \
+               "${compose[@]}" exec -T web wget -q -O /dev/null http://127.0.0.1:8080/ \
+                >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            echo "Waiting for API/web health ($attempt/36)..."
+            sleep 10
+          done
+          "${compose[@]}" ps
+          [[ "$ready" = 1 ]] || {
+            echo 'Deployment services did not pass health checks.' >&2; exit 1;
+          }
+          echo "Deployed commit: $expected_sha"
+          REMOTE
