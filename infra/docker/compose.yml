@@ -226,7 +226,8 @@ services:
   web:
     restart: unless-stopped
     build: { context: ../.., dockerfile: infra/docker/web.Dockerfile }
-    ports: ["127.0.0.1:8080:8080"]
+    # Host port: set YRFP_WEB_PORT in .env when 8080 is taken on the server (staging uses 8380).
+    ports: ["127.0.0.1:${YRFP_WEB_PORT:-8080}:8080"]
     depends_on:
       api: { condition: service_healthy }
 
