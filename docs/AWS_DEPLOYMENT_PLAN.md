@@ -79,6 +79,7 @@ Opus ~0.5-1.5, summary, drafts and chat on Haiku ~0.05-0.30: **about USD 1-3 per
 | library-worker (concurrency 1) | 1 GB, 1.5 CPU | ~0.5-0.8 GB |
 | api | 768 MB | ~0.4 GB |
 | worker (concurrency 1) | 768 MB | ~0.4 GB |
+| worker-fast (concurrency 1, queue `interactive`, D-123) | 512 MB | ~0.3 GB |
 | redis | 384 MB | ~0.1 GB |
 | scheduler, gateway | 256 MB each | ~0.15 GB each |
 | web (nginx) | 128 MB | small |
@@ -119,7 +120,7 @@ Internet / Yokogawa VPN
    [ALB :443, ACM TLS, WAF]            public subnets (ALB, NAT gateway only)
         |  8080 (from ALB SG only)
    [EC2 m7i.large: Compose stack]      private subnet, no public IP
-     web, api, worker, library-worker, scheduler, gateway, embedder, clamav, redis, postgres
+     web, api, worker, worker-fast, library-worker, scheduler, gateway, embedder, clamav, redis, postgres
         |
    VPC endpoints: S3, Secrets Manager, SSM, ECR, CloudWatch Logs
    NAT egress only for: Anthropic API, ClamAV signature updates, Mandrill, OS / image updates
@@ -198,7 +199,7 @@ drafts, compliance, export, template guidance, library indexing. Still answered 
 1. Turn these into jobs: the API returns a job ID at once, the UI shows "Generating..." and polls every 2-3 s, then the
    result or an error with Retry.
 2. A separate `interactive` Celery queue and worker (concurrency 1, ~300 MB) so a chat question never waits behind a
-   long extraction.
+   long extraction. *Done for summary, drafts and exports (D-123, `worker-fast`).*
 3. After an upload, chain ingest, summary and extraction automatically; start drafts and compliance on a click or after
    a "bid" decision (no Opus spend on tenders that are not bid).
 4. Notify on completion of long jobs (Phase 7 notifications).

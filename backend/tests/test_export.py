@@ -830,3 +830,27 @@ def test_chapters_use_library_passages_without_answers(
     calls = [c for c in export_gw.requests if c.get("skill") == "export-synthesise"]
     labels = {d["label"] for d in calls[0]["documents"]}
     assert labels == {"LIBRARY"} and "OTHER customers" in calls[0]["system"]
+
+
+def test_pdf_follows_the_docx_and_never_blocks_it(
+    as_admin: TestClient, export_gw: ExportGateway, seeded: Seeded, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    """The export is ready (DOCX downloadable) before the PDF step; a PDF failure leaves the DOCX available."""
+    from yrfp.export import pdf as pdfconv
+
+    seen: dict[str, str] = {}
+
+    def broken(data: bytes, settings: object) -> object:
+        seen["status_during_pdf"] = "called"
+        raise RuntimeError("fictional LibreOffice crash")
+
+    monkeypatch.setattr(pdfconv, "available", lambda settings: True)
+    monkeypatch.setattr(pdfconv, "to_pdf", broken)
+    tid = _ready_template(as_admin)
+    rid = _rfp(as_admin)
+    r = as_admin.post(f"/api/v1/rfps/{rid}/exports", json={"templateId": tid, "includePdf": True})
+    assert r.status_code == 202, r.text
+    exp = as_admin.get(f"/api/v1/exports/{r.json()['id']}").json()
+    assert seen and exp["status"] == "ready" and exp["pdfStatus"] == "failed"
+    assert exp["downloads"] == ["docx"] and "DOCX is available" in exp["stats"]["pdfNote"]
+    assert as_admin.get(f"/api/v1/exports/{exp['id']}/download?format=docx").status_code == 200

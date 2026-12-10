@@ -9,6 +9,14 @@ from yrfp.core.config import get_settings
 
 _settings = get_settings()
 
+INTERACTIVE_TASKS = (
+    "yrfp.worker.tasks.summarize_rfp",
+    "yrfp.worker.tasks.draft_section",
+    "yrfp.worker.tasks.bulk_draft",
+    "yrfp.worker.tasks.render_export",
+    "yrfp.worker.tasks.template_guidance",
+)
+
 celery_app = Celery("yrfp", broker=_settings.redis_url, backend=None, include=["yrfp.worker.tasks"])
 celery_app.conf.update(
     task_acks_late=True,
@@ -17,8 +25,12 @@ celery_app.conf.update(
     task_default_queue="default",
     # Library indexing (bulk loads can run for hours on CPU embeddings) has its own queue and worker, so RFP work
     # (ingestion, extraction, drafting) is never stuck behind it. Order matters: the first matching route wins.
+    # Short jobs a person is waiting for (summary, drafts, exports) go to "interactive": the "worker-fast" service
+    # serves only that queue, so they never wait behind a long extraction or compliance run. The main "worker" also
+    # serves it, so nothing is stuck if worker-fast is not running.
     task_routes=[
         {"yrfp.worker.tasks.index_library_item": {"queue": "library"}},
+        {name: {"queue": "interactive"} for name in INTERACTIVE_TASKS},
         {"yrfp.worker.tasks.*": {"queue": "default"}},
     ],
     task_always_eager=_settings.celery_task_always_eager,

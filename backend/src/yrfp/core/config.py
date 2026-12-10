@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap. Protects against runaway bills with the
     # live provider (bulk library tagging, bulk drafting).
     ai_daily_budget_usd: float = 20.0
+    # Independent AI calls of one job (file notes, bulk drafts, outline drafts) sent at the same time. 1 = one by one.
+    ai_parallel_calls: int = 4
     embed_batch_size: int = 8  # passages per /v1/embed request (CPU embedder)
     # Document indexing waits out short embedder outages (model reload, container restart); queries fail fast.
     embed_retries: int = 4

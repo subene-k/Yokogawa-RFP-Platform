@@ -15,7 +15,7 @@ import structlog
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from yrfp.ai.client import AiClient, AiDocument, AiError, AiRequest, AiUnavailable
+from yrfp.ai.client import AiClient, AiDocument, AiRequest, AiUnavailable, complete_many
 from yrfp.ai.guard import has_enough_text
 from yrfp.core.config import Settings
 from yrfp.core.db import utcnow
@@ -239,7 +239,7 @@ def generate_explainers(
         RfpFile.rfp_id == rfp_id, RfpFile.parse_status == "parsed", RfpFile.removed_at.is_(None), RfpFile.text_chars > 0
     )
     stmt = stmt.where(RfpFile.id.in_(only)) if only else stmt.where(RfpFile.explainer.is_(None))
-    done = 0
+    todo: list[tuple[RfpFile, AiRequest]] = []
     for f in db.execute(stmt).scalars().all():
         pages = (
             db.execute(select(DocumentPage.text).where(DocumentPage.file_id == f.id).order_by(DocumentPage.page_no))
@@ -250,9 +250,9 @@ def generate_explainers(
         if not has_enough_text(sample):
             log.info("explainer_skipped", file_id=str(f.id), reason="insufficient_text")
             continue
-        try:
-            res = ai.complete(
-                db,
+        todo.append(
+            (
+                f,
                 AiRequest(
                     skill="file-explainer",
                     tier="light",
@@ -276,19 +276,27 @@ def generate_explainers(
                     business_domain_code=domain.code if domain else None,
                 ),
             )
-        except AiUnavailable:
-            db.commit()
-            return done
-        except AiError as exc:
-            log.warning("explainer_failed", file_id=str(f.id), code=exc.code)
-            db.commit()
-            continue
-        text = str((res.data or {}).get("explainer", "")).strip()
-        if text:
-            f.explainer = text[:2000]
-            f.explainer_source = "ai"
-            f.explainer_confirmed_at = None
-            f.explainer_confirmed_by = None
-            done += 1
+        )
+    done = 0
+    # Files are independent: their notes are requested at the same time (settings.ai_parallel_calls), in groups,
+    # and saved after each group so people see them appear.
+    size = max(1, settings.ai_parallel_calls)
+    for start in range(0, len(todo), size):
+        group = todo[start : start + size]
+        results = complete_many(ai, db, [r for _, r in group], size)
+        for (f, _), res in zip(group, results, strict=True):
+            if isinstance(res, AiUnavailable):
+                db.commit()
+                return done
+            if isinstance(res, Exception):
+                log.warning("explainer_failed", file_id=str(f.id), code=getattr(res, "code", type(res).__name__))
+                continue
+            text = str((res.data or {}).get("explainer", "")).strip()
+            if text:
+                f.explainer = text[:2000]
+                f.explainer_source = "ai"
+                f.explainer_confirmed_at = None
+                f.explainer_confirmed_by = None
+                done += 1
         db.commit()
     return done

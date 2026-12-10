@@ -55,8 +55,16 @@ export function useRfpList(p: RfpListParams) {
   })
 }
 
+// Files still being read: refresh the RFP until they are done (whatever tab is open).
+const filesBusy = (d: RfpDetail | undefined) =>
+  !!d?.files?.some((f) => f.parseStatus === 'pending' || f.parseStatus === 'processing')
+
 export const useRfp = (id: string) =>
-  useQuery({ queryKey: rfpKeys.detail(id), queryFn: ({ signal }) => apiFetch<RfpDetail>(`/rfps/${id}`, { signal }) })
+  useQuery({
+    queryKey: rfpKeys.detail(id),
+    queryFn: ({ signal }) => apiFetch<RfpDetail>(`/rfps/${id}`, { signal }),
+    refetchInterval: (q) => (filesBusy(q.state.data) ? 3000 : false),
+  })
 
 /** Users who can own or join an RFP: active members of any of the given business domains. */
 export const useAssignableUsers = (domains: string[]) =>

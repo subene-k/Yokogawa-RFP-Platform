@@ -24,6 +24,7 @@ x-api-env: &api-env
   YRFP_AI_ENABLED: ${YRFP_AI_ENABLED:-false}
   # Daily cap on metered AI cost per tenant (USD, UTC day); 0 = no cap.
   YRFP_AI_DAILY_BUDGET_USD: ${YRFP_AI_DAILY_BUDGET_USD:-20}
+  YRFP_AI_PARALLEL_CALLS: ${YRFP_AI_PARALLEL_CALLS:-4}
   # Phase 7 notification e-mail. Dev default: SMTP to the local Mailpit test mailbox (http://127.0.0.1:8025).
   # Production (D-073): YRFP_MAIL_TRANSPORT=mandrill + YRFP_MANDRILL_API_KEY (secret, .env / secret store only).
   # Empty YRFP_SMTP_HOST with transport smtp = in-app notifications only.
@@ -100,7 +101,18 @@ services:
     restart: unless-stopped
     build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
     environment: *api-env
-    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "default", "--concurrency", "2"]
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "default,interactive", "--concurrency", "2"]
+    volumes: [filestore:/data/storage]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # Short jobs a person is waiting for (summary, drafts, exports): never queued behind a long extraction.
+  worker-fast:
+    restart: unless-stopped
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    environment: *api-env
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "interactive", "--concurrency", "2", "-n", "fast@%h"]
     volumes: [filestore:/data/storage]
     depends_on:
       migrate: { condition: service_completed_successfully }

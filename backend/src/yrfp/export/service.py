@@ -16,6 +16,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import structlog
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -63,6 +64,8 @@ from yrfp.requirements.service import _ordered
 from yrfp.rfps import access
 from yrfp.rfps import proposal_types as ptypes
 from yrfp.rfps.schemas import UserBrief
+
+log = structlog.get_logger(__name__)
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -617,7 +620,32 @@ def run_export(db: Session, settings: Settings, storage: Storage, ai: AiClient, 
             exp.pdf_status = "none"
     exp.finished_at = _now()
     db.commit()
+    if exp.status == "ready" and exp.pdf_status == "pending":
+        # The DOCX / XLSX are downloadable from here; the PDF (LibreOffice, the slowest step) follows.
+        _make_pdf(db, settings, storage, exp)
     return exp
+
+
+def _make_pdf(db: Session, settings: Settings, storage: Storage, exp: Export) -> None:
+    try:
+        if not exp.docx_key:
+            exp.pdf_status = "none"
+        else:
+            with storage.open(exp.docx_key) as fh:
+                res = pdfconv.to_pdf(fh.read(), settings)
+            if res.data:
+                pkey = new_key(f"exports/{exp.rfp_id}")
+                storage.put(pkey, io.BytesIO(res.data))
+                exp.pdf_key = pkey
+            exp.pdf_status = res.status
+            if res.note:
+                exp.stats = {**(exp.stats or {}), "pdfNote": res.note}
+    except Exception as exc:  # noqa: BLE001 - the DOCX stays available; the PDF is marked failed with a reason
+        log.warning("export_pdf_failed", export_id=str(exp.id), error_type=type(exc).__name__)
+        db.rollback()
+        exp.pdf_status = "failed"
+        exp.stats = {**(exp.stats or {}), "pdfNote": "The PDF could not be produced; the DOCX is available."}
+    db.commit()
 
 
 def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiClient, rfp: Rfp, exp: Export) -> None:
@@ -710,15 +738,6 @@ def _render_proposal(db: Session, settings: Settings, storage: Storage, ai: AiCl
     stats["unanswered"] = sum(1 for i in leaves if not i.get("response"))
     exp.stats = stats
     db.commit()
-    if opts.get("includePdf"):
-        pdf_res = pdfconv.to_pdf(result.data, settings)
-        if pdf_res.data:
-            pkey = new_key(f"exports/{rfp.id}")
-            storage.put(pkey, io.BytesIO(pdf_res.data))
-            exp.pdf_key = pkey
-        exp.pdf_status = pdf_res.status
-        if pdf_res.note:
-            exp.stats = {**exp.stats, "pdfNote": pdf_res.note}
 
 
 def _library_passages(

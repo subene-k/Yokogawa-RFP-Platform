@@ -699,7 +699,9 @@ def test_library_indexing_has_its_own_queue() -> None:
 
     router = celery_app.amqp.router
     assert router.route({}, "yrfp.worker.tasks.index_library_item")["queue"].name == "library"
-    for task in ("yrfp.worker.tasks.draft_section", "yrfp.worker.tasks.bulk_draft"):
+    for task in ("yrfp.worker.tasks.draft_section", "yrfp.worker.tasks.bulk_draft", "yrfp.worker.tasks.render_export"):
+        assert router.route({}, task)["queue"].name == "interactive"  # short jobs: never behind a long extraction
+    for task in ("yrfp.worker.tasks.extract_requirements", "yrfp.worker.tasks.ingest_rfp"):
         assert router.route({}, task)["queue"].name == "default"
 
 

@@ -25,7 +25,7 @@ from docx.oxml.ns import qn
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from yrfp.ai.client import AiClient, AiError, AiRequest
+from yrfp.ai.client import AiClient, AiRequest, AiUnavailable, complete_many
 from yrfp.export import docx_tools as dt
 from yrfp.models import BusinessDomain, ProposalOutline, Rfp, TenantSettings
 from yrfp.outline.catalog import Catalog
@@ -123,7 +123,13 @@ def wanted(cat: Catalog, entry: dict[str, Any], instruction: str | None) -> bool
 
 
 def ensure(
-    db: Session, ai: AiClient, rfp: Rfp, cat: Catalog, bundle: dict[str, Any], user_id: uuid.UUID | None
+    db: Session,
+    ai: AiClient,
+    rfp: Rfp,
+    cat: Catalog,
+    bundle: dict[str, Any],
+    user_id: uuid.UUID | None,
+    workers: int = 4,
 ) -> tuple[dict[str, list[str]], dict[str, Any]]:
     """Drafts per section key (cached on the outline), plus stats."""
     template = cat.asset("proposal_template.docx")
@@ -136,6 +142,7 @@ def ensure(
     domain = db.get(BusinessDomain, rfp.business_domain_id)
     drafts: dict[str, list[str]] = {}
     stats = {"calls": 0, "cached": 0, "failed": 0, "guarded": 0}
+    pending: list[tuple[str, str, AiRequest]] = []
     for entry in bundle["entries"]:
         if not entry["included"]:
             continue
@@ -165,9 +172,10 @@ def ensure(
             + "\n".join(f"- {c['clause']} | {c['text']} | {c['answer']}" for c in data["clauses"])
             + "\nWrite 1 to 4 short paragraphs."
         )
-        try:
-            res = ai.complete(
-                db,
+        pending.append(
+            (
+                entry["key"],
+                digest,
                 AiRequest(
                     skill=SKILL,
                     tier="standard",
@@ -182,17 +190,23 @@ def ensure(
                     business_domain_code=domain.code if domain else None,
                 ),
             )
-        except AiError:
+        )
+    # Sections are independent: their drafts are requested at the same time (settings.ai_parallel_calls).
+    results = complete_many(ai, db, [r for _, _, r in pending], workers)
+    for (key, digest, _), res in zip(pending, results, strict=True):
+        if isinstance(res, AiUnavailable):
+            raise res
+        if isinstance(res, Exception):
             stats["failed"] += 1
             continue
         stats["calls"] += 1
         paras = [str(p) for p in (res.data or {}).get("paragraphs", []) if str(p).strip()][:6]
         paras, removed = guard(paras)
         stats["guarded"] += removed
-        drafts[entry["key"]] = paras
-        item = dict(cache.get(entry["key"]) or {})
+        drafts[key] = paras
+        item = dict(cache.get(key) or {})
         item["draft"] = {"hash": digest, "paragraphs": paras, "model": res.model}
-        cache[entry["key"]] = item
+        cache[key] = item
     if row is not None:
         row.sections = cache
         db.commit()

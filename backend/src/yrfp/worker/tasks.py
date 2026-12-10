@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import structlog
 from sqlalchemy import select
 
 from yrfp.ai.client import AiError, AiUnavailable, get_ai_client
-from yrfp.core.config import get_settings
+from yrfp.core.config import Settings, get_settings
 from yrfp.core.db import session_factory
 from yrfp.files.storage import get_storage
 from yrfp.ingestion import pipeline
@@ -293,6 +294,24 @@ def draft_section(self: object, job_id: str) -> None:
         db.close()
 
 
+def _draft_group(
+    settings: Settings, section_ids: list[str], user_id: uuid.UUID, domains: frozenset[uuid.UUID]
+) -> list[bool]:
+    """Draft several sections at the same time, one thread and one database session per section."""
+
+    def one(sid: str) -> bool:
+        session = session_factory()()
+        try:
+            return _draft_one(session, settings, uuid.UUID(sid), user_id, domains, None, None)
+        finally:
+            session.close()
+
+    if len(section_ids) == 1:
+        return [one(section_ids[0])]
+    with ThreadPoolExecutor(max_workers=len(section_ids)) as pool:
+        return list(pool.map(one, section_ids))
+
+
 @celery_app.task(name="yrfp.worker.tasks.bulk_draft", bind=True, max_retries=0)  # type: ignore[untyped-decorator]
 def bulk_draft(self: object, job_id: str) -> None:
     """Draft the run's sections one by one, re-reading the run before each so "Pause" takes effect promptly."""
@@ -319,14 +338,15 @@ def bulk_draft(self: object, job_id: str) -> None:
                 run.status = "done"
                 db.commit()
                 break
-            sid = remaining[0]
-            ok = _draft_one(db, settings, uuid.UUID(sid), user_id, domains, None, None)
+            # Sections are independent: draft a group at the same time (settings.ai_parallel_calls), each in its
+            # own database session, then record the group; "Pause" takes effect after the group.
+            group = remaining[: max(1, settings.ai_parallel_calls)]
+            outcomes = _draft_group(settings, group, user_id, domains)
+            db.expire_all()
             run = db.get(DraftRun, run_id)
             assert run is not None
-            if ok:
-                run.done_ids = [*run.done_ids, sid]
-            else:
-                run.failed_ids = [*run.failed_ids, sid]
+            run.done_ids = [*run.done_ids, *(sid for sid, ok in zip(group, outcomes, strict=True) if ok)]
+            run.failed_ids = [*run.failed_ids, *(sid for sid, ok in zip(group, outcomes, strict=True) if not ok)]
             db.commit()
         job = db.get(Job, uuid.UUID(job_id))
         assert job is not None

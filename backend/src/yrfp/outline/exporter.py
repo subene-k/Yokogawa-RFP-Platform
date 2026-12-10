@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 
 from yrfp.ai.client import AiClient
 from yrfp.core.config import Settings
-from yrfp.export import pdf as pdfconv
 from yrfp.files.storage import Storage, new_key
 from yrfp.models import LibraryAsset, Rfp
 from yrfp.models.export import Export
@@ -49,7 +48,7 @@ def run(db: Session, settings: Settings, storage: Storage, ai: AiClient, rfp: Rf
     drafts: dict[str, list[str]] = {k: list(v.get("paragraphs") or []) for k, v in (b.get("drafts") or {}).items() if v}
     draft_stats: dict[str, Any] = {"calls": 0, "cached": len(drafts), "failed": 0, "guarded": 0}
     if exp.options.get("generate"):
-        drafts, draft_stats = drafting.ensure(db, ai, rfp, cat, b, exp.created_by)
+        drafts, draft_stats = drafting.ensure(db, ai, rfp, cat, b, exp.created_by, settings.ai_parallel_calls)
     image = _architecture(db, storage, b.get("architecture") or {})
     today = datetime.now(UTC).strftime("%d %B %Y").lstrip("0")
     template = cat.asset("proposal_template.docx" if variant == "internal" else "customer_template.docx")
@@ -99,10 +98,4 @@ def run(db: Session, settings: Settings, storage: Storage, ai: AiClient, rfp: Rf
     stats["unanswered"] = sum(1 for r in leaves if not r.get("response"))
     exp.stats = stats
     db.commit()
-    if exp.options.get("includePdf"):
-        res = pdfconv.to_pdf(main.data, settings)
-        if res.data:
-            exp.pdf_key = _put(storage, rfp, res.data)
-        exp.pdf_status = res.status
-        if res.note:
-            exp.stats = {**exp.stats, "pdfNote": res.note}
+    # The PDF is made by export.service.run_export after the export is marked ready.

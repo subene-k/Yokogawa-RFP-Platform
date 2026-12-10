@@ -155,7 +155,8 @@ export function useReadiness(rfpId: string, req: ExportRequest | null) {
   })
 }
 
-const busy = (e: ExportVersion) => e.status === 'queued' || e.status === 'rendering'
+// The DOCX is ready before the PDF: keep refreshing while the PDF is still being made.
+const busy = (e: ExportVersion) => e.status === 'queued' || e.status === 'rendering' || e.pdfStatus === 'pending'
 
 export function useExportHistory(rfpId: string) {
   return useQuery({

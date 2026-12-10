@@ -21,7 +21,8 @@ docker compose -f infra\docker\compose.yml
 | `postgres` (pgvector) | All records, embeddings, audit log | **Yes** (`pgdata`) | Everything stops |
 | `redis` | Celery queues, rate limiter | AOF (`redisdata`), can be rebuilt | Jobs and uploads queue up |
 | `api` | REST API (FastAPI) | No | UI shows errors |
-| `worker` | Tender processing, summary, extraction, export rendering, e-mail | No | Jobs wait in Redis |
+| `worker` | Tender processing, extraction, compliance, e-mail; also short jobs when `worker-fast` is down | No | Jobs wait in Redis |
+| `worker-fast` | Short jobs a person waits for: summary, drafts, exports, template guidance (queue `interactive`, D-123) | No | Those jobs run on `worker`, behind long ones |
 | `scheduler` | Due-date reminders, e-mail sweep (one instance only) | No | No reminders |
 | `library-worker` / `library-bulk-worker` | Content Library indexing (browser / bulk import) | No | Library items stay "processing" |
 | `gateway` | **Only** path to AI models; holds the Anthropic key | No | AI features answer "unavailable" |
@@ -46,7 +47,7 @@ container health.
 
    ```powershell
    git fetch --tags; git checkout phase-11-frozen
-   docker compose -f infra\docker\compose.yml build migrate api worker scheduler library-worker library-bulk-worker gateway web
+   docker compose -f infra\docker\compose.yml build migrate api worker worker-fast scheduler library-worker library-bulk-worker gateway web
    ```
 
 4. Apply migrations (the `migrate` service runs `alembic upgrade head` and seeds reference data), then start:
@@ -81,7 +82,7 @@ Keep at least 14 daily and 3 monthly copies, or whatever Yokogawa's retention po
 **Restore** (stack stopped except postgres):
 
 ```powershell
-docker compose -f infra\docker\compose.yml stop api worker scheduler library-worker library-bulk-worker web
+docker compose -f infra\docker\compose.yml stop api worker worker-fast scheduler library-worker library-bulk-worker web
 docker compose -f infra\docker\compose.yml exec -T postgres dropdb -U yrfp --if-exists yrfp_restore
 docker compose -f infra\docker\compose.yml exec -T postgres createdb -U yrfp yrfp_restore
 Get-Content -AsByteStream backup\yrfp-<stamp>.dump | docker compose -f infra\docker\compose.yml exec -T postgres pg_restore -U yrfp -d yrfp_restore
@@ -102,8 +103,8 @@ Secrets live only in `infra/docker/.env` (gitignored) or the platform's secret s
 
 | Secret | Effect of rotating | Steps |
 |---|---|---|
-| `YRFP_SECRET_KEY` | Every session is signed out | Generate 64 random characters, update `.env`, `dc up -d api worker scheduler`. |
-| `YRFP_GATEWAY_SERVICE_TOKEN` | API ↔ gateway ↔ embedder must change together | Update `.env`, then `dc up -d api worker scheduler library-worker library-bulk-worker gateway embedder`. |
+| `YRFP_SECRET_KEY` | Every session is signed out | Generate 64 random characters, update `.env`, `dc up -d api worker worker-fast scheduler`. |
+| `YRFP_GATEWAY_SERVICE_TOKEN` | API ↔ gateway ↔ embedder must change together | Update `.env`, then `dc up -d api worker worker-fast scheduler library-worker library-bulk-worker gateway embedder`. |
 | `YRFP_GW_ANTHROPIC_API_KEY` | AI calls fail until the new key is in place | Create the new key in the Anthropic console, update `.env`, `dc up -d gateway`, revoke the old key. |
 | `POSTGRES_PASSWORD` | Database login | `ALTER USER yrfp PASSWORD '...'` in psql, update `.env`, restart every api-image service. |
 | `YRFP_OIDC_CLIENT_SECRET` | SSO sign-in | Rotate in the identity provider, update `.env`, `dc up -d api`. |
@@ -165,7 +166,7 @@ Use it only with a GPU server or when data must not leave the host.
 
 ## 7. Jobs stuck "processing"
 
-1. `dc ps`: are `worker`, `library-worker` and `redis` up and healthy?
+1. `dc ps`: are `worker`, `worker-fast`, `library-worker` and `redis` up and healthy?
 2. `dc logs worker --since 1h | Select-String -Pattern "ERROR|Traceback"`
 3. A tender file stays *Processing*: open the RFP and use **Reprocess** (RFP owner), or restart the worker. Jobs are
    idempotent.

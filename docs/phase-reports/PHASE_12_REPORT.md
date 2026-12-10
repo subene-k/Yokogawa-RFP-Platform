@@ -28,6 +28,20 @@ is generic (catalogue + templates per proposal type), so RSBM can reuse it.
 Docker image carry them. Verified on a rebuilt local image: `alembic current` = `0013 (head)` and the catalogue and
 templates load inside the container.
 
+### Speed-ups added after the first report (user request, 10 Dec 2026, D-123)
+
+Same models, prompts and effort; only the waiting is removed.
+
+| Change | Effect |
+|---|---|
+| File notes, "Draft all" and outline section drafts send their AI calls at the same time (`YRFP_AI_PARALLEL_CALLS`, default 4) | Measured live on the laptop (Haiku): 3 file notes 5.4 s one by one, 1.9 s four at a time. A 40-section "Draft all" is expected to take about a quarter of the time. |
+| New `interactive` queue and `worker-fast` service for summary, drafts, exports and template guidance | These no longer wait behind a long extraction or compliance run. The main `worker` also serves the queue, so nothing is stuck if `worker-fast` is down. |
+| The export is ready when the DOCX / XLSX are saved; the PDF follows. "Also produce a PDF" is off by default | Downloads are available before LibreOffice runs; a PDF failure no longer affects the DOCX. |
+| Fix (older than Phase 12): the RFP page refreshes itself while files are being read | The Assets tab showed "Queued" until reload when the Summary tab was closed early. This was the cause of the `documents-summary` E2E failures. |
+
+Not changed, to keep quality: Opus for extraction and compliance, thinking effort, and extraction parts read in order.
+**Staging needs the new `worker-fast` service** when this branch is deployed (`compose.prod.yml` includes it, 512 MB).
+
 ## 3. Files created
 
 - Backend: `src/yrfp/outline/{__init__,catalog,logic,tagging,service,schemas,router,render,workbook,draft,assets,exporter}.py`,
@@ -35,6 +49,7 @@ templates load inside the container.
   `models/outline.py`, `alembic/versions/0013_master_toc_outline.py`, `scripts/build_master_toc_catalog.py`,
   `tests/test_outline.py`.
 - Web: `src/pages/outline/{OutlineTab.tsx,outline.api.ts}`, `src/test/outline.test.tsx`, `e2e/outline.spec.ts`.
+- Backend: `tests/test_ai_parallel.py` (D-123).
 - Docs: this report.
 
 ## 4. Files modified
@@ -66,12 +81,12 @@ audited (`outline.update`, `outline.architecture`, `outline.tagging_started`, `r
 
 | Suite | Result |
 |---|---|
-| Backend (`pytest`, one session) | **310 passed** (17 min). `test_outline.py` re-run after its last edit: 14 passed. |
+| Backend (`pytest`, one session) | **313 passed** (19 min), including the new `test_ai_parallel.py` (parallel calls in order, every call metered, failures in place) and the PDF-after-DOCX test. |
 | Gateway | **54 passed** |
 | Web unit (`vitest`) | **49 passed**; `tsc` and `eslint` clean |
 | Lint / types | `ruff check`, `ruff format --check`, `mypy src` clean (backend 147 files, gateway) |
-| Live E2E (Claude stack, rebuilt images) | 23 of 24 passed, 7 skipped (mock-only). `documents-summary` timed out once while the worker was restarting (file stayed "Queued"); **re-run alone: passed in 4.6 s**. `outline.spec.ts` passed. |
-| Mock E2E (`E2E_AI=mock`) | 22 passed. The new mock tagging test failed first because the Outline tab did not refresh after the background tagging job; fixed (the tab re-reads the outline while tagging runs), then **both outline specs passed**. |
+| Live E2E (Claude stack, rebuilt images) | **17 passed**, 7 skipped (mock-only), after the speed-ups and the Assets refresh fix. Earlier `documents-summary` failures came from that UI bug (section 2). |
+| Mock E2E (`E2E_AI=mock`) | **23 passed**, 1 skipped, including both outline specs. |
 
 Outline tests cover: the client's T01 (BAPCO) trigger row reproduced with fictional clauses; unmapped and excluded
 requirements held, not forced; rule detection; the never-generate guard; customer export free of internal content;

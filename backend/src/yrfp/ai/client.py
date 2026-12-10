@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
@@ -105,6 +106,30 @@ class GatewayClient:
         if not self.settings.ai_enabled:
             raise AiUnavailable("AI features are switched off for this deployment.")
         _check_budget(db, self.settings, req.tenant_id)
+        return self._finish(db, req, self._send(req))
+
+    def complete_many(self, db: Session, reqs: list[AiRequest], workers: int) -> list[AiResult | Exception]:
+        """Send independent requests at the same time (HTTP only, in threads); the database work (budget check,
+        metering) stays on the caller's thread and session. Results come back in request order; a failed request
+        gives its exception in its place."""
+        if not self.settings.ai_enabled:
+            return [AiUnavailable("AI features are switched off for this deployment.") for _ in reqs]
+        try:
+            _check_budget(db, self.settings, reqs[0].tenant_id if reqs else None)
+        except AiUnavailable as exc:
+            return [exc for _ in reqs]
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(reqs) or 1))) as pool:
+            sent = list(pool.map(self._send, reqs))
+        out: list[AiResult | Exception] = []
+        for req, outcome in zip(reqs, sent, strict=True):
+            try:
+                out.append(self._finish(db, req, outcome))
+            except (AiError, AiUnavailable) as exc:
+                out.append(exc)
+        return out
+
+    def _send(self, req: AiRequest) -> httpx.Response | httpx.HTTPError:
+        """The gateway call alone: no database access, safe to run in a worker thread."""
         payload = {
             "skill": req.skill,
             "tier": req.tier,
@@ -119,10 +144,14 @@ class GatewayClient:
             "restorePii": req.restore_pii,
         }
         try:
-            resp = self.http.post("/v1/complete", json=payload, headers=self.headers)
+            return self.http.post("/v1/complete", json=payload, headers=self.headers)
         except httpx.HTTPError as exc:
+            return exc
+
+    def _finish(self, db: Session, req: AiRequest, resp: httpx.Response | httpx.HTTPError) -> AiResult:
+        if isinstance(resp, httpx.HTTPError):
             _record(db, req, status="error", error_code="gateway_unreachable")
-            raise AiError("gateway_unreachable", "The AI gateway could not be reached.") from exc
+            raise AiError("gateway_unreachable", "The AI gateway could not be reached.") from resp
         body: dict[str, Any] = resp.json() if resp.headers.get("content-type", "").find("json") >= 0 else {}
         if resp.status_code == 503 and body.get("code") == "provider_not_configured":
             _record(db, req, status="error", error_code="provider_not_configured")
@@ -229,6 +258,21 @@ def _embed(self: GatewayClient, db: Session, req: EmbedRequest) -> EmbedResult:
             request_id=body.get("requestId"),
         )
     return EmbedResult(vectors=vectors, model=model)
+
+
+def complete_many(ai: AiClient, db: Session, reqs: list[AiRequest], workers: int) -> list[AiResult | Exception]:
+    """Independent AI requests at the same time when the client supports it (the gateway client), else one by one.
+    Results in request order; a failed request gives its exception in its place."""
+    many = getattr(ai, "complete_many", None)
+    if many is not None and workers > 1 and len(reqs) > 1:
+        return list(many(db, reqs, workers))
+    out: list[AiResult | Exception] = []
+    for req in reqs:
+        try:
+            out.append(ai.complete(db, req))
+        except (AiError, AiUnavailable) as exc:
+            out.append(exc)
+    return out
 
 
 def spent_today(db: Session, tenant_id: uuid.UUID) -> Decimal:

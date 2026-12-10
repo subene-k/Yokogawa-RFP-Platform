@@ -38,7 +38,7 @@ export function ExportTab({ rfp }: { rfp: RfpDetail }) {
   const [kind, setKind] = useState<'proposal' | 'questionnaire'>('proposal')
   const [templateId, setTemplateId] = useState('')
   const [fileId, setFileId] = useState('')
-  const [includePdf, setIncludePdf] = useState(true)
+  const [includePdf, setIncludePdf] = useState(false) // PDF only when asked: LibreOffice is the slowest step
   const [includeCompliance, setIncludeCompliance] = useState<boolean | null>(null)
   const [values, setValues] = useState<Record<string, string>>({})
   const [debounced, setDebounced] = useState<Record<string, string>>({})

@@ -55,8 +55,13 @@ services:
     logging: *logging
 
   worker:
-    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "default", "--concurrency", "1"]
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "default,interactive", "--concurrency", "1"]
     mem_limit: 768m
+    logging: *logging
+
+  worker-fast:
+    command: ["celery", "-A", "yrfp.worker.celery_app", "worker", "-l", "info", "-Q", "interactive", "--concurrency", "1", "-n", "fast@%h"]
+    mem_limit: 512m
     logging: *logging
 
   library-worker:
