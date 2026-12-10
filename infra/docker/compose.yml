@@ -194,7 +194,7 @@ services:
     image: ollama/ollama:${YRFP_OLLAMA_TAG:-0.40.19}
     # Memory cap: model 2.5 GB + 8k-token cache (q8) ~0.6 GB; keeps the rest of the stack responsive.
     mem_limit: 4g
-    cpus: "8"  # D-089: share the CPU with the embedder (bulk library indexing) so chat stays usable
+    cpus: "${YRFP_OLLAMA_CPUS:-8}"  # D-089: share the CPU with the embedder (bulk library indexing) so chat stays usable
     environment:
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_MAX_LOADED_MODELS: "1"
@@ -214,7 +214,9 @@ services:
       # Same internal service token as the gateway; only the gateway calls the embedder.
       YRFP_EMBED_TOKEN: ${YRFP_GATEWAY_SERVICE_TOKEN:?set YRFP_GATEWAY_SERVICE_TOKEN}
       YRFP_EMBED_MODEL: BAAI/bge-m3
-    cpus: "4"  # D-089: leave CPU for the local language model while bulk indexing runs
+    # D-089: leave CPU for the local language model while bulk indexing runs. Must not exceed the host's CPUs:
+    # set YRFP_EMBEDDER_CPUS in .env on smaller servers (e.g. 1.5 on a 2-CPU server).
+    cpus: "${YRFP_EMBEDDER_CPUS:-4}"
     volumes: [models:/models]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health')"]
