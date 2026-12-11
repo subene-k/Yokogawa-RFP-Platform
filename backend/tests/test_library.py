@@ -42,7 +42,7 @@ def hash_vector(t: str) -> list[float]:
 class FakeGateway:
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
-        self.fail_draft = False
+        self.fail_draft: bool | str = False
         self.fail_embed = False
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -80,6 +80,10 @@ class FakeGateway:
             codes = props["proposalTypes"]["items"]["enum"]
             data["proposalTypes"] = [c for c in codes if c == "DES-TMS" and "terminal" in text_all]
         elif skill in ("rfp-generator", "rfp-refine-response"):
+            if self.fail_draft == "no_credit":
+                return httpx.Response(
+                    502, json={"code": "provider_no_credit", "detail": "The AI provider account has run out of credit."}
+                )
             if self.fail_draft:
                 return httpx.Response(502, json={"code": "provider_error", "detail": "AI provider error (500)."})
             labels = re.findall(r"\[\[(L\d+)\]\]", docs.get("LIB", ""))
@@ -998,3 +1002,23 @@ def test_stalled_bulk_draft_can_be_cancelled_or_resumed(
     db.expire_all()
     assert db.get(DraftRun, run2.id).status == "done"  # type: ignore[union-attr]
     assert as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft/{run2.id}/cancel").status_code == 409
+
+
+def test_bulk_draft_pauses_when_the_ai_account_is_out_of_credit(
+    as_admin: TestClient, gateway: FakeGateway, db: Session
+) -> None:
+    """An account-wide failure (no credit) pauses the run with the reason instead of failing every section; after a
+    top-up, Resume drafts the sections that were waiting."""
+    upload(as_admin, [("TMS.pdf", TMS_DOC)], approve=True)
+    rid, sid = _tender_with_section(as_admin, ["DES-TMS"])
+    as_admin.post(f"/api/v1/rfps/{rid}/sections", json={"name": "Loading", "requirementText": "Truck loading."})
+    gateway.fail_draft = "no_credit"
+    run = as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft", json={}).json()
+    assert run["status"] == "paused" and run["failed"] == 0 and run["done"] == 0
+    assert "out of credit" in (run["lastError"] or "")
+    assert as_admin.get(f"/api/v1/sections/{sid}").json()["section"]["status"] == "pending"
+
+    gateway.fail_draft = False  # credit topped up
+    as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft/{run['id']}/resume")
+    latest = as_admin.get(f"/api/v1/rfps/{rid}/bulk-draft/latest").json()
+    assert latest["status"] == "done" and latest["done"] == latest["total"] and latest["failed"] == 0

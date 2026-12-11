@@ -88,7 +88,14 @@ STALL_AFTER = timedelta(minutes=15)
 
 def _run_out(r: DraftRun, db: DbSession | None = None) -> DraftRunOut:
     last_error = None
-    if db is not None and r.failed_ids:
+    if db is not None and r.status == "paused":
+        # Paused by an account-wide error (e.g. no AI credit): the reason sits on a section still to be drafted.
+        waiting = [uuid.UUID(x) for x in r.section_ids if x not in r.done_ids and x not in r.failed_ids]
+        if waiting:
+            last_error = db.execute(
+                select(Section.draft_error).where(Section.id.in_(waiting), Section.draft_error.is_not(None)).limit(1)
+            ).scalar_one_or_none()
+    if db is not None and r.failed_ids and last_error is None:
         s = db.get(Section, uuid.UUID(r.failed_ids[-1]))
         last_error = (s.draft_error or None) if s is not None else None
     return DraftRunOut(
@@ -407,7 +414,7 @@ def control_bulk_draft(
         run.status = "running"
         for sec in db.execute(select(Section).where(Section.id.in_([uuid.UUID(x) for x in remaining]))).scalars():
             if sec.status in ("pending", "failed"):
-                sec.status = "queued"
+                sec.status, sec.draft_error = "queued", None
         db.commit()
         processing.schedule_bulk_draft(
             db,

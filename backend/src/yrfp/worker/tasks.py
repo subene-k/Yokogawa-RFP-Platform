@@ -223,8 +223,12 @@ def _draft_one(
     domains: frozenset[uuid.UUID],
     instruction: str | None,
     previous_status: str | None,
+    stop: list[str] | None = None,
 ) -> bool:
-    """Draft one section; on failure restore its status and record the reason on the section. Returns success."""
+    """Draft one section; on failure restore its status and record the reason on the section. Returns success.
+
+    A failure that will hit every section (no AI credit, bad key, daily budget used up, gateway down) is also
+    added to ``stop``, so a bulk run pauses instead of failing all its remaining sections."""
     from yrfp.drafting import service as drafting
     from yrfp.models import Section, SectionResponse
 
@@ -260,6 +264,10 @@ def _draft_one(
                 or (str(exc) if isinstance(exc, AiUnavailable) else "")
                 or type(exc).__name__
             )
+            if stop is not None and (isinstance(exc, AiUnavailable) or getattr(exc, "code", None) in ACCOUNT_STOP):
+                stop.append(s.draft_error)
+                if s.status == "failed":
+                    s.status = "pending"  # not the section's fault: Resume drafts it again
             db.commit()
         return False
 
@@ -294,15 +302,22 @@ def draft_section(self: object, job_id: str) -> None:
         db.close()
 
 
+# Gateway error codes that mean every further call will fail the same way (account-wide, not the section's fault).
+ACCOUNT_STOP = frozenset({"provider_no_credit", "provider_auth", "provider_permission", "gateway_unreachable"})
+
+
 def _draft_group(
     settings: Settings, section_ids: list[str], user_id: uuid.UUID, domains: frozenset[uuid.UUID]
-) -> list[bool]:
-    """Draft several sections at the same time, one thread and one database session per section."""
+) -> list[tuple[bool, str | None]]:
+    """Draft several sections at the same time, one thread and one database session per section.
+    Returns (success, account-wide stop reason) per section."""
 
-    def one(sid: str) -> bool:
+    def one(sid: str) -> tuple[bool, str | None]:
         session = session_factory()()
+        stop: list[str] = []
         try:
-            return _draft_one(session, settings, uuid.UUID(sid), user_id, domains, None, None)
+            ok = _draft_one(session, settings, uuid.UUID(sid), user_id, domains, None, None, stop)
+            return ok, (stop[0] if stop else None)
         finally:
             session.close()
 
@@ -318,7 +333,7 @@ def bulk_draft(self: object, job_id: str) -> None:
 
     A job already "running" is a task redelivered after its worker stopped (restart, deploy, out of memory): it
     carries on with the sections not yet done instead of leaving the run stuck."""
-    from yrfp.models import DraftRun
+    from yrfp.models import DraftRun, Section
 
     settings = get_settings()
     db = session_factory()()
@@ -351,8 +366,20 @@ def bulk_draft(self: object, job_id: str) -> None:
             db.expire_all()
             run = db.get(DraftRun, run_id)
             assert run is not None
-            run.done_ids = [*run.done_ids, *(sid for sid, ok in zip(group, outcomes, strict=True) if ok)]
-            run.failed_ids = [*run.failed_ids, *(sid for sid, ok in zip(group, outcomes, strict=True) if not ok)]
+            pairs = list(zip(group, outcomes, strict=True))
+            run.done_ids = [*run.done_ids, *(sid for sid, (ok, _) in pairs if ok)]
+            # A section stopped by an account-wide error is not counted as failed: it stays in the run for Resume.
+            run.failed_ids = [*run.failed_ids, *(sid for sid, (ok, why) in pairs if not ok and why is None)]
+            stopped = next((why for _, (_, why) in pairs if why), None)
+            if stopped:
+                run.status = "paused"
+                for sec in db.execute(
+                    select(Section).where(
+                        Section.id.in_([uuid.UUID(x) for x in run.section_ids]), Section.status == "queued"
+                    )
+                ).scalars():
+                    sec.status = "pending"
+                log.warning("bulk_draft_paused", run_id=str(run_id), reason=stopped[:120])
             db.commit()
         job = db.get(Job, uuid.UUID(job_id))
         assert job is not None
