@@ -338,6 +338,10 @@ class OutlineGateway(FakeGateway):
         if request.url.path != "/v1/complete" or skill not in ("tag-master-codes", "draft-outline-section"):
             return super().handler(request)
         self.requests.append({**body, "path": request.url.path})
+        if skill == "draft-outline-section" and getattr(self, "truncate_below", 0) > int(body.get("maxTokens", 0)):
+            return httpx.Response(
+                502, json={"code": "output_truncated", "detail": "The AI response was cut off before it finished."}
+            )
         if skill == "tag-master-codes":
             refs = [line.split("]")[0][1:] for line in body["instruction"].splitlines() if line.startswith("[r")]
             data: dict[str, Any] = {
@@ -515,3 +519,28 @@ def test_internal_and_customer_exports(as_admin: TestClient, outline_gw: Outline
     assert render.internal_leaks(d.content) == []
     wb = openpyxl.load_workbook(io.BytesIO(as_admin.get(f"/api/v1/exports/{row.id}/download?format=xlsx").content))
     assert "Read me" not in wb.sheetnames
+
+
+def test_cut_off_section_drafts_are_retried_with_more_room(
+    as_admin: TestClient, outline_gw: OutlineGateway, db: Session
+) -> None:
+    from yrfp.outline import draft
+
+    outline_gw.truncate_below = draft.RETRY_MAX_TOKENS  # type: ignore[attr-defined]  # the first try is cut off
+    rid = _rfp(as_admin)
+    _code(as_admin, _section(as_admin, rid, "Loading bays", "The system shall control the loading bays."), "D2")
+    exp = as_admin.post(f"/api/v1/rfps/{rid}/outline/exports", json={"variant": "internal", "generate": True}).json()
+    db.expire_all()
+    row = db.get(Export, uuid.UUID(exp["id"]))
+    assert row is not None and row.status == "ready"
+    assert row.stats["drafting"]["calls"] >= 1 and row.stats["drafting"]["failed"] == 0
+    sizes = [r["maxTokens"] for r in outline_gw.requests if r["skill"] == "draft-outline-section"]
+    assert draft.MAX_TOKENS in sizes and draft.RETRY_MAX_TOKENS in sizes
+
+
+def test_code_legend_carries_the_client_trigger_rules() -> None:
+    prompt = catalog.codes_prompt(CAT)
+    d8 = next(line for line in prompt.splitlines() if line.startswith("D8:"))
+    assert "switches on 2.4.8" in d8 and "custody metering" in d8.lower()
+    assert "A4.3 is only for clarifications" in prompt
+    assert "same clause wording always gets the same code" in prompt

@@ -103,7 +103,7 @@ def tag_rfp(
                 system=system,
                 instruction=instruction,
                 json_schema=TAG_SCHEMA,
-                max_tokens=4000,
+                max_tokens=12000,  # Opus reasons before answering; 40 codes fit easily
                 tenant_id=rfp.tenant_id,
                 rfp_id=rfp.id,
                 user_id=user_id,

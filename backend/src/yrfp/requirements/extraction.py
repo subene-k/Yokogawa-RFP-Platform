@@ -570,7 +570,14 @@ def apply_nodes(
             row.node_role = node.role
         if not row.section_type_overridden:
             row.section_type = node.stype
-        if master_catalog is not None and not (row.master_code_reviewed or row.master_code_source == "human"):
+        # A clause whose text did not change keeps its code, so a re-extraction does not switch proposal sections
+        # on and off at random; new and changed clauses are (re)coded.
+        keep_code = row.master_code is not None and row.changed_by_extraction_at != now
+        if (
+            master_catalog is not None
+            and not (row.master_code_reviewed or row.master_code_source == "human")
+            and not keep_code
+        ):
             row.master_code = master_catalog.normalise(node.master_code)
             row.master_code_source = "ai"
         row.parent_id = parent_row.id if parent_row is not None else None

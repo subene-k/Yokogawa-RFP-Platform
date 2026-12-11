@@ -253,7 +253,7 @@ export function useBulkDraft(rfpId: string) {
 export function useBulkDraftAction(rfpId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (a: { kind: 'start' } | { kind: 'pause' | 'resume'; runId: string }) =>
+    mutationFn: (a: { kind: 'start' } | { kind: 'pause' | 'resume' | 'cancel'; runId: string }) =>
       a.kind === 'start'
         ? apiFetch<DraftRun>(`/rfps/${rfpId}/bulk-draft`, { method: 'POST', body: {} })
         : apiFetch<DraftRun>(`/rfps/${rfpId}/bulk-draft/${a.runId}/${a.kind}`, { method: 'POST' }),

@@ -12,7 +12,7 @@ Who may do what (server-side):
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -22,6 +22,7 @@ from sqlalchemy import select
 from yrfp.ai.client import AiError, AiUnavailable, EmbedRequest, get_ai_client
 from yrfp.audit import service as audit
 from yrfp.auth.deps import AppSettings, CurrentPrincipal, DbSession
+from yrfp.core.db import utcnow
 from yrfp.core.errors import AppError, Conflict, Forbidden, NotFound
 from yrfp.core.schemas import ApiModel
 from yrfp.drafting import service as drafting
@@ -77,6 +78,12 @@ class DraftRunOut(ApiModel):
     updated_at: datetime
     # Why the most recent failed section failed (shown on the progress bar; each section shows its own reason).
     last_error: str | None = None
+    # A "running" run that has not moved for STALL_AFTER: its worker was lost (e.g. a restart during a deploy).
+    stalled: bool = False
+
+
+# Groups of sections take a minute or two; a run with no progress for this long has no worker behind it.
+STALL_AFTER = timedelta(minutes=15)
 
 
 def _run_out(r: DraftRun, db: DbSession | None = None) -> DraftRunOut:
@@ -86,6 +93,7 @@ def _run_out(r: DraftRun, db: DbSession | None = None) -> DraftRunOut:
         last_error = (s.draft_error or None) if s is not None else None
     return DraftRunOut(
         last_error=last_error,
+        stalled=r.status == "running" and r.updated_at < utcnow() - STALL_AFTER,
         id=str(r.id),
         status=r.status,
         total=len(r.section_ids),
@@ -386,12 +394,16 @@ def control_bulk_draft(
     if run is None or run.rfp_id != rfp.id:
         raise NotFound()
     remaining = [x for x in run.section_ids if x not in run.done_ids and x not in run.failed_ids]
-    if action == "pause" and run.status == "running":
-        run.status = "paused"
+    if (action == "pause" and run.status == "running") or (action == "cancel" and run.status in ("running", "paused")):
+        # Cancel ends the run for good (e.g. one stalled by a lost worker, or one drafted against requirements a
+        # re-extraction has since changed) so a fresh "Draft all" can start; the worker stops after its group.
+        run.status = "paused" if action == "pause" else "cancelled"
         for sec in db.execute(select(Section).where(Section.id.in_([uuid.UUID(x) for x in remaining]))).scalars():
-            if sec.status == "queued":
+            # A lost worker can leave a section "generating" forever; cancel frees it too.
+            if sec.status == "queued" or (action == "cancel" and sec.status == "generating"):
                 sec.status = "pending" if req._current(db, sec.id) is None else "drafted"
-    elif action == "resume" and run.status == "paused":
+    elif action == "resume" and (run.status == "paused" or _run_out(run).stalled):
+        # A stalled run is picked up again by a new worker task (the old one was lost).
         run.status = "running"
         for sec in db.execute(select(Section).where(Section.id.in_([uuid.UUID(x) for x in remaining]))).scalars():
             if sec.status in ("pending", "failed"):
@@ -404,7 +416,7 @@ def control_bulk_draft(
             user_id=principal.user_id,
             domains=[str(d) for d in principal.domain_ids],
         )
-    elif action not in ("pause", "resume"):
+    elif action not in ("pause", "resume", "cancel"):
         raise NotFound()
     else:
         raise Conflict(f"Bulk drafting is {run.status}.", code="invalid_run_state")

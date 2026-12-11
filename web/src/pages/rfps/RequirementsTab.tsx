@@ -790,7 +790,8 @@ function DraftAllButton({ rfpId, pending }: { rfpId: string; pending: number }) 
   )
 }
 
-/** Progress of "Draft all pending", with Pause / Resume (AI_WORKFLOW §6 bulk draft). */
+/** Progress of "Draft all pending", with Pause / Resume / Cancel (AI_WORKFLOW §6 bulk draft). A run whose worker
+ * was lost (restart during a deploy) is shown as stalled, with Resume and Cancel instead of a spinner. */
 function BulkDraftBar({ rfpId, canManage }: { rfpId: string; canManage: boolean }) {
   const toast = useToast()
   const run = useBulkDraft(rfpId)
@@ -798,18 +799,26 @@ function BulkDraftBar({ rfpId, canManage }: { rfpId: string; canManage: boolean 
   const r = run.data
   if (!r || (r.status !== 'running' && r.status !== 'paused')) return null
   const pct = r.total ? Math.round((100 * (r.done + r.failed)) / r.total) : 0
+  const live = r.status === 'running' && !r.stalled
+  const label = live ? 'Drafting with AI' : r.stalled ? 'Drafting stopped (no progress for 15 minutes)' : 'Drafting paused'
+  const run1 = (kind: 'pause' | 'resume' | 'cancel', done?: string) =>
+    act.mutate({ kind, runId: r.id }, { onSuccess: () => done && toast.success(done), onError: onErr(toast) })
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-      {r.status === 'running' ? <Spinner size="sm" /> : <Sparkles className="h-4 w-4" aria-hidden />}
+      {live ? <Spinner size="sm" /> : <Sparkles className="h-4 w-4" aria-hidden />}
       <span className="flex-1">
-        {r.status === 'running' ? 'Drafting with AI' : 'Drafting paused'}: {r.done + r.failed} of {r.total} sections ({pct}%)
+        {label}: {r.done + r.failed} of {r.total} sections ({pct}%)
         {r.failed ? ` · ${r.failed} failed` : ''}
         {r.lastError && <span className="mt-1 block text-xs text-red-700">Last failure: {r.lastError}</span>}
+        {!live && <span className="mt-1 block text-xs text-sky-800">Resume carries on with this run; Cancel ends it so you can start a fresh “Draft all pending”.</span>}
       </span>
       <div className="h-2 w-40 overflow-hidden rounded bg-sky-100" aria-hidden><div className="h-2 bg-sky-600" style={{ width: `${pct}%` }} /></div>
-      {canManage && (r.status === 'running'
-        ? <Button size="sm" variant="secondary" onClick={() => act.mutate({ kind: 'pause', runId: r.id }, { onError: onErr(toast) })}>Pause drafting</Button>
-        : <Button size="sm" variant="secondary" onClick={() => act.mutate({ kind: 'resume', runId: r.id }, { onError: onErr(toast) })}>Resume</Button>)}
+      {canManage && (live
+        ? <Button size="sm" variant="secondary" onClick={() => run1('pause')}>Pause drafting</Button>
+        : <Button size="sm" variant="secondary" loading={act.isPending} onClick={() => run1('resume')}>Resume</Button>)}
+      {canManage && !live && (
+        <Button size="sm" variant="ghost" loading={act.isPending} onClick={() => run1('cancel', 'Drafting run cancelled.')}>Cancel run</Button>
+      )}
     </div>
   )
 }

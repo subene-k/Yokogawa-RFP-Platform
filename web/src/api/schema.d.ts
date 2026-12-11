@@ -3471,6 +3471,11 @@ export interface components {
             id: string;
             /** Lasterror */
             lastError?: string | null;
+            /**
+             * Stalled
+             * @default false
+             */
+            stalled: boolean;
             /** Status */
             status: string;
             /** Total */

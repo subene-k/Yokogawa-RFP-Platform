@@ -2411,6 +2411,11 @@
             ],
             "title": "Lasterror"
           },
+          "stalled": {
+            "default": false,
+            "title": "Stalled",
+            "type": "boolean"
+          },
           "status": {
             "title": "Status",
             "type": "string"

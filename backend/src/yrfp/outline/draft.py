@@ -12,6 +12,7 @@ carries one, leaving a bracketed field for the bid team.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import io
 import json
@@ -25,7 +26,7 @@ from docx.oxml.ns import qn
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from yrfp.ai.client import AiClient, AiRequest, AiUnavailable, complete_many
+from yrfp.ai.client import AiClient, AiError, AiRequest, AiUnavailable, complete_many
 from yrfp.export import docx_tools as dt
 from yrfp.models import BusinessDomain, ProposalOutline, Rfp, TenantSettings
 from yrfp.outline.catalog import Catalog
@@ -39,6 +40,10 @@ DRAFT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 MAX_CLAUSES = 40
+# The model's reasoning counts against the output limit, so a long section needs room; a section that is still cut
+# off is retried once with twice the room.
+MAX_TOKENS = 4000
+RETRY_MAX_TOKENS = 8000
 BID_TEAM = "[to be filled by the bid team]"
 
 _NEVER = re.compile(
@@ -182,7 +187,7 @@ def ensure(
                     system=system,
                     instruction=instruction_text,
                     json_schema=DRAFT_SCHEMA,
-                    max_tokens=1500,
+                    max_tokens=MAX_TOKENS,
                     tenant_id=rfp.tenant_id,
                     rfp_id=rfp.id,
                     user_id=user_id,
@@ -193,6 +198,13 @@ def ensure(
         )
     # Sections are independent: their drafts are requested at the same time (settings.ai_parallel_calls).
     results = complete_many(ai, db, [r for _, _, r in pending], workers)
+    retry = [i for i, res in enumerate(results) if isinstance(res, AiError) and res.code == "output_truncated"]
+    if retry:
+        again = complete_many(
+            ai, db, [dataclasses.replace(pending[i][2], max_tokens=RETRY_MAX_TOKENS) for i in retry], workers
+        )
+        for i, res in zip(retry, again, strict=True):
+            results[i] = res
     for (key, digest, _), res in zip(pending, results, strict=True):
         if isinstance(res, AiUnavailable):
             raise res

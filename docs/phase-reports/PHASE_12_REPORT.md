@@ -142,3 +142,17 @@ unchanged: master-TOC exports are selected only by `options.mode = "master_toc"`
 Approved by the user on 10 Dec 2026 ("if all testing ok merge phase 12 to main") after all suites passed. Merged to
 `main` and tagged `phase-12-frozen` (D-125). Still open: the live BAPCO check on staging (section 8), to run once staging
 runs this release.
+
+## 11. Post-freeze fixes from the live BAPCO check (11 Dec 2026, D-127)
+
+The live check on staging (US$3.37) found four issues; all are fixed on `main` (no migration):
+
+| Issue | Fix |
+|---|---|
+| Only the main file was extracted, so FILE NO.2 rules (no deviations / assumptions, CVs) were missing | Not a code bug (supporting files are opt-in); FILE NO.2 and NO.3 were included on test-01 and it was re-extracted |
+| Master codes for the same clauses changed between runs (D8, D9, D16 found, then lost) | Code legend carries the client's trigger rule per code plus coding rules; unchanged clauses keep their code on re-extraction |
+| A Draft-all run lost its worker during a deploy and stayed "running", blocking new runs | Stalled detection (15 min), Cancel and Resume |
+| 3 outline section drafts cut off | 4000 output tokens, one retry with 8000 |
+
+After re-extraction, test-01 matched 16 of the 23 T01 sections (13/17 in, 3/6 out; 1.4 Mode A; the no-deviation
+rule detected and awaiting the bid team's confirmation, which removes 2.9).

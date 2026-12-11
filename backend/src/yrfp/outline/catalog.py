@@ -157,9 +157,40 @@ def for_rfp(db: Any, rfp: Any) -> Catalog | None:
     return for_type_codes({pt.code for pt, _ in proposal_types.types_for_rfps(db, [rfp.id])[rfp.id]})
 
 
+def trigger_rules(cat: Catalog) -> dict[str, list[str]]:
+    """Code -> the client's 'when' rule of each conditional section that code switches on."""
+    out: dict[str, list[str]] = {}
+    for s in cat.sections:
+        if s.include != "conditional" or not s.when:
+            continue
+        for code in s.triggers:
+            out.setdefault(code, []).append(f"{s.number} {s.title}: {s.when}")
+    return out
+
+
+CODING_RULES = (
+    "How to code (the codes decide which conditional proposal sections exist, so be consistent):\n"
+    "- Code a clause by what the bidder must supply, do or answer, not by the chapter it sits in. A functional "
+    "requirement in a background, scope or appendix chapter still takes its function code (e.g. D codes).\n"
+    "- A code marked 'switches on' must only be used when the clause itself meets that section's condition. "
+    "Do not use it for a clause that merely mentions the topic, forbids it, or describes the bid procedure.\n"
+    "- A ban or limit (e.g. 'no deviations or assumptions are allowed') is coded by the rule it sets (A1 or A4), "
+    "never as the thing it forbids: A4.3 is only for clarifications or technical queries actually exchanged.\n"
+    "- The same clause wording always gets the same code."
+)
+
+
 def codes_prompt(cat: Catalog) -> str:
-    """The master-code legend as prompt text (one line per code), for extraction and tagging."""
+    """The master-code legend as prompt text (one line per code, with the client's trigger rule for codes that
+    switch a conditional section on), followed by the coding rules; for extraction and tagging."""
+    rules = trigger_rules(cat)
     lines = [f"{g} = {name}" for g, name in cat.groups.items() if g != "R"]
     lines.append("Codes:")
-    lines += [f"{c}: {subject}" for c, subject in cat.codes.items() if not c.startswith("R")]
-    return "\n".join(lines)
+    for c, subject in cat.codes.items():
+        if c.startswith("R"):
+            continue
+        line = f"{c}: {subject}"
+        if c in rules:
+            line += " [switches on " + "; ".join(rules[c]) + "]"
+        lines.append(line)
+    return "\n".join(lines) + "\n" + CODING_RULES

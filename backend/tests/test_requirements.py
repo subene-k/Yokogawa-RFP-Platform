@@ -777,3 +777,23 @@ def test_dense_chunk_is_split_by_pages_when_the_answer_is_cut_off() -> None:
     assert "thing 2" in a.documents[0].text and "thing 3" in b.documents[0].text
     single = Chunk([AiDocument(label="F1", title="x", text="[[F1 p.1]]\nOnly one page.")], "F1 p.1", "F1 p.1")
     assert split_chunk(single) is None
+
+
+def test_reextract_keeps_the_master_code_of_unchanged_clauses(
+    as_admin: TestClient, gateway: FakeGateway, db: Session
+) -> None:
+    """A re-extraction re-codes new and reworded clauses only: an unchanged clause keeps its code, so proposal
+    sections are not switched on and off between runs."""
+    gateway.nodes = [{**n, "masterCode": "D2"} for n in copy.deepcopy(NODES)]
+    rid = create_rfp(as_admin, files=[("Spec.pdf", SPEC)], types=["DES-TMS"])["rfp"]["id"]
+    first = _by_name(_sections(as_admin, rid))
+    assert first["Five loading bays"]["masterCode"] == "D2"
+
+    nodes = [{**n, "masterCode": "D8"} for n in copy.deepcopy(NODES)]  # the model now answers differently
+    nodes[3]["text"] = "The Contractor shall supply 6 loading bays."
+    nodes[3]["heading"] = "Six loading bays"
+    gateway.nodes = nodes
+    as_admin.post(f"/api/v1/rfps/{rid}/extract", json={})
+    items = _by_name(_sections(as_admin, rid))
+    assert items["Remote diagnostics"]["masterCode"] == "D2"  # unchanged clause: code kept
+    assert items["Six loading bays"]["masterCode"] == "D8"  # reworded clause: re-coded

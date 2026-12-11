@@ -954,3 +954,47 @@ def test_bulk_draft_shows_why_and_survives_a_worker_restart(
     db.expire_all()
     assert db.get(DraftRun, run_row.id).status == "done"  # type: ignore[union-attr]
     assert as_admin.get(f"/api/v1/sections/{sid2}").json()["section"]["status"] == "drafted"
+
+
+def test_stalled_bulk_draft_can_be_cancelled_or_resumed(
+    as_admin: TestClient, gateway: FakeGateway, db: Session
+) -> None:
+    """A run with no progress for 15 minutes (its worker was lost) is shown as stalled; Cancel ends it and frees its
+    sections so a fresh "Draft all" can start; Resume carries it on with a new worker task."""
+    from yrfp.models import DraftRun
+
+    upload(as_admin, [("TMS.pdf", TMS_DOC)], approve=True)
+    rid, sid = _tender_with_section(as_admin, ["DES-TMS"])
+    user_id = db.execute(text("select id from users limit 1")).scalar()
+
+    def stuck_run() -> DraftRun:
+        run = DraftRun(rfp_id=rid, section_ids=[sid], created_by=user_id)
+        db.add(run)
+        db.execute(text("update sections set status = 'generating' where id = :s"), {"s": sid})
+        db.flush()
+        db.execute(text("update draft_runs set updated_at = now() - interval '1 hour' where id = :r"), {"r": run.id})
+        db.commit()
+        return run
+
+    run = stuck_run()
+    latest = as_admin.get(f"/api/v1/rfps/{rid}/bulk-draft/latest").json()
+    assert latest["status"] == "running" and latest["stalled"] is True
+    assert as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft", json={}).status_code == 409  # still blocks a new run
+
+    out = as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft/{run.id}/cancel").json()
+    assert out["status"] == "cancelled" and out["stalled"] is False
+    assert as_admin.get(f"/api/v1/sections/{sid}").json()["section"]["status"] == "pending"
+    fresh = as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft", json={})
+    assert fresh.status_code == 202 and fresh.json()["status"] == "done"
+
+    # A run that is live (recent progress) cannot be resumed twice; a stalled one can.
+    db.execute(text("update sections set status = 'pending' where id = :s"), {"s": sid})
+    db.commit()
+    run2 = stuck_run()
+    db.execute(text("update sections set status = 'queued' where id = :s"), {"s": sid})
+    db.commit()
+    resumed = as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft/{run2.id}/resume")
+    assert resumed.status_code == 200
+    db.expire_all()
+    assert db.get(DraftRun, run2.id).status == "done"  # type: ignore[union-attr]
+    assert as_admin.post(f"/api/v1/rfps/{rid}/bulk-draft/{run2.id}/cancel").status_code == 409
